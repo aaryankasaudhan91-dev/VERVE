@@ -166,6 +166,11 @@ export const verveApi = {
   listRoleTemplates: (token: string) => request<any>("/api/recruiter/templates", {}, token),
   inviteRecruiterMember: (token: string, email: string, full_name: string) =>
     request<any>("/api/recruiter/team/invite", { method: "POST", body: JSON.stringify({ email, full_name }) }, token),
+  listRecruiterDrives: (token: string) => request<any>("/api/recruiter/drives", {}, token),
+  updateDriveStage: (token: string, driveId: string, student_id: string, stage: string) =>
+    request<any>(`/api/recruiter/drives/${driveId}/stage`, { method: "POST", body: JSON.stringify({ student_id, stage }) }, token),
+  submitDriveRetro: (token: string, driveId: string, rubric_tags: string[], outcome: string) =>
+    request<any>(`/api/recruiter/drives/${driveId}/retro`, { method: "POST", body: JSON.stringify({ rubric_tags, outcome }) }, token),
   evaluatorQueue: (token: string) => request<any>("/api/evaluator/queue", {}, token),
   submitEvaluatorReview: (token: string, verificationId: string, decision: "VERIFIED" | "NEEDS_MORE_EVIDENCE", level: number, feedback: string) =>
     request<any>(`/api/evaluator/review/${verificationId}`, { method: "POST", body: JSON.stringify({ decision, level, feedback }) }, token),

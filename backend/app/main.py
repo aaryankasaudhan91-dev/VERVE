@@ -1530,6 +1530,42 @@ def recruiter_candidates(
         return {"college_id": college_id, "candidates": cards}
 
 
+@app.get("/api/recruiter/drives")
+def list_recruiter_drives(claims: dict[str, Any] = Depends(_require_roles("RECRUITER", "TP_OFFICER", "COLLEGE_ADMIN"))) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        drives = [dict(r) for r in conn.execute("SELECT * FROM placement_drives WHERE college_id = ? ORDER BY slot_date ASC", (college_id,)).fetchall()]
+        interviews = [dict(r) for r in conn.execute("SELECT * FROM recruiter_interviews WHERE college_id = ? ORDER BY created_at DESC", (college_id,)).fetchall()]
+        offers = [dict(r) for r in conn.execute("SELECT * FROM recruiter_offers WHERE college_id = ? ORDER BY created_at DESC", (college_id,)).fetchall()]
+        apps = [dict(r) for r in conn.execute("SELECT * FROM drive_applications WHERE college_id = ?", (college_id,)).fetchall()]
+    return {"college_id": college_id, "drives": drives, "interviews": interviews, "offers": offers, "applications": apps}
+
+
+@app.post("/api/recruiter/drives/{drive_id}/stage")
+def update_drive_candidate_stage(
+    drive_id: str,
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("RECRUITER", "TP_OFFICER", "COLLEGE_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    student_id = str(body.get("student_id", "")).strip()
+    stage = str(body.get("stage", "SHORTLISTED")).upper()
+    if stage not in ("ELIGIBLE", "SHORTLISTED", "INTERVIEWING", "OFFERED", "DECLINED"):
+        raise HTTPException(status_code=400, detail="Invalid stage.")
+    now = datetime.now(timezone.utc).isoformat()
+    with db.get_conn() as conn:
+        existing = conn.execute("SELECT id FROM drive_applications WHERE college_id = ? AND drive_id = ? AND student_id = ?", (college_id, drive_id, student_id)).fetchone()
+        if existing:
+            conn.execute("UPDATE drive_applications SET status = ? WHERE id = ?", (stage, existing["id"]))
+        else:
+            conn.execute(
+                "INSERT INTO drive_applications (id, college_id, student_id, drive_id, status, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (f"app-{secrets.token_hex(4)}", college_id, student_id, drive_id, stage, now),
+            )
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "RECRUITER_STAGE_TRANSITION", f"{drive_id}:{student_id}", {"stage": stage}, claims.get("client_ip", ""))
+    return {"drive_id": drive_id, "student_id": student_id, "stage": stage}
+
+
 @app.post("/api/recruiter/roles")
 def create_recruiter_role(
     body: dict[str, Any],
