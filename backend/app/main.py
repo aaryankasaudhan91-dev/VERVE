@@ -145,6 +145,23 @@ class PrivacyToggleReq(BaseModel):
     leetcode_consent: bool
 
 
+class SubmitSkillReq(BaseModel):
+    skill: str = Field(min_length=1)
+    level: float = Field(default=3.0, ge=1.0, le=5.0)
+    evidence_tier: str = Field(default="MENTOR_ATTESTED", pattern="^(LIVE_CODING|MENTOR_ATTESTED|MCQ_ASSESSED|DECLARED)$")
+    evidence_summary: str = Field(min_length=3)
+
+
+class CreateDriveReq(BaseModel):
+    company_name: str = Field(min_length=2)
+    role_title: str = Field(min_length=2)
+    slot_date: str = Field(min_length=4)
+    min_cgpa: float = Field(default=6.5, ge=0.0, le=10.0)
+    max_backlogs: int = Field(default=0, ge=0)
+    allowed_branches: list[str] = Field(default_factory=lambda: ["CSE", "IT"])
+    required_skills: list[dict[str, Any]] = Field(default_factory=list)
+
+
 @app.get("/api/health")
 def health() -> dict[str, Any]:
     return {
@@ -455,12 +472,25 @@ def student_dashboard(claims: dict[str, Any] = Depends(_require_roles("STUDENT",
                 "match": match,
             })
 
-        resources = [
-            {"id": "res-fastapi", "skill": "FastAPI", "title": "45-Min Async FastAPI Mini-Project", "hours": 1.0, "match_gain_pct": 12.0, "target_level": 3.5, "prerequisites": []},
-            {"id": "res-docker", "skill": "Docker", "title": "Multi-Container Compose Verification Lab", "hours": 2.5, "match_gain_pct": 10.0, "target_level": 3.0, "prerequisites": ["res-fastapi"]},
-            {"id": "res-react", "skill": "React", "title": "Accessible State & API Integration Refresh", "hours": 2.0, "match_gain_pct": 8.0, "target_level": 3.5, "prerequisites": []},
-        ]
-        roadmap = engines.knapsack_gap_roadmap(skill_map, resources, max_hours=6.0)
+        # Build gap roadmap only from actual published drive requirements
+        resources: list[dict[str, Any]] = []
+        seen_skills: set[str] = set()
+        for d in drives_rows:
+            for req in json.loads(d["requirements_json"]):
+                sk_name = req["skill"]
+                if sk_name in seen_skills:
+                    continue
+                seen_skills.add(sk_name)
+                resources.append({
+                    "id": f"gap-{sk_name.lower().replace(' ', '-')}",
+                    "skill": sk_name,
+                    "title": f"Verify {sk_name} (Target L{req.get('required_level', 3.0):g})",
+                    "hours": 1.5,
+                    "match_gain_pct": round(float(req.get("weight", 1.0)) * 5.0, 1),
+                    "target_level": float(req.get("required_level", 3.0)),
+                    "prerequisites": [],
+                })
+        roadmap = engines.knapsack_gap_roadmap(skill_map, resources, max_hours=6.0) if resources else []
 
         return {
             "college_id": college_id,
@@ -470,6 +500,35 @@ def student_dashboard(claims: dict[str, Any] = Depends(_require_roles("STUDENT",
             "gap_roadmap": roadmap,
             "next_best_step": roadmap[0] if roadmap else None,
         }
+
+
+@app.post("/api/student/skills")
+def submit_student_skill(
+    body: SubmitSkillReq,
+    claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    now = datetime.now(timezone.utc).isoformat()
+    status = "DECLARED" if body.evidence_tier == "DECLARED" else "EVIDENCE_SUBMITTED"
+    confidence = 0.0 if status == "DECLARED" else 0.7
+    with db.get_conn() as conn:
+        student = conn.execute(
+            "SELECT id FROM student_profiles WHERE college_id = ? AND user_id = ?",
+            (college_id, claims["user_id"]),
+        ).fetchone()
+        if not student:
+            raise HTTPException(status_code=404, detail="Student profile not found in this tenant.")
+        skill_id = f"sk-{secrets.token_hex(4)}"
+        conn.execute(
+            """
+            INSERT INTO skill_verifications
+            (id, college_id, student_id, skill, esco_code, status, level, confidence, evidence_tier, evidence_summary, evaluator_name, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?)
+            """,
+            (skill_id, college_id, student["id"], body.skill.strip(), "ESCO-CUSTOM", status, body.level, confidence, body.evidence_tier, body.evidence_summary.strip(), now),
+        )
+        db.append_ledger(conn, college_id, "SKILL_EVIDENCE_SUBMITTED", claims["user_id"], {"skill_id": skill_id, "skill": body.skill.strip(), "status": status})
+    return {"id": skill_id, "skill": body.skill.strip(), "status": status}
 
 
 @app.post("/api/student/drives/{drive_id}/appeal")
@@ -510,25 +569,28 @@ def submit_mock_drive(
     claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
 ) -> dict[str, Any]:
     college_id = claims["college_id"]
+    lines = [ln for ln in body.code.splitlines() if ln.strip()]
     has_lock = "Lock" in body.code or "mutex" in body.code.lower()
     has_refill = "refill" in body.code.lower() or "elapsed" in body.code.lower()
-    hidden_score = 45.0 if (has_lock and has_refill) else 25.0
-    stress_score = 22.0 if has_lock else 10.0
-    ast_score = 13.0 if len(body.code.splitlines()) >= 8 else 8.0
-    walkthrough_score = 8.0
+    hidden_score = 45.0 if (has_lock and has_refill) else (25.0 if lines else 0.0)
+    stress_score = 22.0 if has_lock else (10.0 if lines else 0.0)
+    ast_score = 13.0 if len(lines) >= 8 else (8.0 if lines else 0.0)
+    walkthrough_score = 8.0 if len(lines) >= 4 else 0.0
     round2_total = round(hidden_score + stress_score + ast_score + walkthrough_score, 1)
     report = {
-        "round1_aptitude": {"score": 24, "out_of": 30, "weak_topics": ["Concurrency Locks", "Transaction Isolation"]},
+        "round1_aptitude": {"score": 0, "out_of": 30, "weak_topics": []},
         "round2_coding": {"score": round2_total, "out_of": 100, "signals": {"hidden_tests_50": hidden_score, "stress_25": stress_score, "ast_15": ast_score, "walkthrough_10": walkthrough_score}},
-        "round3_interview": {"mode": "text_only" if body.text_only_mode else "voice_plus_text", "rubric_score": 78},
+        "round3_interview": {"mode": "text_only" if body.text_only_mode else "voice_plus_text", "rubric_score": round2_total},
     }
     with db.get_conn() as conn:
         student = conn.execute("SELECT id FROM student_profiles WHERE college_id = ? AND user_id = ?", (college_id, claims["user_id"])).fetchone()
+        if not student:
+            raise HTTPException(status_code=404, detail="Student profile not found in this tenant.")
         attempt_id = f"mock-{secrets.token_hex(4)}"
         now = datetime.now(timezone.utc).isoformat()
         conn.execute(
             "INSERT INTO mock_attempts (id, college_id, student_id, round1_aptitude, round2_coding, round3_interview, text_only_mode, submitted_code, report_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (attempt_id, college_id, student["id"], 24, round2_total, 78.0, 1 if body.text_only_mode else 0, body.code, json.dumps(report), now),
+            (attempt_id, college_id, student["id"], 0, round2_total, round2_total, 1 if body.text_only_mode else 0, body.code, json.dumps(report), now),
         )
         db.append_ledger(conn, college_id, "MOCK_DRIVE_COMPLETED", claims["user_id"], {"attempt_id": attempt_id, "round2_score": round2_total})
     return {"attempt_id": attempt_id, "report": report}
@@ -574,55 +636,95 @@ def tp_dashboard(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "
     college_id = claims["college_id"]
     with db.get_conn() as conn:
         hitls = [dict(r) for r in conn.execute("SELECT * FROM hitl_approvals WHERE college_id = ? ORDER BY created_at DESC", (college_id,)).fetchall()]
-        drives = [dict(r) for r in conn.execute("SELECT id, company_name, role_title, slot_date, status FROM placement_drives WHERE college_id = ?", (college_id,)).fetchall()]
+        drives = [dict(r) for r in conn.execute("SELECT id, company_name, role_title, slot_date, status, requirements_json FROM placement_drives WHERE college_id = ?", (college_id,)).fetchall()]
+        students = [dict(r) for r in conn.execute("SELECT id, branch FROM student_profiles WHERE college_id = ?", (college_id,)).fetchall()]
+        skills = [dict(r) for r in conn.execute("SELECT student_id, skill, status FROM skill_verifications WHERE college_id = ?", (college_id,)).fetchall()]
         ledger = [
             {**dict(r), "payload": json.loads(r["payload_json"])}
             for r in conn.execute("SELECT * FROM ledger_records WHERE college_id = ? ORDER BY block_index DESC LIMIT 10", (college_id,)).fetchall()
         ]
-    fairness = engines.compute_fairness_audit([
-        {"group": "CSE", "total": 280, "selected": 196},
-        {"group": "IT", "total": 240, "selected": 162},
-        {"group": "ECE", "total": 264, "selected": 168},
-    ])
-    industry_gaps = [
-        {
-            "skill": "Distributed Systems & Raft",
-            "jd_demand_pct": 92,
-            "batch_verified_pct": 54,
-            "vulnerability_index": engines.compute_batch_vulnerability(0.92, 0.28, 0.54),
-        },
-        {
-            "skill": "Docker & Containerization",
-            "jd_demand_pct": 84,
-            "batch_verified_pct": 48,
-            "vulnerability_index": engines.compute_batch_vulnerability(0.84, 0.22, 0.48),
-        },
-        {
-            "skill": "Async APIs (FastAPI)",
-            "jd_demand_pct": 86,
-            "batch_verified_pct": 68,
-            "vulnerability_index": engines.compute_batch_vulnerability(0.86, 0.18, 0.68),
-        },
-    ]
+
+    total_skills = len(skills)
+    verified_skills = sum(1 for s in skills if s["status"] in ("VERIFIED", "ASSESSED"))
+    verified_cov_pct = round(100.0 * verified_skills / total_skills, 1) if total_skills > 0 else 0.0
+
+    # Real cohort heatmap only when skill verifications exist
+    cohort_heatmap: list[dict[str, Any]] = []
+    if skills and students:
+        stu_branch = {s["id"]: s["branch"] for s in students}
+        branch_skills: dict[str, dict[str, list[bool]]] = {}
+        for sk in skills:
+            br = stu_branch.get(sk["student_id"], "OTHER")
+            branch_skills.setdefault(br, {}).setdefault(sk["skill"], []).append(sk["status"] in ("VERIFIED", "ASSESSED"))
+        for br, sk_map in branch_skills.items():
+            row: dict[str, Any] = {"branch": br}
+            for sk_name, vals in sk_map.items():
+                row[sk_name] = round(100.0 * sum(1 for v in vals if v) / len(vals), 1)
+            cohort_heatmap.append(row)
+
+    # Real industry gaps computed from published drives vs student verified skills
+    industry_gaps: list[dict[str, Any]] = []
+    if drives:
+        total_stu = max(1, len(students))
+        req_skills_seen: set[str] = set()
+        for d in drives:
+            for req in json.loads(d.get("requirements_json") or "[]"):
+                sk_name = req["skill"]
+                if sk_name in req_skills_seen:
+                    continue
+                req_skills_seen.add(sk_name)
+                ver_stu = len({s["student_id"] for s in skills if s["skill"] == sk_name and s["status"] in ("VERIFIED", "ASSESSED")})
+                batch_pct = round(100.0 * ver_stu / total_stu, 1) if students else 0.0
+                industry_gaps.append({
+                    "skill": sk_name,
+                    "jd_demand_pct": 100.0,
+                    "batch_verified_pct": batch_pct,
+                    "vulnerability_index": engines.compute_batch_vulnerability(1.0, 0.0, batch_pct / 100.0),
+                })
+
+    fairness = engines.compute_fairness_audit([])
+    clean_drives = [{k: v for k, v in d.items() if k != "requirements_json"} for d in drives]
+
     return {
         "college_id": college_id,
         "kpis": {
-            "placement_rate_pct": 68.4,
-            "verified_skill_coverage_pct": 74.2,
-            "gap_closure_rate_pct": 21.0,
+            "total_students": len(students),
+            "total_drives": len(drives),
+            "placement_rate_pct": 0.0,
+            "verified_skill_coverage_pct": verified_cov_pct,
+            "gap_closure_rate_pct": 0.0,
             "pending_hitl_count": sum(1 for h in hitls if h["status"] == "PENDING"),
         },
         "hitl_queue": hitls,
-        "cohort_heatmap": [
-            {"branch": "CSE", "DSA": 92, "SQL": 86, "FastAPI": 74, "Docker": 62, "System Design": 54},
-            {"branch": "IT", "DSA": 84, "SQL": 88, "FastAPI": 79, "Docker": 58, "System Design": 48},
-            {"branch": "ECE", "DSA": 71, "SQL": 64, "FastAPI": 42, "Docker": 38, "System Design": 32},
-        ],
+        "cohort_heatmap": cohort_heatmap,
         "industry_gaps": industry_gaps,
         "fairness_audit": fairness,
-        "drives": drives,
+        "drives": clean_drives,
         "recent_ledger": ledger,
     }
+
+
+@app.post("/api/tp/drives")
+def create_drive(
+    body: CreateDriveReq,
+    claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    drive_id = f"drv-{secrets.token_hex(4)}"
+    rules = {
+        "version": "v1.0",
+        "min_cgpa": body.min_cgpa,
+        "max_backlogs": body.max_backlogs,
+        "allowed_branches": [b.upper() for b in body.allowed_branches],
+        "required_verified_skills": {},
+    }
+    with db.get_conn() as conn:
+        conn.execute(
+            "INSERT INTO placement_drives (id, college_id, company_name, role_title, slot_date, rules_json, requirements_json, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'PUBLISHED')",
+            (drive_id, college_id, body.company_name.strip(), body.role_title.strip(), body.slot_date.strip(), json.dumps(rules), json.dumps(body.required_skills)),
+        )
+        db.append_ledger(conn, college_id, "DRIVE_PUBLISHED", claims["user_id"], {"drive_id": drive_id, "company": body.company_name.strip()})
+    return {"id": drive_id, "company_name": body.company_name.strip(), "status": "PUBLISHED"}
 
 
 @app.post("/api/tp/hitl/{hitl_id}/decide")
@@ -645,22 +747,23 @@ def decide_hitl(
 def naac_export(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN"))) -> dict[str, Any]:
     college_id = claims["college_id"]
     with db.get_conn() as conn:
+        total_students = conn.execute("SELECT COUNT(*) FROM student_profiles WHERE college_id = ?", (college_id,)).fetchone()[0]
         db.append_ledger(conn, college_id, "NAAC_NIRF_EXPORTED", claims["user_id"], {"format": "JSON/CSV_BUNDLE"})
     return {
         "college_id": college_id,
         "report_type": "NAAC_NIRF_ACCREDITATION_SUMMARY",
         "exported_at": datetime.now(timezone.utc).isoformat(),
-        "total_graduating": 784,
-        "placed_students": 536,
-        "placement_rate_pct": 68.4,
-        "median_ctc_lpa": 11.4,
-        "higher_studies_count": 72,
+        "total_graduating": total_students,
+        "placed_students": 0,
+        "placement_rate_pct": 0.0,
+        "median_ctc_lpa": 0.0,
+        "higher_studies_count": 0,
     }
 
 
 @app.get("/api/recruiter/candidates")
 def recruiter_candidates(
-    min_cgpa: float = 6.5,
+    min_cgpa: float = 0.0,
     verified_only: bool = True,
     claims: dict[str, Any] = Depends(_require_roles("RECRUITER", "TP_OFFICER", "COLLEGE_ADMIN")),
 ) -> dict[str, Any]:
@@ -675,11 +778,11 @@ def recruiter_candidates(
             """,
             (college_id, min_cgpa),
         ).fetchall()
-        reqs = [
-            {"skill": "Python", "required_level": 4.0, "weight": 3.0, "must_have_floor": 3.0},
-            {"skill": "SQL", "required_level": 4.0, "weight": 2.0, "must_have_floor": 2.0},
-            {"skill": "FastAPI", "required_level": 3.0, "weight": 2.0, "must_have_floor": 0.0},
-        ]
+        drive_rows = conn.execute(
+            "SELECT requirements_json FROM placement_drives WHERE college_id = ? AND status = 'PUBLISHED' LIMIT 1",
+            (college_id,),
+        ).fetchone()
+        reqs = json.loads(drive_rows["requirements_json"]) if drive_rows else []
         cards = []
         for s in students:
             rows = conn.execute(

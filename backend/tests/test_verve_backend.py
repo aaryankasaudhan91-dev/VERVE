@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import tempfile
@@ -82,6 +83,26 @@ def test_cross_tenant_isolation_and_mfa_and_ledger():
         _setup_temp_db(Path(tmp_dir))
         dev_pass = os.environ.get("VERVE_SYNTHETIC_DEV_PASS", "Verve#Campus2026!")
 
+        with db.get_conn() as conn:
+            # Verify initial seed has zero mock data
+            assert conn.execute("SELECT COUNT(*) FROM skill_verifications").fetchone()[0] == 0
+            assert conn.execute("SELECT COUNT(*) FROM placement_drives").fetchone()[0] == 0
+            assert conn.execute("SELECT COUNT(*) FROM hitl_approvals").fetchone()[0] == 0
+            # Create one isolated drive inside College B solely for cross-tenant test
+            conn.execute(
+                "INSERT INTO placement_drives (id, college_id, company_name, role_title, slot_date, rules_json, requirements_json, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    "drv-apex-only",
+                    "college-apex-tech",
+                    "Tenant B Drive",
+                    "Data Engineer",
+                    "2026-11-25",
+                    json.dumps({"version": "v1.0", "min_cgpa": 0.0, "max_backlogs": 0, "allowed_branches": ["CSE"], "required_verified_skills": {}}),
+                    json.dumps([]),
+                    "PUBLISHED",
+                ),
+            )
+
         with TestClient(app) as client:
             # 1. Student in College A (NIT Demo) logs in
             r_a = client.post("/api/auth/login", json={"email": "aarav.sharma@nitdemo.ac.in", "password": dev_pass})
@@ -99,12 +120,13 @@ def test_cross_tenant_isolation_and_mfa_and_ledger():
                 headers={"Authorization": f"Bearer {tok_a}", "X-College-Id": "college-apex-tech"},
             ).json()
             assert dash_a["college_id"] == "college-nit-demo"
-            assert dash_a["student"]["full_name"] == "Aarav Sharma"
+            assert dash_a["student"]["full_name"] == "Demo Student"
+            assert dash_a["skills"] == []
             assert all(d["id"] != "drv-apex-only" for d in dash_a["drives"])
 
             dash_b = client.get("/api/student/dashboard", headers={"Authorization": f"Bearer {tok_b}"}).json()
             assert dash_b["college_id"] == "college-apex-tech"
-            assert dash_b["student"]["full_name"] == "Meera Nair"
+            assert dash_b["student"]["full_name"] == "Demo Tenant B Student"
             assert any(d["id"] == "drv-apex-only" for d in dash_b["drives"])
 
             # Student A cannot appeal a College B drive

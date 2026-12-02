@@ -104,6 +104,12 @@ export const verveApi = {
       body: JSON.stringify(payload)
     }),
   studentDashboard: (token: string) => request<any>("/api/student/dashboard", {}, token),
+  submitStudentSkill: (token: string, skill: string, level: number, evidence_tier: string, evidence_summary: string) =>
+    request<any>(
+      "/api/student/skills",
+      { method: "POST", body: JSON.stringify({ skill, level, evidence_tier, evidence_summary }) },
+      token
+    ),
   submitAppeal: (token: string, driveId: string, reason: string) =>
     request<any>(`/api/student/drives/${driveId}/appeal`, { method: "POST", body: JSON.stringify({ reason }) }, token),
   submitMockDrive: (token: string, code: string, text_only_mode: boolean) =>
@@ -112,10 +118,12 @@ export const verveApi = {
     request<any>("/api/student/privacy/consent", { method: "POST", body: JSON.stringify({ github_consent, leetcode_consent }) }, token),
   generateResume: (token: string) => request<any>("/api/student/resume", {}, token),
   tpDashboard: (token: string) => request<any>("/api/tp/dashboard", {}, token),
+  createDrive: (token: string, payload: { company_name: string; role_title: string; slot_date: string; min_cgpa: number }) =>
+    request<any>("/api/tp/drives", { method: "POST", body: JSON.stringify(payload) }, token),
   decideHitl: (token: string, hitlId: string, decision: "APPROVED" | "ADJUSTED" | "DISMISSED") =>
     request<any>(`/api/tp/hitl/${hitlId}/decide`, { method: "POST", body: JSON.stringify({ decision }) }, token),
   naacExport: (token: string) => request<any>("/api/tp/naac-export", {}, token),
-  recruiterCandidates: (token: string, minCgpa = 6.5, verifiedOnly = true) =>
+  recruiterCandidates: (token: string, minCgpa = 0.0, verifiedOnly = true) =>
     request<any>(`/api/recruiter/candidates?min_cgpa=${minCgpa}&verified_only=${verifiedOnly}`, {}, token),
   evaluatorQueue: (token: string) => request<any>("/api/evaluator/queue", {}, token),
   submitEvaluatorReview: (token: string, verificationId: string, decision: "VERIFIED" | "NEEDS_MORE_EVIDENCE", level: number, feedback: string) =>

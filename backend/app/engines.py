@@ -277,6 +277,14 @@ def fisher_exact_two_sided(a: int, b: int, c: int, d: int) -> float:
 
 def compute_fairness_audit(groups: list[dict[str, Any]]) -> dict[str, Any]:
     """Four-Fifths (80%) Rule + Fisher's Exact Test across cohort groups."""
+    if not groups:
+        return {
+            "reference_group": None,
+            "min_impact_ratio": 1.0,
+            "groups": [],
+            "alerts": [],
+            "status": "NO_DATA",
+        }
     enriched = []
     for g in groups:
         total = max(1, int(g["total"]))

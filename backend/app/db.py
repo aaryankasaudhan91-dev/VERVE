@@ -222,7 +222,7 @@ def append_ledger(
 
 
 def seed_synthetic_data(db_path: Path | None = None) -> None:
-    """Seed synthetic multi-tenant data for two isolated colleges (no real PII)."""
+    """Seed mock accounts across isolated colleges with zero mock skills, drives, or metrics."""
     with get_conn(db_path) as conn:
         existing = conn.execute("SELECT COUNT(*) FROM colleges").fetchone()[0]
         if existing > 0:
@@ -238,17 +238,18 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
             colleges,
         )
 
-        # Synthetic non-trivial dev passphrase (never Password123!)
+        # Dev passphrase for seeded mock accounts
         dev_pass = os.environ.get("VERVE_SYNTHETIC_DEV_PASS", "Verve#Campus2026!")
         p_hash = hash_password(dev_pass)
 
         users = [
-            ("user-student-aarav", "aarav.sharma@nitdemo.ac.in", "Aarav Sharma", p_hash, 0),
-            ("user-tp-rajesh", "rajesh.rao@nitdemo.ac.in", "Dr. Rajesh Rao", p_hash, 1),
-            ("user-eval-priya", "priya.nair@nitdemo.ac.in", "Dr. Priya Nair", p_hash, 0),
-            ("user-recruiter-acme", "hiring@acmecloud.example", "Vikram Mehta (Acme Cloud)", p_hash, 0),
-            ("user-superadmin", "governance@verve.example", "VERVE Governance Lead", p_hash, 1),
-            ("user-student-apex", "meera.nair@apextech.edu.in", "Meera Nair", p_hash, 0),
+            ("user-student-aarav", "aarav.sharma@nitdemo.ac.in", "Demo Student", p_hash, 0),
+            ("user-tp-rajesh", "rajesh.rao@nitdemo.ac.in", "Demo T&P Officer", p_hash, 1),
+            ("user-admin-nit", "admin@nitdemo.ac.in", "Demo College Admin", p_hash, 1),
+            ("user-eval-priya", "priya.nair@nitdemo.ac.in", "Demo Faculty Evaluator", p_hash, 0),
+            ("user-recruiter-acme", "hiring@acmecloud.example", "Demo Recruiter", p_hash, 0),
+            ("user-superadmin", "governance@verve.example", "Demo Super Admin", p_hash, 1),
+            ("user-student-apex", "meera.nair@apextech.edu.in", "Demo Tenant B Student", p_hash, 0),
         ]
         conn.executemany(
             "INSERT INTO users (id, email, full_name, password_hash, mfa_enabled) VALUES (?, ?, ?, ?, ?)",
@@ -258,6 +259,7 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
         memberships = [
             ("mem-1", "user-student-aarav", "college-nit-demo", "STUDENT", "ACTIVE"),
             ("mem-2", "user-tp-rajesh", "college-nit-demo", "TP_OFFICER", "ACTIVE"),
+            ("mem-7", "user-admin-nit", "college-nit-demo", "COLLEGE_ADMIN", "ACTIVE"),
             ("mem-3", "user-eval-priya", "college-nit-demo", "EVALUATOR", "ACTIVE"),
             ("mem-4", "user-recruiter-acme", "college-nit-demo", "RECRUITER", "ACTIVE"),
             ("mem-5", "user-superadmin", "college-nit-demo", "SUPER_ADMIN", "ACTIVE"),
@@ -268,9 +270,10 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
             memberships,
         )
 
+        # Clean empty student profiles attached to the student mock accounts (no fake skills or handles)
         students = [
-            ("stu-aarav", "college-nit-demo", "user-student-aarav", "22CS041", "CSE", 2026, 6.84, 0, "aarav-dev-demo", "aarav_lc", 1, 1),
-            ("stu-meera", "college-apex-tech", "user-student-apex", "22CS102", "CSE", 2026, 8.70, 0, "meera-apex-demo", "meera_lc", 1, 1),
+            ("stu-aarav", "college-nit-demo", "user-student-aarav", "22CS001", "CSE", 2026, 0.0, 0, "", "", 0, 0),
+            ("stu-meera", "college-apex-tech", "user-student-apex", "22CS002", "CSE", 2026, 0.0, 0, "", "", 0, 0),
         ]
         conn.executemany(
             """
@@ -280,93 +283,3 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
             """,
             students,
         )
-
-        skills = [
-            ("sk-1", "college-nit-demo", "stu-aarav", "Python", "ESCO-2512.2", "VERIFIED", 4.5, 0.96, "LIVE_CODING", "GitHub Raft Consensus PR (14 commits) + OS Lab 98/100", "Dr. Priya Nair", now),
-            ("sk-2", "college-nit-demo", "stu-aarav", "SQL", "ESCO-2521.1", "ASSESSED", 4.0, 0.88, "MCQ_ASSESSED", "Database Internals Assessment (88%)", "Dr. Priya Nair", now),
-            ("sk-3", "college-nit-demo", "stu-aarav", "FastAPI", "ESCO-2512.4", "EVIDENCE_SUBMITTED", 3.0, 0.72, "MENTOR_ATTESTED", "Async endpoints lab code submitted for faculty rubric sign-off", "Dr. Priya Nair", now),
-            ("sk-4", "college-nit-demo", "stu-aarav", "Docker", "ESCO-2511.4", "DECLARED", 2.0, 0.0, "DECLARED", "Self-added during onboarding — needs compose lab proof", "", now),
-            ("sk-5", "college-nit-demo", "stu-aarav", "React", "ESCO-2514.3", "EXPIRED", 3.0, 0.52, "MENTOR_ATTESTED", "Frontend lab verified >365 days ago (confidence decayed below 0.60)", "Dr. Priya Nair", now),
-            ("sk-6", "college-nit-demo", "stu-aarav", "System Design", "ESCO-2512.1", "DISPUTED", 3.5, 0.65, "MENTOR_ATTESTED", "Caching assignment rubric clarification requested", "Dr. Priya Nair", now),
-            ("sk-apex-1", "college-apex-tech", "stu-meera", "Python", "ESCO-2512.2", "VERIFIED", 5.0, 0.99, "LIVE_CODING", "Apex Tenant Private Verification Record", "Apex Evaluator", now),
-        ]
-        conn.executemany(
-            """
-            INSERT INTO skill_verifications
-            (id, college_id, student_id, skill, esco_code, status, level, confidence, evidence_tier, evidence_summary, evaluator_name, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            skills,
-        )
-
-        drives = [
-            (
-                "drv-zerodha",
-                "college-nit-demo",
-                "Zerodha",
-                "Systems & Backend Engineer (SDE-1)",
-                "2026-11-12",
-                json.dumps({"version": "v1.2", "min_cgpa": 6.5, "max_backlogs": 0, "allowed_branches": ["CSE", "IT"], "required_verified_skills": {"Python": 3.0}}),
-                json.dumps([
-                    {"skill": "Python", "required_level": 4.0, "weight": 3.0, "must_have_floor": 3.0},
-                    {"skill": "SQL", "required_level": 4.0, "weight": 2.0, "must_have_floor": 2.0},
-                    {"skill": "FastAPI", "required_level": 3.0, "weight": 2.0, "must_have_floor": 0.0},
-                ]),
-                "PUBLISHED",
-            ),
-            (
-                "drv-razorpay",
-                "college-nit-demo",
-                "Razorpay",
-                "Backend Platform Engineer",
-                "2026-11-18",
-                json.dumps({"version": "v1.4", "min_cgpa": 6.5, "max_backlogs": 0, "allowed_branches": ["CSE", "IT", "ECE"], "required_verified_skills": {"Python": 3.0}}),
-                json.dumps([
-                    {"skill": "Python", "required_level": 4.0, "weight": 3.0, "must_have_floor": 3.0},
-                    {"skill": "FastAPI", "required_level": 3.5, "weight": 2.5, "must_have_floor": 0.0},
-                    {"skill": "Docker", "required_level": 3.0, "weight": 2.0, "must_have_floor": 0.0},
-                ]),
-                "PUBLISHED",
-            ),
-            (
-                "drv-cred",
-                "college-nit-demo",
-                "CRED",
-                "Infrastructure Platform Engineer",
-                "2026-11-22",
-                json.dumps({"version": "v1.1", "min_cgpa": 7.0, "max_backlogs": 0, "allowed_branches": ["CSE", "IT"], "required_verified_skills": {"Python": 3.0}}),
-                json.dumps([
-                    {"skill": "Python", "required_level": 4.0, "weight": 2.5, "must_have_floor": 3.0},
-                    {"skill": "Docker", "required_level": 4.0, "weight": 2.5, "must_have_floor": 0.0},
-                ]),
-                "PUBLISHED",
-            ),
-            (
-                "drv-apex-only",
-                "college-apex-tech",
-                "Apex Private Partner",
-                "Data Engineer",
-                "2026-11-25",
-                json.dumps({"version": "v1.0", "min_cgpa": 7.0, "max_backlogs": 0, "allowed_branches": ["CSE"], "required_verified_skills": {"Python": 3.0}}),
-                json.dumps([{"skill": "Python", "required_level": 4.0, "weight": 3.0, "must_have_floor": 3.0}]),
-                "PUBLISHED",
-            ),
-        ]
-        conn.executemany(
-            "INSERT INTO placement_drives (id, college_id, company_name, role_title, slot_date, rules_json, requirements_json, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            drives,
-        )
-
-        hitls = [
-            ("hitl-1", "college-nit-demo", "MENTORING", "Suggested Early Mentoring: Rohan Verma (#22CS089)", "SHAP driver: System Design & Docker proof missing; closing gap lifts backend shortlist match +28%.", "Allocate Prof. K. Menon + 4-day Docker micro-lab", "RR", "PENDING", now),
-            ("hitl-2", "college-nit-demo", "APPEAL", "Eligibility Appeal: Aarav Sharma (#22CS041) for CRED", "CGPA 6.84 vs 7.00 cutoff, backed by verified Python L4.5 (1.0x Live Coding) & SQL L4.", "Grant T&P Discretionary Review under Senate Bylaw 4.2", "VK", "PENDING", now),
-            ("hitl-3", "college-nit-demo", "DRIVE_SLOT", "Auto-Allocated Slot: Microsoft vs Goldman Sachs (Nov 14)", "18 dual-eligible CSE students overlapped in Round 2.", "Stagger Microsoft 09:00-12:30 and Goldman Sachs 14:00-18:00 (0 clash)", "RR", "PENDING", now),
-        ]
-        conn.executemany(
-            "INSERT INTO hitl_approvals (id, college_id, category, title, driver_text, recommendation, reviewer_initials, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            hitls,
-        )
-
-        append_ledger(conn, "college-nit-demo", "TENANT_PROVISIONED", "user-superadmin", {"college": "college-nit-demo", "aishe": "C-12849"})
-        append_ledger(conn, "college-nit-demo", "SKILL_VERIFIED", "user-eval-priya", {"student_id": "stu-aarav", "skill": "Python", "level": 4.5})
-        append_ledger(conn, "college-apex-tech", "TENANT_PROVISIONED", "user-superadmin", {"college": "college-apex-tech", "aishe": "U-04128"})
