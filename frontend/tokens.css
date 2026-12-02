@@ -98,7 +98,7 @@
 .sharp-btn {
   border: 1px solid rgba(15, 23, 42, 0.14);
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
-  border-radius: 9999px;
+  border-radius: 8px;
   transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
 }
 

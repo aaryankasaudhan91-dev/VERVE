@@ -53,7 +53,7 @@
       background: rgba(255, 255, 255, 0.16);
       border: 1px solid rgba(255, 255, 255, 0.30);
       backdrop-filter: blur(12px);
-      border-radius: 9999px;
+      border-radius: 8px;
       transition: background 0.2s ease, transform 0.2s ease;
     }
     .glass-pill:hover {
@@ -64,7 +64,7 @@
       background: #FFFFFF;
       color: #0F172A;
       border: 1px solid rgba(255, 255, 255, 0.9);
-      border-radius: 9999px;
+      border-radius: 8px;
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
@@ -84,7 +84,7 @@
       box-shadow: 0 18px 36px rgba(15, 23, 42, 0.08);
     }
     .enterprise-btn {
-      border-radius: 9999px;
+      border-radius: 8px;
       box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
       transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
     }
@@ -114,13 +114,22 @@
       100% { transform: translateY(8px); opacity: 0; }
     }
     .mouse-wheel { animation: scrollWheel 1.6s ease-in-out infinite; }
+    .reveal-section {
+      opacity: 0;
+      transform: translateY(28px) scale(0.985);
+      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal-section.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
   </style>
 </head>
 <body class="bg-surface font-body text-on-surface min-h-screen flex flex-col antialiased">
   <main class="w-full flex-1 flex flex-col">
 
     <!-- Atmospheric Deep Blue Hero Section -->
-    <section class="hero-gradient relative overflow-hidden text-white px-6 lg:px-12 pt-12 pb-8 lg:pt-16 lg:pb-10">
+    <section class="hero-gradient relative overflow-hidden text-white px-6 lg:px-12 pt-24 pb-8 lg:pt-28 lg:pb-10">
       <canvas id="dust-canvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-65"></canvas>
 
       <div class="relative z-10 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
@@ -169,9 +178,9 @@
           </div>
         </div>
 
-        <!-- Right Column: Interactive Three.js 3D Isometric Cube Cluster + Plexus -->
-        <div class="lg:col-span-6 relative h-[360px] sm:h-[430px] flex items-center justify-center">
-          <div id="three-container" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+        <!-- Right Column: Interactive Three.js 3D Isometric Cube Cluster + Plexus (No Clipping) -->
+        <div class="lg:col-span-6 relative h-[440px] sm:h-[500px] flex items-center justify-center overflow-visible">
+          <div id="three-container" class="w-full h-full cursor-grab active:cursor-grabbing overflow-visible"></div>
 
           <div class="float-badge-1 absolute top-4 left-2 sm:left-6 px-3.5 py-2 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs font-mono flex items-center gap-2 pointer-events-none">
             <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
@@ -189,24 +198,17 @@
       </div>
 
       <!-- Hero Bottom Bar -->
-      <div class="relative z-10 max-w-7xl mx-auto pt-6 flex items-center justify-between">
-        <div class="w-28 hidden sm:block font-mono text-[11px] text-white/55">DRAG 3D OBJECT</div>
-        <a href="#evidence" class="flex flex-col items-center gap-2 text-white/75 hover:text-white transition-colors mx-auto sm:mx-0">
+      <div class="relative z-10 max-w-7xl mx-auto pt-4 flex items-center justify-center">
+        <a href="#evidence" class="flex flex-col items-center gap-2 text-white/75 hover:text-white transition-colors">
           <div class="w-6 h-10 rounded-full border-2 border-white/40 flex justify-center pt-2">
             <div class="w-1 h-2 rounded-full bg-white mouse-wheel"></div>
           </div>
         </a>
-        <div class="flex items-center gap-3">
-          <span id="hero-slide-counter" class="font-mono text-xs font-semibold tracking-widest text-white/85">01 / 03</span>
-          <button type="button" onclick="cycleHeroNode()" class="w-10 h-10 rounded-full bg-white/15 border border-white/30 hover:bg-white/25 flex items-center justify-center transition-colors" aria-label="Rotate 3D node">
-            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-          </button>
-        </div>
       </div>
     </section>
 
     <!-- Photo / Visual Section: Real Evidence in Action -->
-    <section id="evidence" class="w-full bg-[#F8FAFC] border-b border-slate-200 py-16 px-6 lg:px-12">
+    <section id="evidence" class="reveal-section w-full bg-[#F8FAFC] border-b border-slate-200 py-16 px-6 lg:px-12">
       <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
         <div class="enterprise-card p-5 flex flex-col justify-between">
           <div class="w-full h-44 mb-4 rounded-xl border border-slate-200 overflow-hidden relative">
@@ -244,7 +246,7 @@
     </section>
 
     <!-- 4-Step Row ("How It Works") with Dark Navy Hexagonal Icon Badges -->
-    <section class="w-full bg-white px-6 lg:px-12 py-20">
+    <section class="reveal-section w-full bg-white px-6 lg:px-12 py-20">
       <div class="max-w-7xl mx-auto flex flex-col">
         <div class="text-center max-w-2xl mx-auto mb-14 space-y-3">
           <span class="font-mono text-xs font-bold text-blue-600 tracking-[0.2em] uppercase block">Workflow Simplicity</span>
@@ -327,7 +329,7 @@
     </section>
 
     <!-- Interactive Role Switcher Tabs -->
-    <section class="w-full bg-[#F8FAFC] border-y border-slate-200 px-6 lg:px-12 py-16 lg:py-20">
+    <section class="reveal-section w-full bg-[#F8FAFC] border-y border-slate-200 px-6 lg:px-12 py-16 lg:py-20">
       <div class="max-w-7xl mx-auto flex flex-col">
         <div class="mb-8">
           <span class="font-mono text-xs font-bold text-blue-600 tracking-[0.2em] uppercase block mb-1">Tailored for Every Stakeholder</span>
@@ -462,7 +464,7 @@
     </section>
 
     <!-- Data Sovereignty / Privacy Promise Bar -->
-    <section class="w-full bg-white px-6 lg:px-12 py-16">
+    <section class="reveal-section w-full bg-white px-6 lg:px-12 py-16">
       <div class="max-w-7xl mx-auto">
         <div class="enterprise-card p-8 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
           <div class="flex flex-col gap-4 max-w-3xl">
@@ -570,35 +572,51 @@
       if (!container || typeof THREE === 'undefined') return;
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 100);
-      camera.position.set(0, 0.3, 7.2);
+      camera.position.set(0, 0.2, 8.6);
 
       const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
       renderer.setSize(container.clientWidth, container.clientHeight);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       container.appendChild(renderer.domElement);
 
-      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-      const dirLight = new THREE.DirectionalLight(0x93c5fd, 1.4);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.95));
+      const dirLight = new THREE.DirectionalLight(0x93c5fd, 1.8);
       dirLight.position.set(5, 8, 6);
       scene.add(dirLight);
+      const rimLight = new THREE.PointLight(0x38bdf8, 1.6, 18);
+      rimLight.position.set(-4, -3, 4);
+      scene.add(rimLight);
 
       const cluster = new THREE.Group();
       scene.add(cluster);
 
-      function buildPlexusCube(size, pos, accentHex) {
+      function buildPlexusCube(size, pos, accentHex, hasCore) {
         const group = new THREE.Group();
         group.position.set(pos[0], pos[1], pos[2]);
         const geo = new THREE.BoxGeometry(size, size, size);
-        const mat = new THREE.MeshPhysicalMaterial({ color: accentHex, transparent: true, opacity: 0.16, roughness: 0.15, metalness: 0.1 });
+        const mat = new THREE.MeshPhysicalMaterial({
+          color: accentHex,
+          transparent: true,
+          opacity: 0.22,
+          roughness: 0.12,
+          metalness: 0.15,
+          clearcoat: 0.9,
+          clearcoatRoughness: 0.15
+        });
         group.add(new THREE.Mesh(geo, mat));
-        group.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0xbfdbfe, transparent: true, opacity: 0.78 })));
+        group.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.88 })));
+
+        if (hasCore) {
+          const coreGeo = new THREE.OctahedronGeometry(size * 0.24, 0);
+          group.add(new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({ color: 0x60a5fa, wireframe: true, transparent: true, opacity: 0.7 })));
+        }
 
         const pts = [];
-        const half = size * 0.36;
-        for (let i = 0; i < 10; i++) {
+        const half = size * 0.38;
+        for (let i = 0; i < 12; i++) {
           pts.push(new THREE.Vector3((Math.random() - 0.5) * 2 * half, (Math.random() - 0.5) * 2 * half, (Math.random() - 0.5) * 2 * half));
         }
-        const dotGeo = new THREE.SphereGeometry(0.045, 10, 10);
+        const dotGeo = new THREE.SphereGeometry(0.042, 12, 12);
         const dotMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
         pts.forEach(p => {
           const dot = new THREE.Mesh(dotGeo, dotMat);
@@ -608,21 +626,24 @@
         const lineVerts = [];
         for (let i = 0; i < pts.length; i++) {
           for (let j = i + 1; j < pts.length; j++) {
-            if (pts[i].distanceTo(pts[j]) < size * 0.65) lineVerts.push(pts[i].x, pts[i].y, pts[i].z, pts[j].x, pts[j].y, pts[j].z);
+            if (pts[i].distanceTo(pts[j]) < size * 0.85) {
+              lineVerts.push(pts[i].x, pts[i].y, pts[i].z, pts[j].x, pts[j].y, pts[j].z);
+            }
           }
         }
         const netGeo = new THREE.BufferGeometry();
         netGeo.setAttribute('position', new THREE.Float32BufferAttribute(lineVerts, 3));
-        group.add(new THREE.LineSegments(netGeo, new THREE.LineBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.65 })));
+        group.add(new THREE.LineSegments(netGeo, new THREE.LineBasicMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.85 })));
         return group;
       }
 
-      const c1 = buildPlexusCube(1.85, [0, 0.15, 0], 0x3b82f6);
-      const c2 = buildPlexusCube(1.15, [-1.45, -0.75, 0.55], 0x60a5fa);
-      const c3 = buildPlexusCube(1.05, [1.45, 0.85, -0.45], 0x818cf8);
+      const c1 = buildPlexusCube(1.9, [0, 0.15, 0], 0x3b82f6, true);
+      const c2 = buildPlexusCube(1.18, [-1.45, -0.75, 0.55], 0x60a5fa, false);
+      const c3 = buildPlexusCube(1.08, [1.45, 0.85, -0.45], 0x818cf8, false);
       cluster.add(c1, c2, c3);
 
       let isDragging = false, prevX = 0, prevY = 0;
+      let hoverX = 0, hoverY = 0;
       container.addEventListener('pointerdown', e => { isDragging = true; prevX = e.clientX; prevY = e.clientY; });
       window.addEventListener('pointerup', () => { isDragging = false; });
       window.addEventListener('pointermove', e => {
@@ -630,6 +651,12 @@
           targetRotY += (e.clientX - prevX) * 0.008;
           targetRotX += (e.clientY - prevY) * 0.008;
           prevX = e.clientX; prevY = e.clientY;
+        } else {
+          const rect = container.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            hoverX = ((e.clientY - rect.top) / rect.height - 0.5) * 0.28;
+            hoverY = ((e.clientX - rect.left) / rect.width - 0.5) * 0.36;
+          }
         }
       });
       window.addEventListener('resize', () => {
@@ -643,15 +670,28 @@
       function animate() {
         requestAnimationFrame(animate);
         const t = clock.getElapsedTime();
-        if (!isDragging) targetRotY += 0.0025;
-        cluster.rotation.x += (targetRotX - cluster.rotation.x) * 0.08;
-        cluster.rotation.y += (targetRotY - cluster.rotation.y) * 0.08;
-        c1.position.y = 0.15 + Math.sin(t * 1.4) * 0.08;
-        c2.position.y = -0.75 + Math.cos(t * 1.7) * 0.07;
-        c3.position.y = 0.85 + Math.sin(t * 1.9) * 0.07;
+        if (!isDragging) targetRotY += 0.0022;
+        cluster.rotation.x += ((targetRotX + hoverX) - cluster.rotation.x) * 0.045;
+        cluster.rotation.y += ((targetRotY + hoverY) - cluster.rotation.y) * 0.045;
+        c1.position.y = 0.15 + Math.sin(t * 1.2) * 0.07;
+        c2.position.y = -0.75 + Math.cos(t * 1.5) * 0.06;
+        c3.position.y = 0.85 + Math.sin(t * 1.7) * 0.06;
         renderer.render(scene, camera);
       }
       animate();
+    })();
+
+    // Scrollytelling Reveal Observer
+    (function initScrollytelling() {
+      const sections = document.querySelectorAll('.reveal-section');
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+          }
+        });
+      }, { threshold: 0.12 });
+      sections.forEach(sec => obs.observe(sec));
     })();
 
     // Role Tabs

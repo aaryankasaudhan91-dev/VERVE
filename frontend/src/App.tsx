@@ -335,6 +335,23 @@ export default function App() {
   }, [route]);
 
   useEffect(() => {
+    if (!authMsg && !actionMsg) return;
+    const clear = () => {
+      setAuthMsg("");
+      setActionMsg("");
+    };
+    const timer = window.setTimeout(clear, 4000);
+    const attachId = window.setTimeout(() => {
+      window.addEventListener("pointerdown", clear, { once: true });
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(attachId);
+      window.removeEventListener("pointerdown", clear);
+    };
+  }, [authMsg, actionMsg]);
+
+  useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
       const data = event.data;
@@ -1564,17 +1581,25 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col verve-light-bg text-[var(--verve-text)]">
-      {/* Sharp Minimalist Top Navbar with Custom SVG Logo Everywhere */}
-      <header className="sticky top-0 z-50 border-b border-[var(--verve-border)] bg-[var(--verve-surface)]/90 backdrop-blur-md px-4 py-2 flex flex-wrap items-center justify-between gap-3">
+      {/* Sharp Minimalist Top Navbar — Blends seamlessly over Hero on Home */}
+      <header
+        className={`z-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 transition-colors duration-300 ${
+          route === "/"
+            ? "fixed top-0 left-0 right-0 bg-slate-950/15 backdrop-blur-md border-b border-white/15 text-white"
+            : "sticky top-0 border-b border-[var(--verve-border)] bg-[var(--verve-surface)]/90 backdrop-blur-md"
+        }`}
+      >
         <button onClick={() => setRoute("/")} className="flex items-center gap-2.5 text-left">
           <img
             src="/verve-logo.svg"
             alt="VERVE Logo"
-            className="w-9 h-9 object-contain bg-[var(--verve-surface)] p-1 rounded-md border border-[var(--verve-border)] border-b-2 border-b-[var(--verve-bevel)]"
+            className={`w-9 h-9 object-contain p-1 rounded-md border ${
+              route === "/" ? "bg-white/95 border-white/30" : "bg-[var(--verve-surface)] border-[var(--verve-border)]"
+            }`}
           />
           <div className="leading-tight">
             <div className="font-headline font-bold text-sm tracking-tight">VERVE</div>
-            <div className="font-mono text-[10px] text-[var(--verve-text-muted)]">
+            <div className={`font-mono text-[10px] ${route === "/" ? "text-blue-100/80" : "text-[var(--verve-text-muted)]"}`}>
               API {backendStatus === "online" ? "Connected" : backendStatus}
             </div>
           </div>
@@ -1584,9 +1609,9 @@ export default function App() {
         <nav className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setRoute("/")}
-            className={`px-4 py-1.5 text-xs font-headline font-bold rounded-full border transition-all ${
+            className={`px-4 py-1.5 text-xs font-headline font-bold rounded-lg border transition-all ${
               route === "/"
-                ? "border-blue-600 bg-blue-600 text-white shadow-[0_4px_12px_rgba(37,99,235,0.28)]"
+                ? "border-white/30 bg-white/20 text-white backdrop-blur-md"
                 : "border-transparent text-[var(--verve-text-muted)] hover:bg-slate-100 hover:text-[var(--verve-text)]"
             }`}
           >
@@ -1594,9 +1619,11 @@ export default function App() {
           </button>
           <button
             onClick={() => setRoute("/about")}
-            className={`px-4 py-1.5 text-xs font-headline font-bold rounded-full border transition-all ${
+            className={`px-4 py-1.5 text-xs font-headline font-bold rounded-lg border transition-all ${
               route === "/about"
                 ? "border-blue-600 bg-blue-600 text-white shadow-[0_4px_12px_rgba(37,99,235,0.28)]"
+                : route === "/"
+                ? "border-transparent text-white/80 hover:bg-white/15 hover:text-white"
                 : "border-transparent text-[var(--verve-text-muted)] hover:bg-slate-100 hover:text-[var(--verve-text)]"
             }`}
           >
@@ -1645,7 +1672,7 @@ export default function App() {
             src={activeMeta.pageFile}
             title={activeMeta.label}
             onLoad={(e) => syncIframeTheme(e.currentTarget)}
-            className="w-full min-h-[calc(100vh-58px)] border-0 bg-[var(--verve-bg)]"
+            className="w-full min-h-screen border-0 bg-[var(--verve-bg)]"
           />
         ) : route === "/about" ? (
           <AboutUsPage
