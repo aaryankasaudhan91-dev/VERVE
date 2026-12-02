@@ -388,57 +388,7 @@ export default function App() {
 
   const renderLoginWorkspace = () => {
     const activeRoleMeta = USER_ROLES.find((r) => r.role === selectedRole) || USER_ROLES[0];
-    const renderInfoPage = (pageRoute: "/privacy" | "/terms" | "/security") => {
-    const page = INFO_PAGES.find((p) => p.route === pageRoute) || INFO_PAGES[0];
     return (
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => setRoute("/")}
-            className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]"
-          >
-            ← Back to Home
-          </button>
-          <div className="flex flex-wrap gap-2">
-            {INFO_PAGES.map((item) => (
-              <button
-                key={item.route}
-                type="button"
-                onClick={() => setRoute(item.route)}
-                className={`sharp-btn px-3 py-1.5 text-xs font-bold ${
-                  item.route === page.route ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"
-                }`}
-              >
-                {item.tabLabel}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="sharp-card p-6 sm:p-8 space-y-6">
-          <div className="border-b-2 border-[var(--verve-border)] pb-4 space-y-2">
-            <span className="inline-block font-mono text-[11px] font-bold px-2.5 py-0.5 bg-[var(--status-verified-bg)] text-[var(--status-verified-text)] border border-[var(--status-verified-border)]">
-              {page.badge}
-            </span>
-            <h1 className="font-headline font-bold text-2xl sm:text-3xl">{page.title}</h1>
-            <p className="text-sm text-[var(--verve-text-muted)] leading-relaxed">{page.summary}</p>
-          </div>
-
-          <div className="space-y-4">
-            {page.sections.map((sec) => (
-              <div key={sec.heading} className="p-4 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] space-y-1.5">
-                <h2 className="font-headline font-bold text-base">{sec.heading}</h2>
-                <p className="text-sm text-[var(--verve-text-muted)] leading-relaxed">{sec.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  return (
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -457,57 +407,7 @@ export default function App() {
               <div className="grid grid-cols-2 gap-2">
                 {USER_ROLES.map((item) => {
                   const active = selectedRole === item.role;
-                  const renderInfoPage = (pageRoute: "/privacy" | "/terms" | "/security") => {
-    const page = INFO_PAGES.find((p) => p.route === pageRoute) || INFO_PAGES[0];
-    return (
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => setRoute("/")}
-            className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]"
-          >
-            ← Back to Home
-          </button>
-          <div className="flex flex-wrap gap-2">
-            {INFO_PAGES.map((item) => (
-              <button
-                key={item.route}
-                type="button"
-                onClick={() => setRoute(item.route)}
-                className={`sharp-btn px-3 py-1.5 text-xs font-bold ${
-                  item.route === page.route ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"
-                }`}
-              >
-                {item.tabLabel}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="sharp-card p-6 sm:p-8 space-y-6">
-          <div className="border-b-2 border-[var(--verve-border)] pb-4 space-y-2">
-            <span className="inline-block font-mono text-[11px] font-bold px-2.5 py-0.5 bg-[var(--status-verified-bg)] text-[var(--status-verified-text)] border border-[var(--status-verified-border)]">
-              {page.badge}
-            </span>
-            <h1 className="font-headline font-bold text-2xl sm:text-3xl">{page.title}</h1>
-            <p className="text-sm text-[var(--verve-text-muted)] leading-relaxed">{page.summary}</p>
-          </div>
-
-          <div className="space-y-4">
-            {page.sections.map((sec) => (
-              <div key={sec.heading} className="p-4 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] space-y-1.5">
-                <h2 className="font-headline font-bold text-base">{sec.heading}</h2>
-                <p className="text-sm text-[var(--verve-text-muted)] leading-relaxed">{sec.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  return (
+                  return (
                     <button
                       key={item.role}
                       type="button"
@@ -657,57 +557,7 @@ export default function App() {
   };
 
   const renderRegisterWorkspace = () => {
-    const renderInfoPage = (pageRoute: "/privacy" | "/terms" | "/security") => {
-    const page = INFO_PAGES.find((p) => p.route === pageRoute) || INFO_PAGES[0];
     return (
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => setRoute("/")}
-            className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]"
-          >
-            ← Back to Home
-          </button>
-          <div className="flex flex-wrap gap-2">
-            {INFO_PAGES.map((item) => (
-              <button
-                key={item.route}
-                type="button"
-                onClick={() => setRoute(item.route)}
-                className={`sharp-btn px-3 py-1.5 text-xs font-bold ${
-                  item.route === page.route ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"
-                }`}
-              >
-                {item.tabLabel}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="sharp-card p-6 sm:p-8 space-y-6">
-          <div className="border-b-2 border-[var(--verve-border)] pb-4 space-y-2">
-            <span className="inline-block font-mono text-[11px] font-bold px-2.5 py-0.5 bg-[var(--status-verified-bg)] text-[var(--status-verified-text)] border border-[var(--status-verified-border)]">
-              {page.badge}
-            </span>
-            <h1 className="font-headline font-bold text-2xl sm:text-3xl">{page.title}</h1>
-            <p className="text-sm text-[var(--verve-text-muted)] leading-relaxed">{page.summary}</p>
-          </div>
-
-          <div className="space-y-4">
-            {page.sections.map((sec) => (
-              <div key={sec.heading} className="p-4 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] space-y-1.5">
-                <h2 className="font-headline font-bold text-base">{sec.heading}</h2>
-                <p className="text-sm text-[var(--verve-text-muted)] leading-relaxed">{sec.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  return (
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -730,57 +580,7 @@ export default function App() {
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {REGISTER_TYPES.map((t) => {
                 const active = registerType === t.id;
-                const renderInfoPage = (pageRoute: "/privacy" | "/terms" | "/security") => {
-    const page = INFO_PAGES.find((p) => p.route === pageRoute) || INFO_PAGES[0];
-    return (
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => setRoute("/")}
-            className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]"
-          >
-            ← Back to Home
-          </button>
-          <div className="flex flex-wrap gap-2">
-            {INFO_PAGES.map((item) => (
-              <button
-                key={item.route}
-                type="button"
-                onClick={() => setRoute(item.route)}
-                className={`sharp-btn px-3 py-1.5 text-xs font-bold ${
-                  item.route === page.route ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"
-                }`}
-              >
-                {item.tabLabel}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="sharp-card p-6 sm:p-8 space-y-6">
-          <div className="border-b-2 border-[var(--verve-border)] pb-4 space-y-2">
-            <span className="inline-block font-mono text-[11px] font-bold px-2.5 py-0.5 bg-[var(--status-verified-bg)] text-[var(--status-verified-text)] border border-[var(--status-verified-border)]">
-              {page.badge}
-            </span>
-            <h1 className="font-headline font-bold text-2xl sm:text-3xl">{page.title}</h1>
-            <p className="text-sm text-[var(--verve-text-muted)] leading-relaxed">{page.summary}</p>
-          </div>
-
-          <div className="space-y-4">
-            {page.sections.map((sec) => (
-              <div key={sec.heading} className="p-4 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] space-y-1.5">
-                <h2 className="font-headline font-bold text-base">{sec.heading}</h2>
-                <p className="text-sm text-[var(--verve-text-muted)] leading-relaxed">{sec.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  return (
+                return (
                   <button
                     key={t.id}
                     type="button"
