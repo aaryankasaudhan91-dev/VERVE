@@ -49,6 +49,9 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
   const [slotDate, setSlotDate] = useState("2026-12-10");
   const [roleMinCgpa, setRoleMinCgpa] = useState(7.0);
   const [reqSkill, setReqSkill] = useState("Python");
+  const [roleDescription, setRoleDescription] = useState("Build scalable backend APIs, collaborate on distributed systems, and ship production-ready features.");
+  const [roleCtc, setRoleCtc] = useState(14.0);
+  const [workMode, setWorkMode] = useState("Hybrid");
 
   const loadAll = async () => {
     try {
@@ -249,33 +252,63 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
       )}
 
       {activeTab === "roles" && (
-        <form onSubmit={handleCreateRole} className="spatial-card p-6 max-w-2xl space-y-4 shadow-sm">
-          <h3 className="font-bold text-lg text-slate-900">Role & Requirement Builder</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <form onSubmit={handleCreateRole} className="spatial-card p-6 max-w-4xl space-y-5 shadow-sm">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
             <div>
-              <label className="block text-sm font-semibold text-slate-600 mb-1">Company Name</label>
+              <h3 className="font-bold text-xl text-slate-900">Role & Requirement Builder</h3>
+              <p className="text-sm text-slate-500">Define deterministic eligibility rules, required verified skills, and job description.</p>
+            </div>
+            <span className="px-3 py-1 rounded-full bg-emerald-50 text-[#0F766E] text-xs font-bold border border-emerald-200">Rule v1.0</span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Company Name</label>
               <input value={companyName} onChange={(e) => setCompanyName(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-slate-600 mb-1">Role Title</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Role Title</label>
               <input value={roleTitle} onChange={(e) => setRoleTitle(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-slate-600 mb-1">Drive Slot Date</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Work Mode</label>
+              <select value={workMode} onChange={(e) => setWorkMode(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                <option value="Hybrid">Hybrid</option>
+                <option value="On-Site">On-Site</option>
+                <option value="Remote">Remote</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Drive Slot Date</label>
               <input type="date" value={slotDate} onChange={(e) => setSlotDate(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-slate-600 mb-1">Minimum CGPA</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Minimum CGPA</label>
               <input type="number" step="0.1" value={roleMinCgpa} onChange={(e) => setRoleMinCgpa(parseFloat(e.target.value) || 0)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
             </div>
-            <div className="md:col-span-2">
-              <label className="block text-sm font-semibold text-slate-600 mb-1">Primary Required Verified Skill</label>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">CTC (LPA)</label>
+              <input type="number" step="0.5" value={roleCtc} onChange={(e) => setRoleCtc(parseFloat(e.target.value) || 0)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div className="md:col-span-3">
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Primary Required Verified Skill</label>
               <input value={reqSkill} onChange={(e) => setReqSkill(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
             </div>
+            <div className="md:col-span-3">
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Job Description & Responsibilities</label>
+              <textarea
+                rows={3}
+                value={roleDescription}
+                onChange={(e) => setRoleDescription(e.target.value)}
+                placeholder="Describe role responsibilities, tech stack, and interview process..."
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              />
+            </div>
           </div>
-          <button type="submit" className="px-4 py-2 rounded-lg bg-[#0F766E] text-white text-sm font-semibold hover:bg-emerald-800">
-            Publish Job Role
-          </button>
+          <div className="flex justify-end">
+            <button type="submit" className="px-5 py-2.5 rounded-xl bg-[#0F766E] text-white text-sm font-semibold hover:bg-emerald-800 shadow-sm">
+              Publish Job Role
+            </button>
+          </div>
         </form>
       )}
 
@@ -331,12 +364,20 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
               return (
                 <div key={c.student_id} className="rounded-2xl overflow-hidden bg-slate-950 text-white shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between border border-slate-800">
                   {/* Portrait / Visual Gradient Header */}
-                  <div className="relative h-36 bg-gradient-to-br from-emerald-800 via-slate-800 to-indigo-900 flex items-center justify-center">
-                    <div className="w-20 h-20 rounded-full bg-white/15 backdrop-blur-md border border-white/30 flex items-center justify-center text-2xl font-bold tracking-wider text-white shadow-lg">
-                      {blindMode ? "ID" : initials(c.full_name)}
-                    </div>
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent" />
-                    <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold">
+                  <div className="relative h-44 bg-slate-900 overflow-hidden flex items-center justify-center">
+                    {blindMode ? (
+                      <div className="w-20 h-20 rounded-full bg-white/15 backdrop-blur-md border border-white/30 flex items-center justify-center text-2xl font-bold tracking-wider text-white shadow-lg">
+                        ID
+                      </div>
+                    ) : (
+                      <img
+                        src={`https://api.dicebear.com/9.x/notionists/svg?seed=${encodeURIComponent(c.full_name || c.student_id)}&backgroundColor=b6e3f4,c0aede,d1d4f9`}
+                        alt={c.full_name}
+                        className="w-full h-full object-cover object-top scale-105"
+                      />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
+                    <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-slate-950/70 backdrop-blur-md border border-emerald-400/40 text-emerald-300 text-xs font-bold">
                       {verifiedPct}% Match · {provenCount}/{Math.max(1, totalSkills)} Proven
                     </span>
                   </div>
@@ -478,9 +519,17 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
                         return (
                           <div key={a.id} className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm hover:shadow-md transition-all space-y-2.5">
                             <div className="flex items-center gap-2.5">
-                              <div className="w-8 h-8 rounded-lg bg-emerald-100 text-[#0F766E] font-bold text-sm flex items-center justify-center shrink-0">
-                                {blindMode ? "ID" : initials(c.full_name)}
-                              </div>
+                              {blindMode ? (
+                                <div className="w-9 h-9 rounded-full bg-emerald-100 text-[#0F766E] font-bold text-xs flex items-center justify-center shrink-0">
+                                  ID
+                                </div>
+                              ) : (
+                                <img
+                                  src={`https://api.dicebear.com/9.x/notionists/svg?seed=${encodeURIComponent(c.full_name || c.student_id)}&backgroundColor=b6e3f4,c0aede,d1d4f9`}
+                                  alt={c.full_name}
+                                  className="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0"
+                                />
+                              )}
                               <div className="min-w-0">
                                 <div className="font-bold text-sm text-slate-900 truncate">
                                   {blindMode ? `Candidate #${c.roll_number}` : c.full_name}
