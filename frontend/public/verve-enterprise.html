@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VERVE — Verified Employability &amp; Recruitment Verification Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', sans-serif; color: #0F172A; background: #FFFFFF; }
+    .hero-gradient {
+      background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 32%, #1E293B 72%, #0F172A 100%);
+    }
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(12px);
+      border-radius: 9999px;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+    .glass-pill:hover {
+      background: rgba(255, 255, 255, 0.24);
+      transform: translateY(-1px);
+    }
+    .pillar-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05);
+      border-radius: 16px;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .pillar-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.09);
+    }
+    .hex-badge {
+      width: 64px;
+      height: 70px;
+      background: #0F172A;
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    .float-badge-1 { animation: floatSlow 4.5s ease-in-out infinite; }
+    .float-badge-2 { animation: floatSlow 5.2s ease-in-out 0.8s infinite; }
+    .float-badge-3 { animation: floatSlow 4.8s ease-in-out 1.4s infinite; }
+    @keyframes scrollWheel {
+      0% { transform: translateY(0); opacity: 1; }
+      100% { transform: translateY(8px); opacity: 0; }
+    }
+    .mouse-wheel { animation: scrollWheel 1.6s ease-in-out infinite; }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- VIEW 1: HOME -->
+  <div id="view-home" class="view-section">
+    <!-- Atmospheric Deep Blue Hero -->
+    <section class="hero-gradient relative overflow-hidden text-white min-h-[92vh] flex flex-col justify-between">
+      <canvas id="dust-canvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-65"></canvas>
+
+      <!-- Transparent Top Navbar -->
+      <header class="relative z-20 max-w-7xl w-full mx-auto px-6 lg:px-10 h-20 flex items-center justify-between">
+        <a href="#top" onclick="switchView('home')" class="flex items-center gap-3">
+          <svg class="w-9 h-9" viewBox="0 0 40 40" fill="none">
+            <path d="M6 10L16.5 31L20 24L13.5 10H6Z" fill="#60A5FA"/>
+            <path d="M34 10L20 36L16.5 29L26.5 10H34Z" fill="#FFFFFF"/>
+            <path d="M13.5 10L20 24L26.5 10H13.5Z" fill="#3B82F6" fill-opacity="0.75"/>
+          </svg>
+          <span class="font-display font-extrabold text-xl tracking-tight">VERVE</span>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-white/85">
+          <a href="#how-it-works" class="hover:text-white transition-colors">How It Works</a>
+          <a href="#architecture" class="hover:text-white transition-colors">Architecture</a>
+          <button type="button" onclick="switchView('workspace')" class="hover:text-white transition-colors">Verification</button>
+          <button type="button" onclick="switchView('passport')" class="hover:text-white transition-colors">Passports</button>
+        </nav>
+
+        <button type="button" onclick="switchView('workspace')" class="glass-pill px-5 py-2.5 text-xs font-display font-bold tracking-wide text-white">
+          Launch Dashboard
+        </button>
+      </header>
+
+      <!-- 2-Column Split Hero -->
+      <div class="relative z-10 max-w-7xl w-full mx-auto px-6 lg:px-10 py-10 lg:py-14 grid lg:grid-cols-12 gap-10 items-center">
+        <!-- Left Column -->
+        <div class="lg:col-span-6 space-y-6 border-l-2 border-blue-400/50 pl-6">
+          <div class="font-mono text-xs font-semibold tracking-[0.2em] uppercase text-blue-200">
+            CRYPTOGRAPHIC PROOF-OF-SKILL
+          </div>
+          <h1 class="font-display font-extrabold text-4xl sm:text-5xl lg:text-[54px] leading-[1.08] tracking-tight text-white">
+            Verified Employability, Engineered for Trust
+          </h1>
+          <p class="text-base sm:text-lg text-slate-200 leading-relaxed max-w-xl">
+            Multi-agent AST code auditing paired with immutable SHA-256 skill passports—giving recruiters cryptographic certainty and candidates merit-first visibility.
+          </p>
+          <div class="pt-2 flex flex-wrap items-center gap-4">
+            <button type="button" onclick="switchView('workspace')" class="glass-pill px-7 py-3.5 text-sm font-display font-bold text-white flex items-center gap-2">
+              <span>Verify Repository</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+            </button>
+            <button type="button" onclick="switchView('passport')" class="text-sm font-medium text-blue-200 hover:text-white underline underline-offset-4">
+              View Sample Passport
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Column: Interactive Three.js 3D Isometric Cube Cluster -->
+        <div class="lg:col-span-6 relative h-[380px] sm:h-[440px] flex items-center justify-center">
+          <div id="three-container" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+          <!-- Floating Circular Skill/Hash Badges -->
+          <div class="float-badge-1 absolute top-6 left-4 sm:left-10 px-3.5 py-2 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs font-mono flex items-center gap-2 pointer-events-none">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>AST: 99.4% Original</span>
+          </div>
+          <div class="float-badge-2 absolute bottom-12 left-2 sm:left-8 px-3.5 py-2 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs font-mono flex items-center gap-2 pointer-events-none">
+            <span class="w-2 h-2 rounded-full bg-sky-300"></span>
+            <span>0x8f2a...c91e</span>
+          </div>
+          <div class="float-badge-3 absolute top-14 right-2 sm:right-6 px-3.5 py-2 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs font-mono flex items-center gap-2 pointer-events-none">
+            <span class="w-2 h-2 rounded-full bg-violet-300"></span>
+            <span>ZK-Passport Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hero Bottom Bar -->
+      <div class="relative z-10 max-w-7xl w-full mx-auto px-6 lg:px-10 pb-8 flex items-center justify-between">
+        <div class="w-24 hidden sm:block font-mono text-[11px] text-white/50">DRAG 3D MODEL</div>
+
+        <!-- Center Mouse Scroll Indicator -->
+        <a href="#how-it-works" class="flex flex-col items-center gap-2 text-white/70 hover:text-white transition-colors mx-auto sm:mx-0">
+          <div class="w-6 h-10 rounded-full border-2 border-white/40 flex justify-center pt-2">
+            <div class="w-1 h-2 rounded-full bg-white mouse-wheel"></div>
+          </div>
+        </a>
+
+        <!-- Bottom Right Numeric Counter + Arrow -->
+        <div class="flex items-center gap-3">
+          <span id="hero-slide-counter" class="font-mono text-xs font-semibold tracking-widest text-white/85">01 / 03</span>
+          <button type="button" onclick="cycleHeroNode()" class="w-10 h-10 rounded-full bg-white/15 border border-white/30 hover:bg-white/25 flex items-center justify-center transition-colors" aria-label="Next 3D node">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Below-the-Fold White Canvas: 3-Column Feature Grid -->
+    <section id="how-it-works" class="bg-white py-24 px-6 lg:px-10">
+      <div class="max-w-7xl mx-auto">
+        <div id="architecture" class="text-center max-w-2xl mx-auto mb-16 space-y-4">
+          <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 text-blue-600 mx-auto">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/></svg>
+          </div>
+          <div class="font-mono text-xs font-bold tracking-[0.2em] uppercase text-blue-600">
+            MULTI-AGENT VERIFICATION
+          </div>
+          <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-slate-900 tracking-tight">
+            One Verification Engine For Every Hiring Need
+          </h2>
+          <p class="text-base text-slate-600 leading-relaxed">
+            Deterministic static analysis, tamper-evident cryptographic ledgers, and privacy-preserving credentials built for enterprise campus hiring.
+          </p>
+        </div>
+
+        <!-- 3 Symmetrical Pillar Cards -->
+        <div class="grid md:grid-cols-3 gap-8">
+          <div class="pillar-card p-8 text-center flex flex-col items-center">
+            <div class="hex-badge mb-6">
+              <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/>
+                <path stroke-linecap="round" d="M8.2 7.2L15.8 7.2M7.3 8.2L10.8 15.8M16.7 8.2L13.2 15.8"/>
+              </svg>
+            </div>
+            <h3 class="font-display font-bold text-xl text-slate-900 mb-3">AST Code Originality</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Multi-agent syntax-tree inspection evaluates architectural depth, concurrency safety, and commit provenance to filter out copy-paste boilerplate.
+            </p>
+          </div>
+
+          <div class="pillar-card p-8 text-center flex flex-col items-center">
+            <div class="hex-badge mb-6">
+              <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/>
+              </svg>
+            </div>
+            <h3 class="font-display font-bold text-xl text-slate-900 mb-3">SHA-256 On-Ledger Proofs</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Every verified skill evaluation and faculty rubric sign-off is hash-chained into an append-only audit ledger, making credential tampering immediately detectable.
+            </p>
+          </div>
+
+          <div class="pillar-card p-8 text-center flex flex-col items-center">
+            <div class="hex-badge mb-6">
+              <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 8.5-7 9.5-3.5-1-7-4.5-7-9.5V7l7-4z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4"/>
+              </svg>
+            </div>
+            <h3 class="font-display font-bold text-xl text-slate-900 mb-3">Zero-Knowledge Passports</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Share portable, recruiter-verifiable skill passports that prove competency thresholds without exposing private institutional records or raw personal data.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- VIEW 2: AUDIT WORKSPACE -->
+  <div id="view-workspace" class="view-section hidden min-h-screen bg-[#F8FAFC]">
+    <header class="bg-slate-900 text-white px-6 lg:px-10 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="font-display font-extrabold text-lg">VERVE</span>
+        <span class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-blue-600/30 border border-blue-400/40 text-blue-200">AUDIT WORKSPACE</span>
+      </div>
+      <div class="flex items-center gap-4 text-xs font-semibold">
+        <button type="button" onclick="switchView('home')" class="text-slate-300 hover:text-white">Home</button>
+        <button type="button" onclick="switchView('passport')" class="text-slate-300 hover:text-white">Skill Passport</button>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 lg:px-10 py-10 grid lg:grid-cols-12 gap-8">
+      <!-- Candidate Repo Audit Simulator -->
+      <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+          <div>
+            <div class="font-mono text-[11px] font-bold uppercase text-blue-600">Candidate Simulator</div>
+            <h2 class="font-display font-bold text-xl text-slate-900">AST Repository Audit</h2>
+          </div>
+          <span class="font-mono text-xs px-2.5 py-1 rounded bg-slate-100 text-slate-700">Deterministic</span>
+        </div>
+        <div class="space-y-3">
+          <label class="block text-xs font-semibold text-slate-700">Repository URL</label>
+          <input id="repo-url" type="text" value="https://github.com/candidate/distributed-raft-kv" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm font-mono" />
+          <label class="block text-xs font-semibold text-slate-700">Paste Code Snippet for AST Check</label>
+          <textarea id="audit-code" rows="5" class="w-full p-3 rounded-lg border border-slate-300 bg-slate-950 text-slate-100 font-mono text-xs">import threading
+class TokenBucket:
+    def __init__(self, cap, rate):
+        self.lock = threading.Lock()
+    def allow_request(self):
+        with self.lock:
+            return True</textarea>
+          <button type="button" onclick="runRepoAudit()" class="w-full py-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-display font-bold text-sm transition-colors">
+            Run Multi-Agent AST Audit
+          </button>
+        </div>
+        <div id="audit-output" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs font-mono"></div>
+      </div>
+
+      <!-- Recruiter Talent Filter & SHA-256 Hash Verifier -->
+      <div class="lg:col-span-6 space-y-6">
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div>
+              <div class="font-mono text-[11px] font-bold uppercase text-emerald-600">Recruiter Console</div>
+              <h2 class="font-display font-bold text-xl text-slate-900">SHA-256 Proof Verifier</h2>
+            </div>
+          </div>
+          <input id="hash-input" type="text" placeholder="Enter credential payload to compute SHA-256 digest..." class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm font-mono" />
+          <button type="button" onclick="verifySha256()" class="px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-display font-bold">
+            Compute &amp; Verify SHA-256
+          </button>
+          <div id="hash-result" class="hidden p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-mono text-xs break-all"></div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-bold text-lg text-slate-900">Verified Talent Filter</h3>
+            <select id="skill-filter" onchange="renderTalent()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium">
+              <option value="ALL">All Verified Skills</option>
+              <option value="Distributed Systems">Distributed Systems</option>
+              <option value="Rust">Rust</option>
+              <option value="Python">Python</option>
+            </select>
+          </div>
+          <div id="talent-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- VIEW 3: PUBLIC SKILL PASSPORT -->
+  <div id="view-passport" class="view-section hidden min-h-screen bg-[#F8FAFC]">
+    <header class="bg-slate-900 text-white px-6 lg:px-10 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="font-display font-extrabold text-lg">VERVE</span>
+        <span class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200">PUBLIC SKILL PASSPORT</span>
+      </div>
+      <div class="flex items-center gap-4 text-xs font-semibold">
+        <button type="button" onclick="switchView('home')" class="text-slate-300 hover:text-white">Home</button>
+        <button type="button" onclick="switchView('workspace')" class="text-slate-300 hover:text-white">Audit Workspace</button>
+      </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-6 py-12">
+      <div class="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm space-y-6">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-6">
+          <div>
+            <span class="inline-block font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 mb-2">
+              ZERO-KNOWLEDGE VERIFIED CREDENTIAL
+            </span>
+            <h1 class="font-display font-extrabold text-2xl text-slate-900">Candidate Passport #VRV-2026-8841</h1>
+            <p class="text-sm text-slate-500 mt-1">Issued under institutional tenant isolation · Tamper-evident ledger anchored</p>
+          </div>
+          <div class="text-right font-mono text-xs">
+            <div class="text-slate-400">LEDGER STATUS</div>
+            <div class="text-emerald-600 font-bold">AUTHENTIC</div>
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-mono text-slate-500">AST ORIGINALITY</div>
+            <div class="font-display font-bold text-2xl text-slate-900 mt-1">98.4%</div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-mono text-slate-500">VERIFIED SKILLS</div>
+            <div class="font-display font-bold text-2xl text-blue-600 mt-1">Python · Go · SQL</div>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-950 text-slate-200 font-mono text-xs flex items-center justify-between gap-4">
+          <span class="truncate">SHA-256: 8f2a49b80e91c4d7a102f8b92e11c81e7740ab92e410</span>
+          <button type="button" onclick="navigator.clipboard?.writeText('8f2a49b80e91c4d7a102f8b92e11c81e7740ab92e410')" class="px-3 py-1 rounded bg-white/15 hover:bg-white/25 text-white shrink-0">
+            Copy Hash
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // View Switching
+    function switchView(name) {
+      document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById('view-' + name).classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Subtle Hero Particle Dust
+    (function initDust() {
+      const canvas = document.getElementById('dust-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w = canvas.width = canvas.offsetWidth;
+      let h = canvas.height = canvas.offsetHeight;
+      const particles = Array.from({ length: 42 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 1.6 + 0.5,
+        vx: (Math.random() - 0.5) * 0.25,
+        vy: (Math.random() - 0.5) * 0.25,
+        a: Math.random() * 0.5 + 0.2
+      }));
+      window.addEventListener('resize', () => {
+        w = canvas.width = canvas.offsetWidth;
+        h = canvas.height = canvas.offsetHeight;
+      });
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        particles.forEach(p => {
+          p.x = (p.x + p.vx + w) % w;
+          p.y = (p.y + p.vy + h) % h;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${p.a})`;
+          ctx.fill();
+        });
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    // Three.js Isometric 3D Cube Cluster + Internal Plexus Network
+    let heroNodeIndex = 1;
+    let targetRotX = 0.45;
+    let targetRotY = -0.65;
+
+    function cycleHeroNode() {
+      heroNodeIndex = (heroNodeIndex % 3) + 1;
+      document.getElementById('hero-slide-counter').textContent = `0${heroNodeIndex} / 03`;
+      targetRotY += Math.PI / 2.2;
+      targetRotX = heroNodeIndex === 2 ? 0.25 : heroNodeIndex === 3 ? 0.65 : 0.45;
+    }
+
+    (function initThree() {
+      const container = document.getElementById('three-container');
+      if (!container || typeof THREE === 'undefined') return;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 100);
+      camera.position.set(0, 0.4, 7.2);
+
+      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      const ambient = new THREE.AmbientLight(0xffffff, 0.8);
+      scene.add(ambient);
+      const dirLight = new THREE.DirectionalLight(0x93c5fd, 1.4);
+      dirLight.position.set(5, 8, 6);
+      scene.add(dirLight);
+
+      const cluster = new THREE.Group();
+      scene.add(cluster);
+
+      function buildPlexusCube(size, pos, accentHex) {
+        const group = new THREE.Group();
+        group.position.set(pos[0], pos[1], pos[2]);
+
+        const geo = new THREE.BoxGeometry(size, size, size);
+        const mat = new THREE.MeshPhysicalMaterial({
+          color: accentHex,
+          transparent: true,
+          opacity: 0.16,
+          roughness: 0.15,
+          metalness: 0.1
+        });
+        group.add(new THREE.Mesh(geo, mat));
+
+        const edges = new THREE.EdgesGeometry(geo);
+        const lineMat = new THREE.LineBasicMaterial({ color: 0xbfdbfe, transparent: true, opacity: 0.75 });
+        group.add(new THREE.LineSegments(edges, lineMat));
+
+        // Internal plexus nodes & constellation lines
+        const pts = [];
+        const half = size * 0.36;
+        for (let i = 0; i < 10; i++) {
+          pts.push(new THREE.Vector3(
+            (Math.random() - 0.5) * 2 * half,
+            (Math.random() - 0.5) * 2 * half,
+            (Math.random() - 0.5) * 2 * half
+          ));
+        }
+        const dotGeo = new THREE.SphereGeometry(0.045, 10, 10);
+        const dotMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        pts.forEach(p => {
+          const dot = new THREE.Mesh(dotGeo, dotMat);
+          dot.position.copy(p);
+          group.add(dot);
+        });
+
+        const lineVerts = [];
+        for (let i = 0; i < pts.length; i++) {
+          for (let j = i + 1; j < pts.length; j++) {
+            if (pts[i].distanceTo(pts[j]) < size * 0.65) {
+              lineVerts.push(pts[i].x, pts[i].y, pts[i].z, pts[j].x, pts[j].y, pts[j].z);
+            }
+          }
+        }
+        const netGeo = new THREE.BufferGeometry();
+        netGeo.setAttribute('position', new THREE.Float32BufferAttribute(lineVerts, 3));
+        group.add(new THREE.LineSegments(netGeo, new THREE.LineBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.65 })));
+        return group;
+      }
+
+      const c1 = buildPlexusCube(1.85, [0, 0.15, 0], 0x3b82f6);
+      const c2 = buildPlexusCube(1.15, [-1.45, -0.75, 0.55], 0x60a5fa);
+      const c3 = buildPlexusCube(1.05, [1.45, 0.85, -0.45], 0x818cf8);
+      cluster.add(c1, c2, c3);
+
+      let isDragging = false;
+      let prevX = 0, prevY = 0;
+
+      container.addEventListener('pointerdown', e => {
+        isDragging = true;
+        prevX = e.clientX;
+        prevY = e.clientY;
+      });
+      window.addEventListener('pointerup', () => { isDragging = false; });
+      window.addEventListener('pointermove', e => {
+        if (isDragging) {
+          targetRotY += (e.clientX - prevX) * 0.008;
+          targetRotX += (e.clientY - prevY) * 0.008;
+          prevX = e.clientX;
+          prevY = e.clientY;
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (!container.clientWidth) return;
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      });
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+        if (!isDragging) targetRotY += 0.0025;
+        cluster.rotation.x += (targetRotX - cluster.rotation.x) * 0.08;
+        cluster.rotation.y += (targetRotY - cluster.rotation.y) * 0.08;
+        c1.position.y = 0.15 + Math.sin(t * 1.4) * 0.08;
+        c2.position.y = -0.75 + Math.cos(t * 1.7) * 0.07;
+        c3.position.y = 0.85 + Math.sin(t * 1.9) * 0.07;
+        renderer.render(scene, camera);
+      }
+      animate();
+    })();
+
+    // Audit Workspace Logic
+    function runRepoAudit() {
+      const code = document.getElementById('audit-code').value || '';
+      const lines = code.split('\n').filter(l => l.trim()).length;
+      const hasLock = /lock|mutex/i.test(code);
+      const out = document.getElementById('audit-output');
+      out.classList.remove('hidden');
+      out.innerHTML = `
+        <div class="text-emerald-700 font-bold">AST AUDIT COMPLETE · ${lines} EFFECTIVE LINES</div>
+        <div>Concurrency Safety: ${hasLock ? 'VERIFIED (Locking detected)' : 'NEEDS REVIEW'}</div>
+        <div>Originality Confidence: ${lines >= 5 ? '98.4%' : '74.0%'}</div>
+      `;
+    }
+
+    async function verifySha256() {
+      const val = document.getElementById('hash-input').value || 'verve-skill-proof';
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(val));
+      const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      const el = document.getElementById('hash-result');
+      el.classList.remove('hidden');
+      el.textContent = 'SHA-256: ' + hex;
+    }
+
+    const TALENT = [
+      { id: '#VRV-8841', skill: 'Distributed Systems', score: '96%', hash: '0x8f2a...c81e' },
+      { id: '#VRV-7712', skill: 'Rust', score: '92%', hash: '0x4b19...a20f' },
+      { id: '#VRV-6409', skill: 'Python', score: '94%', hash: '0x9d31...f11a' }
+    ];
+
+    function renderTalent() {
+      const filter = document.getElementById('skill-filter').value;
+      const list = document.getElementById('talent-list');
+      list.innerHTML = TALENT.filter(t => filter === 'ALL' || t.skill === filter).map(t => `
+        <div class="p-3 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-between text-xs">
+          <div>
+            <div class="font-bold text-slate-900">${t.id} · ${t.skill}</div>
+            <div class="font-mono text-slate-500">${t.hash}</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-mono font-bold">${t.score}</span>
+        </div>
+      `).join('');
+    }
+    renderTalent();
+  </script>
+</body>
+</html>

@@ -1,603 +1,673 @@
 <!DOCTYPE html>
-
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><title>VERVE - Verified Employability &amp; Recruitment Verification Engine</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@600;700&amp;family=Public+Sans:wght@500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"on-error-container":"#93000a","tertiary-fixed-dim":"#d3bbff","surface-dim":"#d8dadc","on-tertiary-fixed-variant":"#5b00c5","surface-variant":"#e0e3e5","primary-fixed-dim":"#68dba9","secondary-fixed":"#cce5ff","on-primary-fixed":"#002114","primary":"#006948","on-primary-container":"#f5fff7","secondary":"#006398","surface-tint":"#006c4a","tertiary-fixed":"#ebddff","outline":"#6d7a72","surface":"#f7f9fb","on-secondary-fixed":"#001d31","surface-bright":"#f7f9fb","on-tertiary-fixed":"#250059","tertiary":"#712edd","on-secondary-container":"#00476e","background":"#f7f9fb","on-secondary":"#ffffff","on-primary":"#ffffff","surface-container-lowest":"#ffffff","tertiary-container":"#8b4ef7","on-background":"#191c1e","on-primary-fixed-variant":"#005137","error":"#ba1a1a","error-container":"#ffdad6","inverse-on-surface":"#eff1f3","secondary-fixed-dim":"#93ccff","surface-container-high":"#e6e8ea","secondary-container":"#5bb8fe","on-secondary-fixed-variant":"#004b73","on-tertiary-container":"#fffbff","inverse-surface":"#2d3133","primary-container":"#00855d","surface-container-highest":"#e0e3e5","on-surface-variant":"#3d4a42","on-surface":"#191c1e","surface-container-low":"#f2f4f6","on-error":"#ffffff","on-tertiary":"#ffffff","primary-fixed":"#85f8c4","inverse-primary":"#68dba9","outline-variant":"#bccac0","surface-container":"#eceef0"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{},"fontFamily":{"headline":["Space Grotesk"],"display":["Space Grotesk"],"body":["Plus Jakarta Sans"],"label":["Public Sans"]},"fontSize":{}}}}</script><style id="verve-sharp-override">*, *::before, *::after { border-radius: 6px !important; }html.dark body { background-color: #070a12 !important; color: #f8fafc !important; }
-.verve-3d-card { background: linear-gradient(180deg, #ffffff 0%, #f4f7fa 100%); border: 1px solid #cbd5e1 !important; border-bottom: 3px solid #94a3b8 !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.95) !important; transition: transform 0.22s ease, border-color 0.22s ease; }
-.verve-3d-card:hover { transform: translateY(-2px); border-color: #94a3b8 !important; }
-.verve-3d-hero { transform: perspective(1200px) rotateY(-1.5deg) rotateX(1deg); transition: transform 0.3s ease; }
-.verve-3d-hero:hover { transform: perspective(1200px) rotateY(0deg) rotateX(0deg) translateY(-2px); }
-.verve-3d-btn { border: 1px solid rgba(15,23,42,0.18) !important; border-bottom: 4px solid rgba(15,23,42,0.34) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.28) !important; transition: transform 0.14s ease, filter 0.14s ease, border-bottom-width 0.1s ease; }
-.verve-3d-btn:hover { transform: translateY(-1px); filter: brightness(1.04); }
-.verve-3d-btn:active { transform: translateY(2px); border-bottom-width: 2px !important; }
-.verve-3d-btn-light { background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%) !important; border: 1px solid #cbd5e1 !important; border-bottom: 4px solid #94a3b8 !important; box-shadow: inset 0 1px 0 #ffffff !important; transition: transform 0.14s ease, background 0.14s ease, border-bottom-width 0.1s ease; }
-.verve-3d-btn-light:hover { transform: translateY(-1px); background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%) !important; }
-.verve-3d-btn-light:active { transform: translateY(2px); border-bottom-width: 2px !important; }
-html.dark .verve-3d-card { background: linear-gradient(180deg, #0f172a 0%, #0b1220 100%); border-color: #334155 !important; border-bottom-color: #1e293b !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.06) !important; }
-html.dark .verve-3d-btn-light { background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%) !important; border-color: #334155 !important; border-bottom-color: #020617 !important; color: #f8fafc !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.08) !important; }
-@keyframes verveLightFlow {
-  0% { background-position: 0% 25%, 100% 15%, 45% 90%; }
-  50% { background-position: 100% 65%, 15% 85%, 75% 15%; }
-  100% { background-position: 0% 25%, 100% 15%, 45% 90%; }
-}
-.verve-light-animated {
-  background-color: #f8fafc;
-  background-image:
-    radial-gradient(640px circle at 12% 18%, rgba(16, 185, 129, 0.11), transparent 60%),
-    radial-gradient(620px circle at 88% 20%, rgba(14, 165, 233, 0.10), transparent 60%),
-    radial-gradient(680px circle at 52% 85%, rgba(139, 92, 246, 0.08), transparent 65%);
-  background-size: 160% 160%;
-  animation: verveLightFlow 22s ease-in-out infinite;
-}
-html.dark .verve-light-animated {
-  background-color: #070a12;
-  background-image:
-    radial-gradient(640px circle at 12% 18%, rgba(16, 185, 129, 0.12), transparent 60%),
-    radial-gradient(620px circle at 88% 20%, rgba(56, 189, 248, 0.12), transparent 60%),
-    radial-gradient(680px circle at 52% 85%, rgba(139, 92, 246, 0.10), transparent 65%);
-}
-@media (prefers-reduced-motion: reduce) { .verve-light-animated { animation: none; } }
-</style></head><body class="bg-surface font-body text-on-surface min-h-screen flex flex-col antialiased selection:bg-primary-fixed selection:text-on-primary-fixed"><main class="w-full verve-light-animated flex-1"><div class="flex flex-col w-full">
-<!-- Hero Section -->
-<section class="w-full px-6 lg:px-12 py-12 lg:py-20">
-<div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-<!-- Left Column: Copy & Actions -->
-<div class="lg:col-span-7 flex flex-col items-start">
-<!-- Micro Pill Badge -->
-<div class="inline-flex items-center gap-2 px-3 py-1 bg-gradient-to-r from-emerald-50 via-sky-50 to-violet-50 border border-emerald-300/80 border-b-2 mb-6">
-<span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
-<span class="font-label text-[11px] font-bold tracking-wider uppercase text-slate-800">
-            CAMPUS HIRING BACKED BY PROOF • INDIA DPDP 2023 READY
-          </span>
-</div>
-<!-- Big Sharp Headline -->
-<h1 class="font-headline font-bold text-4xl sm:text-5xl lg:text-6xl text-on-surface leading-[1.08] tracking-tight mb-6">
-          Campus hiring backed by real proof, <span class="bg-gradient-to-r from-emerald-100 via-sky-100 to-violet-100 border border-emerald-200 px-2.5 py-0.5 text-emerald-950 inline-block">not paper resumes.</span>
-</h1>
-<!-- Plain English Subheadline -->
-<p class="font-body text-lg sm:text-xl text-on-surface-variant font-medium leading-relaxed max-w-2xl mb-8">
-          Students show what they can actually build, colleges coordinate drives without clashes, and companies see clear reasons for every match.
-        </p>
-<!-- CTA Buttons -->
-<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto mb-10">
-<a class="verve-3d-btn inline-flex items-center justify-center px-7 py-3.5 bg-primary text-on-primary font-headline font-bold text-sm tracking-wide uppercase text-center" data-path="register-college" data-route="/register" data-register-type="college" href="#register-college">
-            Register Your College
-            <span class="material-symbols-outlined text-base ml-2">arrow_forward</span>
-</a>
-<a class="verve-3d-btn-light inline-flex items-center justify-center px-7 py-3.5 text-on-surface font-headline font-bold text-sm tracking-wide uppercase text-center" data-path="join-student" data-route="/register" data-register-type="student" href="#join-student">
-            Join as Student
-          </a>
-</div>
-<!-- Trust Badges Row -->
-<div class="pt-6 border-t border-slate-300 w-full flex flex-wrap items-center gap-y-3 gap-x-6 text-xs font-label text-on-surface font-bold tracking-tight">
-<div class="flex items-center gap-1.5">
-<span class="material-symbols-outlined text-primary text-base">check_circle</span>
-<span>100% Deterministic DAG</span>
-</div>
-<span class="text-outline-variant font-mono">/</span>
-<div class="flex items-center gap-1.5">
-<span class="material-symbols-outlined text-primary text-base">verified</span>
-<span>Zero Resume Lies</span>
-</div>
-<span class="text-outline-variant font-mono">/</span>
-<div class="flex items-center gap-1.5">
-<span class="material-symbols-outlined text-primary text-base">shield</span>
-<span>College-Isolated Data</span>
-</div>
-</div>
-</div>
-<!-- Right Column: Sample Match Card (Layered 3D Perspective Card) -->
-<div class="lg:col-span-5 relative w-full">
-<!-- Subtle Layered 3D Back Plates -->
-<div class="hidden sm:block absolute inset-0 bg-emerald-500/10 border border-emerald-600/20 translate-x-3 translate-y-3 pointer-events-none"></div>
-<div class="hidden sm:block absolute inset-0 bg-slate-200/70 border border-slate-300 translate-x-1.5 translate-y-1.5 pointer-events-none"></div>
-<div class="verve-3d-card verve-3d-hero relative p-6 sm:p-7 flex flex-col gap-6">
-<!-- Card Header & Badge -->
-<div class="flex items-start justify-between border-b border-slate-200 pb-5">
-<div class="flex items-center gap-3.5">
-<div class="w-12 h-12 bg-surface-container flex items-center justify-center border border-slate-300 border-b-2 text-primary font-headline font-bold text-lg">
-                <span class="material-symbols-outlined text-primary text-2xl">verified_user</span>
-              </div>
-<div class="flex flex-col">
-<div class="flex items-center gap-1.5">
-<span class="font-headline font-bold text-lg text-on-surface">Verification Architecture</span>
-</div>
-<span class="font-body text-xs text-on-surface-variant font-medium">Deterministic Scoring • College-Isolated</span>
-</div>
-</div>
-<div class="bg-primary text-on-primary font-label text-[10px] font-bold tracking-widest px-2.5 py-1 uppercase border border-emerald-800/30 border-b-2">
-              LIVE ENGINE
-            </div>
-</div>
-<!-- 2-Part Transparent Score Blocks -->
-<div class="flex flex-col gap-4">
-<!-- Block 1: Evidence Multipliers -->
-<div class="bg-surface p-3.5 border border-slate-200 border-b-2">
-<div class="flex justify-between items-center mb-2">
-<span class="font-headline text-xs font-bold uppercase tracking-wider text-on-surface">Evidence Tier Weights</span>
-<span class="font-mono text-xs font-bold text-primary">0 AI Tokens</span>
-</div>
-<div class="grid grid-cols-2 gap-2 text-[11px] font-mono">
-<div class="flex justify-between px-2 py-1 bg-surface-container-high text-on-surface"><span>Live Coding</span><span class="font-bold text-primary">1.0x</span></div>
-<div class="flex justify-between px-2 py-1 bg-surface-container-high text-on-surface"><span>Mentor Proof</span><span class="font-bold text-primary">0.9x</span></div>
-<div class="flex justify-between px-2 py-1 bg-surface-container-high text-on-surface"><span>MCQ Assessed</span><span class="font-bold text-secondary">0.75x</span></div>
-<div class="flex justify-between px-2 py-1 bg-surface-container-high text-on-surface"><span>Self-Declared</span><span class="font-bold text-on-surface-variant">0.0x</span></div>
-</div>
-</div>
-<!-- Block 2: Transparent Eligibility -->
-<div class="bg-surface p-3.5 border border-slate-200 border-b-2">
-<div class="flex justify-between items-center mb-1.5">
-<span class="font-headline text-xs font-bold uppercase tracking-wider text-on-surface">Explainable Eligibility</span>
-<span class="font-mono text-xs font-bold text-secondary">Rule Graph</span>
-</div>
-<p class="text-[11px] font-body text-on-surface-variant leading-relaxed">
-Every drive check shows exact met and unmet rules in plain English, with direct T&amp;P appeal support.
-</p>
-</div>
-</div>
-<!-- Semantic Status Badges -->
-<div class="flex items-center gap-2 pt-3 border-t border-slate-200">
-<span class="px-2.5 py-1 text-[11px] font-label font-bold uppercase border border-emerald-300 bg-[#ECFDF5] text-[#065F46] flex items-center gap-1">
-<span class="w-1.5 h-1.5 rounded-full bg-[#065F46]"></span>
-              Verified
-            </span>
-<span class="px-2.5 py-1 text-[11px] font-label font-bold uppercase border border-amber-300 bg-[#FFFBEB] text-[#92400E] flex items-center gap-1">
-<span class="w-1.5 h-1.5 rounded-full bg-[#92400E]"></span>
-              In Review
-            </span>
-<span class="px-2.5 py-1 text-[11px] font-label font-bold uppercase border border-slate-300 bg-[#F1F5F9] text-[#334155] flex items-center gap-1">
-<span class="w-1.5 h-1.5 rounded-full bg-[#334155]"></span>
-              Needs Proof
-            </span>
-</div>
-<!-- Micro Tamper Proof Audit Stamp -->
-<div class="bg-surface-container-low p-2.5 border border-slate-200 flex items-center justify-between text-[11px] font-mono text-on-surface-variant">
-<div class="flex items-center gap-1.5 truncate">
-<span class="material-symbols-outlined text-[15px] text-primary">fingerprint</span>
-<span class="truncate">SHA-256 Hash-Chained Audit Ledger</span>
-</div>
-<span class="text-primary font-bold ml-2 shrink-0">VERIFIED</span>
-</div>
-</div>
-</div>
-</div>
-</section>
-<!-- Photo / Visual Section: Real Evidence in Action -->
-<section class="w-full bg-white/65 backdrop-blur-sm border-y border-slate-200 py-14 px-6 lg:px-12">
-<div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
-<!-- Visual Card 1 -->
-<div class="verve-3d-card border-t-4 border-t-emerald-600 p-5 flex flex-col justify-between">
-<div class="w-full h-44 mb-4 border border-slate-200 overflow-hidden relative">
-<img class="w-full h-full object-cover" data-alt="A clean modern college laboratory scene with Indian computer science students collaborating at dual monitors showing code commit graphs and terminal builds, natural morning window light, high contrast, clean minimalist framing." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAQUn-f86ovVDUU9QL1UfnwKIVLY71oGK9eoajwarK_Q4hh16cxT5Wj-Y9fAcWGldpncfSC6Ei8QpImlblRjfZy-rbf4UtEg2SKuZiPpjzMO6HVqSd_k8-eRPRucN5IODYsnskNKZespXWeJXUCcqVzT6k0M9TefSFGDR085uwLmSmjaq9df0EY40NI-SkThG0uzGiexwwjOis8-AbX4N94MzvpCAXXrco3lJzYc2WcEMFnFdYwKMh44abCy8DKRy4"/>
-<div class="absolute bottom-2 left-2 bg-emerald-700 text-white text-[10px] font-mono px-2 py-0.5 uppercase tracking-wider font-bold">Lab Environment</div>
-</div>
-<div>
-<span class="font-headline font-bold text-base text-emerald-900 block mb-1">Direct Code Capture</span>
-<p class="font-body text-xs text-on-surface-variant font-medium leading-relaxed">Telemetry is captured straight from institutional git servers and lab evaluations, preventing copy-paste claims.</p>
-</div>
-</div>
-<!-- Visual Card 2 -->
-<div class="verve-3d-card border-t-4 border-t-sky-600 p-5 flex flex-col justify-between">
-<div class="w-full h-44 mb-4 border border-slate-200 overflow-hidden relative">
-<img class="w-full h-full object-cover" data-alt="Close up architectural overhead shot of a faculty evaluator reviewing a clean technical rubric on a laptop screen with mathematical graphs and verified emerald check badges, minimalist styling, bright daylight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC6dq0rdswCa5Q4vCBJIlsPJWv5gE3Y3aahv4mNzCAoZgvFQJTtnvsWChDZfnSlQptnRgTnx5yFfsddZ7awu0IYd-4QzSfk5YjgkDdf3bQZLQcj8uxxRnUmqEnbGOaAYmyocTNiSQOFnpKzGFdEyFnpNWpZKljXkJyd2G3e7wFfh1lnT6bSZwATLbOej3kBXLJwY6DjdqoS0r1XzDA1pKt2KJbal3zeHpT3Z2GUP5X15JRyDercb36xnm2YV8y61ek"/>
-<div class="absolute bottom-2 left-2 bg-sky-700 text-white text-[10px] font-mono px-2 py-0.5 uppercase tracking-wider font-bold">Faculty Rubric</div>
-</div>
-<div>
-<span class="font-headline font-bold text-base text-sky-900 block mb-1">Standardized Faculty Scoring</span>
-<p class="font-body text-xs text-on-surface-variant font-medium leading-relaxed">Professors grade based on transparent criteria. Every grade is cryptographically logged with explicit audit trails.</p>
-</div>
-</div>
-<!-- Visual Card 3 -->
-<div class="verve-3d-card border-t-4 border-t-violet-600 p-5 flex flex-col justify-between">
-<div class="w-full h-44 mb-4 border border-slate-200 overflow-hidden relative">
-<img class="w-full h-full object-cover" data-alt="A campus recruitment hall scene with modern tech interview setup, clean conference table with laptop showing student candidate profiles with zero fluff and green verified telemetry stamps, professional lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuASTHJGWMq8mjrLYrG5s4jbSP1l-NgpT9RzColC-VVfWn2uLt2GRRNmKgsQWfjs5B0KW9QbXmiEs1Ck94_WeABMsLzAvAfdFc5p90V89ysHqCgYtE-k5H7WAGrixxF4mNdbhrpj1oIiOV7iSRApPmPmLdqN4tOsXiyj53HRHRlHooNkCPMbByVjXFGcI3qePSzzRkcbqzyTXKHPIsumHWf5k6e2L7QXTUiRkEaPGhGWxvxDBE_tUtNFEAT5OelHSAw"/>
-<div class="absolute bottom-2 left-2 bg-violet-700 text-white text-[10px] font-mono px-2 py-0.5 uppercase tracking-wider font-bold">Recruiter Portal</div>
-</div>
-<div>
-<span class="font-headline font-bold text-base text-violet-900 block mb-1">Bias-Free Corporate Hiring</span>
-<p class="font-body text-xs text-on-surface-variant font-medium leading-relaxed">Recruiters filter by verified skills, not prestigious college names or keyword-stuffed PDFs. 100% merit-driven.</p>
-</div>
-</div>
-</div>
-</section>
-<!-- Simple 4-Step Row ("How Verification Works") -->
-<section class="w-full px-6 lg:px-12 py-16 lg:py-24">
-<div class="max-w-7xl mx-auto flex flex-col">
-<!-- Section Header -->
-<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12 pb-6 border-b border-slate-300">
-<div>
-<span class="font-label text-xs font-bold text-emerald-700 tracking-widest uppercase block mb-2">Workflow Simplicity</span>
-<h2 class="font-headline font-bold text-3xl sm:text-4xl text-on-surface tracking-tight">How It Works</h2>
-</div>
-<p class="font-body text-sm sm:text-base text-on-surface-variant font-medium max-w-md">
-          From code submission to verified offer in 4 transparent, auditable steps.
-        </p>
-</div>
-<!-- 4 Cards Grid -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-<!-- Step 1 -->
-<div class="verve-3d-card border-t-4 border-t-emerald-600 p-6 flex flex-col justify-between">
-<div>
-<div class="flex items-center justify-between mb-6">
-<span class="font-mono text-2xl font-bold text-emerald-600">01</span>
-<span class="material-symbols-outlined text-emerald-700 text-2xl">sync_alt</span>
-</div>
-<h3 class="font-headline font-bold text-lg text-on-surface mb-3 uppercase tracking-tight">Connect Work</h3>
-<p class="font-body text-xs text-on-surface-variant font-medium leading-relaxed">
-              Auto-sync GitHub commits, course assignments, and verified contest rankings directly to your profile.
-            </p>
-</div>
-<div class="mt-6 pt-4 border-t border-outline-variant text-[11px] font-mono text-on-surface font-semibold flex items-center justify-between">
-<span>Input source</span>
-<span class="text-emerald-700 font-bold">Git / Moodle / IDE</span>
-</div>
-</div>
-<!-- Step 2 -->
-<div class="verve-3d-card border-t-4 border-t-sky-600 p-6 flex flex-col justify-between">
-<div>
-<div class="flex items-center justify-between mb-6">
-<span class="font-mono text-2xl font-bold text-sky-600">02</span>
-<span class="material-symbols-outlined text-sky-700 text-2xl">fact_check</span>
-</div>
-<h3 class="font-headline font-bold text-lg text-on-surface mb-3 uppercase tracking-tight">Verify Skills</h3>
-<p class="font-body text-xs text-on-surface-variant font-medium leading-relaxed">
-              Faculty evaluate submissions against standard rubrics with cryptographic sign-offs that cannot be faked.
-            </p>
-</div>
-<div class="mt-6 pt-4 border-t border-outline-variant text-[11px] font-mono text-on-surface font-semibold flex items-center justify-between">
-<span>Audit check</span>
-<span class="text-sky-700 font-bold">Signed DAG Hash</span>
-</div>
-</div>
-<!-- Step 3 -->
-<div class="verve-3d-card border-t-4 border-t-violet-600 p-6 flex flex-col justify-between">
-<div>
-<div class="flex items-center justify-between mb-6">
-<span class="font-mono text-2xl font-bold text-violet-600">03</span>
-<span class="material-symbols-outlined text-violet-700 text-2xl">insights</span>
-</div>
-<h3 class="font-headline font-bold text-lg text-on-surface mb-3 uppercase tracking-tight">Fix Skill Gaps</h3>
-<p class="font-body text-xs text-on-surface-variant font-medium leading-relaxed">
-              AI suggests targeted 45-minute mini projects to close specific cutoff gaps demanded by target recruiters.
-            </p>
-</div>
-<div class="mt-6 pt-4 border-t border-outline-variant text-[11px] font-mono text-on-surface font-semibold flex items-center justify-between">
-<span>Optimization</span>
-<span class="text-violet-700 font-bold">+18% Avg. Uplift</span>
-</div>
-</div>
-<!-- Step 4 -->
-<div class="verve-3d-card border-t-4 border-t-amber-500 p-6 flex flex-col justify-between">
-<div>
-<div class="flex items-center justify-between mb-6">
-<span class="font-mono text-2xl font-bold text-amber-600">04</span>
-<span class="material-symbols-outlined text-amber-600 text-2xl">handshake</span>
-</div>
-<h3 class="font-headline font-bold text-lg text-on-surface mb-3 uppercase tracking-tight">Fair Placements</h3>
-<p class="font-body text-xs text-on-surface-variant font-medium leading-relaxed">
-              Companies filter by verified capabilities without bias, keyword stuffing, or manual HR screening bottlenecks.
-            </p>
-</div>
-<div class="mt-6 pt-4 border-t border-outline-variant text-[11px] font-mono text-on-surface font-semibold flex items-center justify-between">
-<span>Outcome</span>
-<span class="text-amber-700 font-bold">Deterministic Offer</span>
-</div>
-</div>
-</div>
-</div>
-</section>
-<!-- Interactive Role Switcher Tabs -->
-<section class="w-full bg-white/65 backdrop-blur-sm border-y border-slate-200 px-6 lg:px-12 py-16 lg:py-20">
-<div class="max-w-7xl mx-auto flex flex-col">
-<div class="mb-8">
-<span class="font-label text-xs font-bold text-sky-700 tracking-widest uppercase block mb-1">Tailored for Every Stakeholder</span>
-<h2 class="font-headline font-bold text-3xl sm:text-4xl text-on-surface tracking-tight">One Platform, Complete Transparency</h2>
-</div>
-<!-- Tab Buttons Group -->
-<div class="flex flex-wrap gap-2 mb-6" id="role-tab-group">
-<button class="verve-3d-btn px-5 py-2.5 font-headline font-bold text-xs uppercase tracking-wider bg-emerald-600 text-white" id="tab-btn-student" onclick="switchTab('student')">
-          1. Student
-        </button>
-<button class="verve-3d-btn-light px-5 py-2.5 font-headline font-bold text-xs uppercase tracking-wider text-on-surface" id="tab-btn-tpo" onclick="switchTab('tpo')">
-          2. Placement Officer (TPO)
-        </button>
-<button class="verve-3d-btn-light px-5 py-2.5 font-headline font-bold text-xs uppercase tracking-wider text-on-surface" id="tab-btn-recruiter" onclick="switchTab('recruiter')">
-          3. Recruiter
-        </button>
-<button class="verve-3d-btn-light px-5 py-2.5 font-headline font-bold text-xs uppercase tracking-wider text-on-surface" id="tab-btn-faculty" onclick="switchTab('faculty')">
-          4. Faculty Evaluator
-        </button>
-</div>
-<!-- Dynamic Tab Content Container -->
-<div class="verve-3d-card p-6 sm:p-10">
-<!-- Tab Pane 1: Student (Active) -->
-<div class="tab-pane grid grid-cols-1 lg:grid-cols-12 gap-8 items-center" id="pane-student">
-<div class="lg:col-span-7 flex flex-col gap-6">
-<div class="border-b border-outline-variant pb-3">
-<span class="font-mono text-xs text-primary font-bold uppercase tracking-wider">ROLE: STUDENT</span>
-<h3 class="font-headline font-bold text-2xl text-on-surface mt-1">Get Hired On Merit, Not Resume Buzzwords</h3>
-</div>
-<ul class="flex flex-col gap-4 text-sm font-body text-on-surface">
-<li class="flex items-start gap-3">
-<span class="w-6 h-6 rounded-none bg-primary text-on-primary font-mono font-bold text-xs flex items-center justify-center shrink-0 border border-on-surface mt-0.5">1</span>
-<span><strong>Evidence-backed skill profile:</strong> Replaces conventional 1-page paper resumes with verified proof links and code execution proof.</span>
-</li>
-<li class="flex items-start gap-3">
-<span class="w-6 h-6 rounded-none bg-primary text-on-primary font-mono font-bold text-xs flex items-center justify-center shrink-0 border border-on-surface mt-0.5">2</span>
-<span><strong>Tier-1 benchmark mock drives:</strong> Take 3-round simulated placement tests to know exactly where you stand against industry cutoffs.</span>
-</li>
-<li class="flex items-start gap-3">
-<span class="w-6 h-6 rounded-none bg-primary text-on-primary font-mono font-bold text-xs flex items-center justify-center shrink-0 border border-on-surface mt-0.5">3</span>
-<span><strong>Instant proof URLs:</strong> Recruiters click directly into verifiable proof tokens, skipping unverified first-round screenings.</span>
-</li>
-</ul>
-<div class="pt-2">
-<a class="verve-3d-btn inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-on-primary font-headline text-xs font-bold uppercase" data-path="portals" data-route="/login" data-role="STUDENT" href="#student-portal">
-                Explore Student Portal
-                <span class="material-symbols-outlined text-sm">arrow_forward</span>
-</a>
-</div>
-</div>
-<!-- Student Capabilities Card -->
-<div class="lg:col-span-5 bg-surface border border-slate-300 border-b-2 p-5">
-<div class="flex items-center justify-between pb-3 border-b border-slate-200 mb-4">
-<span class="font-mono text-xs font-bold text-on-surface">Student Portal Features</span>
-<span class="px-2 py-0.5 text-[10px] font-mono bg-primary-fixed text-on-primary-fixed font-bold">LIVE SYNC</span>
-</div>
-<div class="flex flex-col gap-2.5 font-mono text-xs text-on-surface">
-<div class="flex justify-between items-center p-2 bg-surface-container-lowest border border-slate-200">
-<span>Skill &amp; Proof Submissions</span>
-<span class="text-primary font-bold">Rubric Tracked</span>
-</div>
-<div class="flex justify-between items-center p-2 bg-surface-container-lowest border border-slate-200">
-<span>Eligibility &amp; Appeals</span>
-<span class="text-primary font-bold">Plain Reasons</span>
-</div>
-<div class="flex justify-between items-center p-2 bg-surface-container-lowest border border-slate-200">
-<span>DPDP Consent Toggles</span>
-<span class="text-secondary font-bold">Revocable</span>
-</div>
-</div>
-<div class="mt-4 pt-3 border-t border-slate-200 text-[10px] font-mono text-on-surface-variant text-center">
-              1-Click Verified Resume &amp; Practice Drive
-            </div>
-</div>
-</div>
-<!-- Tab Pane 2: TPO (Hidden initially) -->
-<div class="tab-pane hidden grid-cols-1 lg:grid-cols-12 gap-8 items-center" id="pane-tpo">
-<div class="lg:col-span-7 flex flex-col gap-6">
-<div class="border-b border-outline-variant pb-3">
-<span class="font-mono text-xs text-secondary font-bold uppercase tracking-wider">ROLE: PLACEMENT OFFICER</span>
-<h3 class="font-headline font-bold text-2xl text-on-surface mt-1">Zero-Conflict Drive Management &amp; Instant Batch Shortlisting</h3>
-</div>
-<ul class="flex flex-col gap-4 text-sm font-body text-on-surface">
-<li class="flex items-start gap-3">
-<span class="w-6 h-6 rounded-none bg-secondary text-on-secondary font-mono font-bold text-xs flex items-center justify-center shrink-0 border border-on-surface mt-0.5">1</span>
-<span><strong>Schedule clash detection:</strong> Automatic constraint solver prevents multiple campus interview drives from overlapping rooms and students.</span>
-</li>
-<li class="flex items-start gap-3">
-<span class="w-6 h-6 rounded-none bg-secondary text-on-secondary font-mono font-bold text-xs flex items-center justify-center shrink-0 border border-on-surface mt-0.5">2</span>
-<span><strong>1-Click cohort export:</strong> Send pre-verified, authenticated candidate rosters directly to visiting multinational firms.</span>
-</li>
-<li class="flex items-start gap-3">
-<span class="w-6 h-6 rounded-none bg-secondary text-on-secondary font-mono font-bold text-xs flex items-center justify-center shrink-0 border border-on-surface mt-0.5">3</span>
-<span><strong>Zero audit disputes:</strong> Full cryptographic audit trails eliminate allegations of bias in college shortlisting rounds.</span>
-</li>
-</ul>
-<div class="pt-2">
-<a class="verve-3d-btn inline-flex items-center gap-2 px-5 py-2.5 bg-secondary text-on-secondary font-headline text-xs font-bold uppercase" data-path="register-college" data-route="/register" data-register-type="staff" data-staff-role="TP_OFFICER" href="#register-tpo">
-                Register As Placement Officer
-                <span class="material-symbols-outlined text-sm">arrow_forward</span>
-</a>
-</div>
-</div>
-<div class="lg:col-span-5 bg-surface border border-slate-300 border-b-2 p-5">
-<div class="flex items-center justify-between pb-3 border-b border-slate-200 mb-4">
-<span class="font-mono text-xs font-bold text-on-surface">Placement Cell Engine</span>
-<span class="px-2 py-0.5 text-[10px] font-mono bg-primary text-on-primary font-bold">MFA PROTECTED</span>
-</div>
-<div class="flex flex-col gap-2.5 font-mono text-xs text-on-surface">
-<div class="flex justify-between items-center p-2 bg-surface-container-lowest border border-slate-200">
-<span>Drive Publishing</span>
-<span class="text-primary font-bold">Rule-Validated</span>
-</div>
-<div class="flex justify-between items-center p-2 bg-surface-container-lowest border border-slate-200">
-<span>HITL Appeals Queue</span>
-<span class="text-primary font-bold">Human Sign-Off</span>
-</div>
-<div class="flex justify-between items-center p-2 bg-surface-container-lowest border border-slate-200">
-<span>NAAC / NIRF Summary</span>
-<span class="text-on-surface font-bold">Live DB Export</span>
-</div>
-</div>
-<div class="mt-4 pt-3 border-t border-slate-200 text-[10px] font-mono text-on-surface-variant text-center">
-              Strict College-Level Tenant Isolation
-            </div>
-</div>
-</div>
-<!-- Tab Pane 3: Recruiter (Hidden initially) -->
-<div class="tab-pane hidden grid-cols-1 lg:grid-cols-12 gap-8 items-center" id="pane-recruiter">
-<div class="lg:col-span-7 flex flex-col gap-6">
-<div class="border-b border-outline-variant pb-3">
-<span class="font-mono text-xs text-tertiary font-bold uppercase tracking-wider">ROLE: RECRUITER</span>
-<h3 class="font-headline font-bold text-2xl text-on-surface mt-1">Hire Engineers Who Already Proved They Can Code</h3>
-</div>
-<ul class="flex flex-col gap-4 text-sm font-body text-on-surface">
-<li class="flex items-start gap-3">
-<span class="w-6 h-6 rounded-none bg-tertiary text-on-tertiary font-mono font-bold text-xs flex items-center justify-center shrink-0 border border-on-surface mt-0.5">1</span>
-<span><strong>Custom threshold filters:</strong> Set precise cutoffs like "Concurrency &gt; 85%, Docker verified, OS grade &gt;= A".</span>
-</li>
-<li class="flex items-start gap-3">
-<span class="w-6 h-6 rounded-none bg-tertiary text-on-tertiary font-mono font-bold text-xs flex items-center justify-center shrink-0 border border-on-surface mt-0.5">2</span>
-<span><strong>No fake certifications:</strong> Every listed skill is backed by raw code commits, faculty evaluations, or verified online judges.</span>
-</li>
-<li class="flex items-start gap-3">
-<span class="w-6 h-6 rounded-none bg-tertiary text-on-tertiary font-mono font-bold text-xs flex items-center justify-center shrink-0 border border-on-surface mt-0.5">3</span>
-<span><strong>Cut screening time by 75%:</strong> Jump straight to architectural interviews without wasting days on preliminary coding rounds.</span>
-</li>
-</ul>
-<div class="pt-2">
-<a class="verve-3d-btn inline-flex items-center gap-2 px-5 py-2.5 bg-tertiary text-on-tertiary font-headline text-xs font-bold uppercase" data-path="portals" data-route="/login" data-role="RECRUITER" href="#recruiter-portal">
-                Sign In as Corporate Recruiter
-                <span class="material-symbols-outlined text-sm">arrow_forward</span>
-</a>
-</div>
-</div>
-<div class="lg:col-span-5 bg-surface border border-slate-300 border-b-2 p-5">
-<div class="flex items-center justify-between pb-3 border-b border-slate-200 mb-4">
-<span class="font-mono text-xs font-bold text-on-surface">Recruiter Discovery Spec</span>
-<span class="px-2 py-0.5 text-[10px] font-mono bg-secondary-fixed text-on-secondary-fixed font-bold">PROOF-FIRST</span>
-</div>
-<div class="flex flex-col gap-2.5 font-mono text-xs text-on-surface">
-<div class="flex justify-between items-center p-2 bg-surface-container-lowest border border-slate-200">
-<span>Verified Skill Match</span>
-<span class="text-primary font-bold">Weighted %</span>
-</div>
-<div class="flex justify-between items-center p-2 bg-surface-container-lowest border border-slate-200">
-<span>Evidence Completeness</span>
-<span class="text-primary font-bold">Verified Ratio</span>
-</div>
-<div class="flex justify-between items-center p-2 bg-surface-container-lowest border border-slate-200">
-<span>Unverified Claims</span>
-<span class="text-primary font-bold">0.0x Weight</span>
-</div>
-</div>
-<div class="mt-4 pt-3 border-t border-slate-200 text-[10px] font-mono text-on-surface-variant text-center">
-              Authorized College Candidate Rosters
-            </div>
-</div>
-</div>
-<!-- Tab Pane 4: Faculty (Hidden initially) -->
-<div class="tab-pane hidden grid-cols-1 lg:grid-cols-12 gap-8 items-center" id="pane-faculty">
-<div class="lg:col-span-7 flex flex-col gap-6">
-<div class="border-b border-outline-variant pb-3">
-<span class="font-mono text-xs text-on-surface font-bold uppercase tracking-wider">ROLE: FACULTY EVALUATOR</span>
-<h3 class="font-headline font-bold text-2xl text-on-surface mt-1">Rubric-Driven Grading With Zero Institutional Friction</h3>
-</div>
-<ul class="flex flex-col gap-4 text-sm font-body text-on-surface">
-<li class="flex items-start gap-3">
-<span class="w-6 h-6 rounded-none bg-on-surface text-surface font-mono font-bold text-xs flex items-center justify-center shrink-0 border border-on-surface mt-0.5">1</span>
-<span><strong>Standardized evaluation matrix:</strong> Grade labs, capstone projects, and theory assignments via point-and-click rubrics.</span>
-</li>
-<li class="flex items-start gap-3">
-<span class="w-6 h-6 rounded-none bg-on-surface text-surface font-mono font-bold text-xs flex items-center justify-center shrink-0 border border-on-surface mt-0.5">2</span>
-<span><strong>Cryptographic sign-offs:</strong> Every recorded mark is signed with faculty token, guaranteeing immutable academic records.</span>
-</li>
-<li class="flex items-start gap-3">
-<span class="w-6 h-6 rounded-none bg-on-surface text-surface font-mono font-bold text-xs flex items-center justify-center shrink-0 border border-on-surface mt-0.5">3</span>
-<span><strong>Automatic NAAC/NBA compliance:</strong> Export verified course outcome (CO) and program outcome (PO) attainments with one click.</span>
-</li>
-</ul>
-<div class="pt-2">
-<a class="verve-3d-btn inline-flex items-center gap-2 px-5 py-2.5 bg-on-surface text-surface font-headline text-xs font-bold uppercase" data-path="portals" data-route="/login" data-role="EVALUATOR" href="#faculty-portal">
-                Access Faculty Portal
-                <span class="material-symbols-outlined text-sm">arrow_forward</span>
-</a>
-</div>
-</div>
-<div class="lg:col-span-5 bg-surface border border-slate-300 border-b-2 p-5">
-<div class="flex items-center justify-between pb-3 border-b border-slate-200 mb-4">
-<span class="font-mono text-xs font-bold text-on-surface">Evaluation Workflow</span>
-<span class="px-2 py-0.5 text-[10px] font-mono bg-surface-container-high text-on-surface font-bold">RUBRIC QUEUE</span>
-</div>
-<div class="flex flex-col gap-2.5 font-mono text-xs text-on-surface">
-<div class="flex justify-between items-center p-2 bg-surface-container-lowest border border-slate-200">
-<span>Submitted Evidence</span>
-<span class="text-primary font-bold">Live Queue</span>
-</div>
-<div class="flex justify-between items-center p-2 bg-surface-container-lowest border border-slate-200">
-<span>Rubric Grading</span>
-<span class="text-primary font-bold">Levels 1.0–5.0</span>
-</div>
-<div class="flex justify-between items-center p-2 bg-surface-container-lowest border border-slate-200">
-<span>Cryptographic Sign-Off</span>
-<span class="text-on-surface font-bold">SHA-256 Logged</span>
-</div>
-</div>
-<div class="mt-4 pt-3 border-t border-slate-200 text-[10px] font-mono text-on-surface-variant text-center">
-              Immutable Faculty Verification Trail
-            </div>
-</div>
-</div>
-</div>
-</div>
-</section>
-<!-- Clean Bottom Privacy Promise Bar -->
-<section class="w-full px-6 lg:px-12 py-16">
-<div class="max-w-7xl mx-auto">
-<div class="verve-3d-card bg-gradient-to-r from-emerald-50/70 via-white to-sky-50/70 p-8 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-<div class="flex flex-col gap-4 max-w-3xl">
-<div class="inline-flex items-center gap-2">
-<span class="material-symbols-outlined text-emerald-600 text-xl">gavel</span>
-<span class="font-label text-xs font-bold uppercase tracking-wider text-emerald-700">Data Sovereignty Commitment</span>
-</div>
-<h3 class="font-headline font-bold text-2xl sm:text-3xl text-on-surface leading-tight">
-            Your code stays yours. Private by college. Compliant with India DPDP Act 2023.
-          </h3>
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 text-xs font-body text-on-surface font-medium">
-<div class="flex items-start gap-2">
-<span class="material-symbols-outlined text-emerald-600 text-base mt-0.5">verified_user</span>
-<span>Zero data selling or commercial third-party brokering.</span>
-</div>
-<div class="flex items-start gap-2">
-<span class="material-symbols-outlined text-sky-600 text-base mt-0.5">lock</span>
-<span>Hermetic row-level tenant college isolation.</span>
-</div>
-<div class="flex items-start gap-2">
-<span class="material-symbols-outlined text-violet-600 text-base mt-0.5">delete_sweep</span>
-<span>One-click right to erasure and audit ledger export.</span>
-</div>
-</div>
-</div>
-<div class="shrink-0 flex items-center">
-<a class="verve-3d-btn-light inline-flex items-center justify-center px-6 py-3.5 text-on-surface font-headline font-bold text-xs uppercase tracking-wider text-center" data-path="privacy" data-route="/privacy" href="#privacy">
-            Read Full Privacy Promise →
-          </a>
-</div>
-</div>
-</div>
-</section>
-<!-- Interactive Script for Tab Switching -->
-<script>
-    const TAB_COLORS = {
-      student: ['bg-emerald-600', 'text-white'],
-      tpo: ['bg-sky-600', 'text-white'],
-      recruiter: ['bg-violet-600', 'text-white'],
-      faculty: ['bg-amber-600', 'text-white']
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>VERVE - Verified Employability &amp; Recruitment Verification Engine</title>
+  <link href="https://fonts.googleapis.com" rel="preconnect" />
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            primary: "#006948",
+            "primary-container": "#00855d",
+            "on-primary": "#ffffff",
+            secondary: "#006398",
+            "on-secondary": "#ffffff",
+            tertiary: "#712edd",
+            "on-tertiary": "#ffffff",
+            surface: "#ffffff",
+            "surface-container-low": "#f8fafc",
+            "surface-container-lowest": "#ffffff",
+            "surface-container": "#f1f5f9",
+            "surface-container-high": "#e2e8f0",
+            "on-surface": "#0f172a",
+            "on-surface-variant": "#475569",
+            "outline-variant": "#cbd5e1"
+          },
+          fontFamily: {
+            headline: ['"Plus Jakarta Sans"', 'sans-serif'],
+            body: ['Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+            label: ['Inter', 'sans-serif']
+          }
+        }
+      }
     };
-    const ALL_ACTIVE_CLASSES = ['verve-3d-btn', 'bg-emerald-600', 'bg-sky-600', 'bg-violet-600', 'bg-amber-600', 'bg-on-surface', 'text-white', 'text-surface'];
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', sans-serif; color: #0F172A; background: #FFFFFF; margin: 0; }
+    html.dark body { background-color: #070a12 !important; color: #f8fafc !important; }
+    .hero-gradient {
+      background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 32%, #1E293B 72%, #0F172A 100%);
+    }
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.30);
+      backdrop-filter: blur(12px);
+      border-radius: 9999px;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+    .glass-pill:hover {
+      background: rgba(255, 255, 255, 0.24);
+      transform: translateY(-1px);
+    }
+    .glass-pill-solid {
+      background: #FFFFFF;
+      color: #0F172A;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 9999px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .glass-pill-solid:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+    }
+    .enterprise-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05);
+      border-radius: 16px;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .enterprise-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 18px 36px rgba(15, 23, 42, 0.08);
+    }
+    .enterprise-btn {
+      border-radius: 9999px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    }
+    .enterprise-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+      filter: brightness(1.03);
+    }
+    .hex-badge {
+      width: 56px;
+      height: 62px;
+      background: #0F172A;
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+    .float-badge-1 { animation: floatSlow 4.5s ease-in-out infinite; }
+    .float-badge-2 { animation: floatSlow 5.2s ease-in-out 0.8s infinite; }
+    .float-badge-3 { animation: floatSlow 4.8s ease-in-out 1.4s infinite; }
+    @keyframes scrollWheel {
+      0% { transform: translateY(0); opacity: 1; }
+      100% { transform: translateY(8px); opacity: 0; }
+    }
+    .mouse-wheel { animation: scrollWheel 1.6s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-surface font-body text-on-surface min-h-screen flex flex-col antialiased">
+  <main class="w-full flex-1 flex flex-col">
 
-    function switchTab(role) {
-      // 1. Hide all panes
-      const panes = document.querySelectorAll('.tab-pane');
-      panes.forEach(pane => {
-        pane.classList.add('hidden');
-        pane.classList.remove('grid');
+    <!-- Atmospheric Deep Blue Hero Section -->
+    <section class="hero-gradient relative overflow-hidden text-white px-6 lg:px-12 pt-12 pb-8 lg:pt-16 lg:pb-10">
+      <canvas id="dust-canvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-65"></canvas>
+
+      <div class="relative z-10 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <!-- Left Column: Original VERVE Copy & Glassmorphic Pill CTAs -->
+        <div class="lg:col-span-6 flex flex-col items-start border-l-2 border-blue-400/50 pl-6">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 backdrop-blur-md mb-6">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="font-mono text-[11px] font-semibold tracking-wider uppercase text-blue-100">
+              CAMPUS HIRING BACKED BY PROOF • INDIA DPDP 2023 READY
+            </span>
+          </div>
+
+          <h1 class="font-headline font-extrabold text-4xl sm:text-5xl lg:text-[52px] text-white leading-[1.08] tracking-tight mb-6">
+            Campus hiring backed by real proof, <span class="text-blue-200">not paper resumes.</span>
+          </h1>
+
+          <p class="font-body text-base sm:text-lg text-slate-200 leading-relaxed max-w-xl mb-8">
+            Students show what they can actually build, colleges coordinate drives without clashes, and companies see clear reasons for every match.
+          </p>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto mb-10">
+            <a class="glass-pill-solid inline-flex items-center justify-center px-7 py-3.5 font-headline font-bold text-sm tracking-wide text-center" data-path="register-college" data-route="/register" data-register-type="college" href="#register-college">
+              Register Your College
+              <span class="material-symbols-outlined text-base ml-2">arrow_forward</span>
+            </a>
+            <a class="glass-pill inline-flex items-center justify-center px-7 py-3.5 text-white font-headline font-bold text-sm tracking-wide text-center" data-path="join-student" data-route="/register" data-register-type="student" href="#join-student">
+              Join as Student
+            </a>
+          </div>
+
+          <div class="pt-5 border-t border-white/20 w-full flex flex-wrap items-center gap-y-2 gap-x-5 text-xs font-medium text-blue-100">
+            <div class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-emerald-300 text-base">check_circle</span>
+              <span>100% Deterministic DAG</span>
+            </div>
+            <span class="text-white/30 font-mono">/</span>
+            <div class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-sky-300 text-base">verified</span>
+              <span>Zero Resume Lies</span>
+            </div>
+            <span class="text-white/30 font-mono">/</span>
+            <div class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-violet-300 text-base">shield</span>
+              <span>College-Isolated Data</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Interactive Three.js 3D Isometric Cube Cluster + Plexus -->
+        <div class="lg:col-span-6 relative h-[360px] sm:h-[430px] flex items-center justify-center">
+          <div id="three-container" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+          <div class="float-badge-1 absolute top-4 left-2 sm:left-6 px-3.5 py-2 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs font-mono flex items-center gap-2 pointer-events-none">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>Live Coding: 1.0x Weight</span>
+          </div>
+          <div class="float-badge-2 absolute bottom-10 left-2 sm:left-6 px-3.5 py-2 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs font-mono flex items-center gap-2 pointer-events-none">
+            <span class="w-2 h-2 rounded-full bg-sky-300"></span>
+            <span>Mentor Proof: 0.9x</span>
+          </div>
+          <div class="float-badge-3 absolute top-12 right-2 sm:right-6 px-3.5 py-2 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs font-mono flex items-center gap-2 pointer-events-none">
+            <span class="w-2 h-2 rounded-full bg-violet-300"></span>
+            <span>SHA-256 Audit Ledger</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hero Bottom Bar -->
+      <div class="relative z-10 max-w-7xl mx-auto pt-6 flex items-center justify-between">
+        <div class="w-28 hidden sm:block font-mono text-[11px] text-white/55">DRAG 3D OBJECT</div>
+        <a href="#evidence" class="flex flex-col items-center gap-2 text-white/75 hover:text-white transition-colors mx-auto sm:mx-0">
+          <div class="w-6 h-10 rounded-full border-2 border-white/40 flex justify-center pt-2">
+            <div class="w-1 h-2 rounded-full bg-white mouse-wheel"></div>
+          </div>
+        </a>
+        <div class="flex items-center gap-3">
+          <span id="hero-slide-counter" class="font-mono text-xs font-semibold tracking-widest text-white/85">01 / 03</span>
+          <button type="button" onclick="cycleHeroNode()" class="w-10 h-10 rounded-full bg-white/15 border border-white/30 hover:bg-white/25 flex items-center justify-center transition-colors" aria-label="Rotate 3D node">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Photo / Visual Section: Real Evidence in Action -->
+    <section id="evidence" class="w-full bg-[#F8FAFC] border-b border-slate-200 py-16 px-6 lg:px-12">
+      <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="enterprise-card p-5 flex flex-col justify-between">
+          <div class="w-full h-44 mb-4 rounded-xl border border-slate-200 overflow-hidden relative">
+            <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAQUn-f86ovVDUU9QL1UfnwKIVLY71oGK9eoajwarK_Q4hh16cxT5Wj-Y9fAcWGldpncfSC6Ei8QpImlblRjfZy-rbf4UtEg2SKuZiPpjzMO6HVqSd_k8-eRPRucN5IODYsnskNKZespXWeJXUCcqVzT6k0M9TefSFGDR085uwLmSmjaq9df0EY40NI-SkThG0uzGiexwwjOis8-AbX4N94MzvpCAXXrco3lJzYc2WcEMFnFdYwKMh44abCy8DKRy4" alt="Lab Environment" />
+            <div class="absolute bottom-2.5 left-2.5 bg-slate-900/90 text-white text-[10px] font-mono px-2.5 py-1 rounded-full uppercase tracking-wider font-bold">Lab Environment</div>
+          </div>
+          <div>
+            <span class="font-headline font-bold text-base text-slate-900 block mb-1">Direct Code Capture</span>
+            <p class="font-body text-xs text-slate-600 leading-relaxed">Telemetry is captured straight from institutional git servers and lab evaluations, preventing copy-paste claims.</p>
+          </div>
+        </div>
+
+        <div class="enterprise-card p-5 flex flex-col justify-between">
+          <div class="w-full h-44 mb-4 rounded-xl border border-slate-200 overflow-hidden relative">
+            <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC6dq0rdswCa5Q4vCBJIlsPJWv5gE3Y3aahv4mNzCAoZgvFQJTtnvsWChDZfnSlQptnRgTnx5yFfsddZ7awu0IYd-4QzSfk5YjgkDdf3bQZLQcj8uxxRnUmqEnbGOaAYmyocTNiSQOFnpKzGFdEyFnpNWpZKljXkJyd2G3e7wFfh1lnT6bSZwATLbOej3kBXLJwY6DjdqoS0r1XzDA1pKt2KJbal3zeHpT3Z2GUP5X15JRyDercb36xnm2YV8y61ek" alt="Faculty Rubric" />
+            <div class="absolute bottom-2.5 left-2.5 bg-slate-900/90 text-white text-[10px] font-mono px-2.5 py-1 rounded-full uppercase tracking-wider font-bold">Faculty Rubric</div>
+          </div>
+          <div>
+            <span class="font-headline font-bold text-base text-slate-900 block mb-1">Standardized Faculty Scoring</span>
+            <p class="font-body text-xs text-slate-600 leading-relaxed">Professors grade based on transparent criteria. Every grade is cryptographically logged with explicit audit trails.</p>
+          </div>
+        </div>
+
+        <div class="enterprise-card p-5 flex flex-col justify-between">
+          <div class="w-full h-44 mb-4 rounded-xl border border-slate-200 overflow-hidden relative">
+            <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuASTHJGWMq8mjrLYrG5s4jbSP1l-NgpT9RzColC-VVfWn2uLt2GRRNmKgsQWfjs5B0KW9QbXmiEs1Ck94_WeABMsLzAvAfdFc5p90V89ysHqCgYtE-k5H7WAGrixxF4mNdbhrpj1oIiOV7iSRApPmPmLdqN4tOsXiyj53HRHRlHooNkCPMbByVjXFGcI3qePSzzRkcbqzyTXKHPIsumHWf5k6e2L7QXTUiRkEaPGhGWxvxDBE_tUtNFEAT5OelHSAw" alt="Recruiter Portal" />
+            <div class="absolute bottom-2.5 left-2.5 bg-slate-900/90 text-white text-[10px] font-mono px-2.5 py-1 rounded-full uppercase tracking-wider font-bold">Recruiter Portal</div>
+          </div>
+          <div>
+            <span class="font-headline font-bold text-base text-slate-900 block mb-1">Bias-Free Corporate Hiring</span>
+            <p class="font-body text-xs text-slate-600 leading-relaxed">Recruiters filter by verified skills, not prestigious college names or keyword-stuffed PDFs. 100% merit-driven.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-Step Row ("How It Works") with Dark Navy Hexagonal Icon Badges -->
+    <section class="w-full bg-white px-6 lg:px-12 py-20">
+      <div class="max-w-7xl mx-auto flex flex-col">
+        <div class="text-center max-w-2xl mx-auto mb-14 space-y-3">
+          <span class="font-mono text-xs font-bold text-blue-600 tracking-[0.2em] uppercase block">Workflow Simplicity</span>
+          <h2 class="font-headline font-extrabold text-3xl sm:text-4xl text-slate-900 tracking-tight">How It Works</h2>
+          <p class="font-body text-sm sm:text-base text-slate-600">
+            From code submission to verified offer in 4 transparent, auditable steps.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div class="enterprise-card p-6 text-center flex flex-col items-center justify-between">
+            <div class="flex flex-col items-center">
+              <div class="hex-badge mb-5">
+                <span class="material-symbols-outlined text-white text-2xl">sync_alt</span>
+              </div>
+              <span class="font-mono text-xs font-bold text-blue-600 mb-1">STEP 01</span>
+              <h3 class="font-headline font-bold text-lg text-slate-900 mb-2">Connect Work</h3>
+              <p class="font-body text-xs text-slate-600 leading-relaxed">
+                Auto-sync GitHub commits, course assignments, and verified contest rankings directly to your profile.
+              </p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-slate-100 w-full text-[11px] font-mono text-slate-500 flex items-center justify-between">
+              <span>Input source</span>
+              <span class="text-slate-900 font-bold">Git / Moodle / IDE</span>
+            </div>
+          </div>
+
+          <div class="enterprise-card p-6 text-center flex flex-col items-center justify-between">
+            <div class="flex flex-col items-center">
+              <div class="hex-badge mb-5">
+                <span class="material-symbols-outlined text-white text-2xl">fact_check</span>
+              </div>
+              <span class="font-mono text-xs font-bold text-blue-600 mb-1">STEP 02</span>
+              <h3 class="font-headline font-bold text-lg text-slate-900 mb-2">Verify Skills</h3>
+              <p class="font-body text-xs text-slate-600 leading-relaxed">
+                Faculty evaluate submissions against standard rubrics with cryptographic sign-offs that cannot be faked.
+              </p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-slate-100 w-full text-[11px] font-mono text-slate-500 flex items-center justify-between">
+              <span>Audit check</span>
+              <span class="text-slate-900 font-bold">Signed DAG Hash</span>
+            </div>
+          </div>
+
+          <div class="enterprise-card p-6 text-center flex flex-col items-center justify-between">
+            <div class="flex flex-col items-center">
+              <div class="hex-badge mb-5">
+                <span class="material-symbols-outlined text-white text-2xl">insights</span>
+              </div>
+              <span class="font-mono text-xs font-bold text-blue-600 mb-1">STEP 03</span>
+              <h3 class="font-headline font-bold text-lg text-slate-900 mb-2">Fix Skill Gaps</h3>
+              <p class="font-body text-xs text-slate-600 leading-relaxed">
+                AI suggests targeted 45-minute mini projects to close specific cutoff gaps demanded by target recruiters.
+              </p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-slate-100 w-full text-[11px] font-mono text-slate-500 flex items-center justify-between">
+              <span>Optimization</span>
+              <span class="text-slate-900 font-bold">Targeted Labs</span>
+            </div>
+          </div>
+
+          <div class="enterprise-card p-6 text-center flex flex-col items-center justify-between">
+            <div class="flex flex-col items-center">
+              <div class="hex-badge mb-5">
+                <span class="material-symbols-outlined text-white text-2xl">handshake</span>
+              </div>
+              <span class="font-mono text-xs font-bold text-blue-600 mb-1">STEP 04</span>
+              <h3 class="font-headline font-bold text-lg text-slate-900 mb-2">Fair Placements</h3>
+              <p class="font-body text-xs text-slate-600 leading-relaxed">
+                Companies filter by verified capabilities without bias, keyword stuffing, or manual HR screening bottlenecks.
+              </p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-slate-100 w-full text-[11px] font-mono text-slate-500 flex items-center justify-between">
+              <span>Outcome</span>
+              <span class="text-slate-900 font-bold">Deterministic Offer</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Role Switcher Tabs -->
+    <section class="w-full bg-[#F8FAFC] border-y border-slate-200 px-6 lg:px-12 py-16 lg:py-20">
+      <div class="max-w-7xl mx-auto flex flex-col">
+        <div class="mb-8">
+          <span class="font-mono text-xs font-bold text-blue-600 tracking-[0.2em] uppercase block mb-1">Tailored for Every Stakeholder</span>
+          <h2 class="font-headline font-extrabold text-3xl sm:text-4xl text-slate-900 tracking-tight">One Platform, Complete Transparency</h2>
+        </div>
+
+        <div class="flex flex-wrap gap-2.5 mb-6" id="role-tab-group">
+          <button class="enterprise-btn px-5 py-2.5 font-headline font-bold text-xs uppercase tracking-wider bg-slate-900 text-white" id="tab-btn-student" onclick="switchTab('student')">
+            1. Student
+          </button>
+          <button class="enterprise-btn px-5 py-2.5 font-headline font-bold text-xs uppercase tracking-wider bg-white text-slate-700 border border-slate-200" id="tab-btn-tpo" onclick="switchTab('tpo')">
+            2. Placement Officer (TPO)
+          </button>
+          <button class="enterprise-btn px-5 py-2.5 font-headline font-bold text-xs uppercase tracking-wider bg-white text-slate-700 border border-slate-200" id="tab-btn-recruiter" onclick="switchTab('recruiter')">
+            3. Recruiter
+          </button>
+          <button class="enterprise-btn px-5 py-2.5 font-headline font-bold text-xs uppercase tracking-wider bg-white text-slate-700 border border-slate-200" id="tab-btn-faculty" onclick="switchTab('faculty')">
+            4. Faculty Evaluator
+          </button>
+        </div>
+
+        <div class="enterprise-card p-6 sm:p-10">
+          <!-- Student -->
+          <div class="tab-pane grid grid-cols-1 lg:grid-cols-12 gap-8 items-center" id="pane-student">
+            <div class="lg:col-span-7 flex flex-col gap-5">
+              <div class="border-b border-slate-200 pb-3">
+                <span class="font-mono text-xs text-emerald-600 font-bold uppercase tracking-wider">ROLE: STUDENT</span>
+                <h3 class="font-headline font-bold text-2xl text-slate-900 mt-1">Get Hired On Merit, Not Resume Buzzwords</h3>
+              </div>
+              <ul class="flex flex-col gap-3 text-sm text-slate-700">
+                <li><strong>1. Evidence-backed skill profile:</strong> Replaces conventional paper resumes with verified proof links and code execution proof.</li>
+                <li><strong>2. Tier-1 benchmark mock drives:</strong> Take 3-round simulated placement tests to know exactly where you stand against industry cutoffs.</li>
+                <li><strong>3. Instant proof URLs:</strong> Recruiters click directly into verifiable proof tokens, skipping unverified first-round screenings.</li>
+              </ul>
+              <div class="pt-2">
+                <a class="enterprise-btn inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 text-white font-headline text-xs font-bold uppercase" data-path="portals" data-route="/login" data-role="STUDENT" href="#student-portal">
+                  Explore Student Portal
+                  <span class="material-symbols-outlined text-sm">arrow_forward</span>
+                </a>
+              </div>
+            </div>
+            <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-2.5 font-mono text-xs">
+              <div class="font-bold text-slate-900 pb-2 border-b border-slate-200">Student Portal Features</div>
+              <div class="flex justify-between p-2.5 bg-white rounded-lg border border-slate-200"><span>Skill &amp; Proof Submissions</span><span class="text-emerald-600 font-bold">Rubric Tracked</span></div>
+              <div class="flex justify-between p-2.5 bg-white rounded-lg border border-slate-200"><span>Eligibility &amp; Appeals</span><span class="text-emerald-600 font-bold">Plain Reasons</span></div>
+              <div class="flex justify-between p-2.5 bg-white rounded-lg border border-slate-200"><span>DPDP Consent Toggles</span><span class="text-blue-600 font-bold">Revocable</span></div>
+            </div>
+          </div>
+
+          <!-- TPO -->
+          <div class="tab-pane hidden grid-cols-1 lg:grid-cols-12 gap-8 items-center" id="pane-tpo">
+            <div class="lg:col-span-7 flex flex-col gap-5">
+              <div class="border-b border-slate-200 pb-3">
+                <span class="font-mono text-xs text-blue-600 font-bold uppercase tracking-wider">ROLE: PLACEMENT OFFICER</span>
+                <h3 class="font-headline font-bold text-2xl text-slate-900 mt-1">Zero-Conflict Drive Management &amp; Instant Batch Shortlisting</h3>
+              </div>
+              <ul class="flex flex-col gap-3 text-sm text-slate-700">
+                <li><strong>1. Schedule clash detection:</strong> Automatic constraint solver prevents multiple campus interview drives from overlapping rooms and students.</li>
+                <li><strong>2. 1-Click cohort export:</strong> Send pre-verified, authenticated candidate rosters directly to visiting multinational firms.</li>
+                <li><strong>3. Zero audit disputes:</strong> Full cryptographic audit trails eliminate allegations of bias in college shortlisting rounds.</li>
+              </ul>
+              <div class="pt-2">
+                <a class="enterprise-btn inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white font-headline text-xs font-bold uppercase" data-path="register-college" data-route="/register" data-register-type="staff" data-staff-role="TP_OFFICER" href="#register-tpo">
+                  Register As Placement Officer
+                  <span class="material-symbols-outlined text-sm">arrow_forward</span>
+                </a>
+              </div>
+            </div>
+            <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-2.5 font-mono text-xs">
+              <div class="font-bold text-slate-900 pb-2 border-b border-slate-200">Placement Cell Engine</div>
+              <div class="flex justify-between p-2.5 bg-white rounded-lg border border-slate-200"><span>Drive Publishing</span><span class="text-blue-600 font-bold">Rule-Validated</span></div>
+              <div class="flex justify-between p-2.5 bg-white rounded-lg border border-slate-200"><span>HITL Appeals Queue</span><span class="text-blue-600 font-bold">Human Sign-Off</span></div>
+              <div class="flex justify-between p-2.5 bg-white rounded-lg border border-slate-200"><span>NAAC / NIRF Summary</span><span class="text-slate-900 font-bold">Live DB Export</span></div>
+            </div>
+          </div>
+
+          <!-- Recruiter -->
+          <div class="tab-pane hidden grid-cols-1 lg:grid-cols-12 gap-8 items-center" id="pane-recruiter">
+            <div class="lg:col-span-7 flex flex-col gap-5">
+              <div class="border-b border-slate-200 pb-3">
+                <span class="font-mono text-xs text-violet-600 font-bold uppercase tracking-wider">ROLE: RECRUITER</span>
+                <h3 class="font-headline font-bold text-2xl text-slate-900 mt-1">Hire Engineers Who Already Proved They Can Code</h3>
+              </div>
+              <ul class="flex flex-col gap-3 text-sm text-slate-700">
+                <li><strong>1. Custom threshold filters:</strong> Set precise cutoffs backed by verified skills and lab scores.</li>
+                <li><strong>2. No fake certifications:</strong> Every listed skill is backed by raw code commits, faculty evaluations, or verified online judges.</li>
+                <li><strong>3. Cut screening time:</strong> Jump straight to architectural interviews without wasting days on preliminary coding rounds.</li>
+              </ul>
+              <div class="pt-2">
+                <a class="enterprise-btn inline-flex items-center gap-2 px-6 py-3 bg-violet-600 text-white font-headline text-xs font-bold uppercase" data-path="portals" data-route="/login" data-role="RECRUITER" href="#recruiter-portal">
+                  Sign In as Corporate Recruiter
+                  <span class="material-symbols-outlined text-sm">arrow_forward</span>
+                </a>
+              </div>
+            </div>
+            <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-2.5 font-mono text-xs">
+              <div class="font-bold text-slate-900 pb-2 border-b border-slate-200">Recruiter Discovery Spec</div>
+              <div class="flex justify-between p-2.5 bg-white rounded-lg border border-slate-200"><span>Verified Skill Match</span><span class="text-violet-600 font-bold">Weighted %</span></div>
+              <div class="flex justify-between p-2.5 bg-white rounded-lg border border-slate-200"><span>Evidence Completeness</span><span class="text-violet-600 font-bold">Verified Ratio</span></div>
+              <div class="flex justify-between p-2.5 bg-white rounded-lg border border-slate-200"><span>Unverified Claims</span><span class="text-slate-900 font-bold">0.0x Weight</span></div>
+            </div>
+          </div>
+
+          <!-- Faculty -->
+          <div class="tab-pane hidden grid-cols-1 lg:grid-cols-12 gap-8 items-center" id="pane-faculty">
+            <div class="lg:col-span-7 flex flex-col gap-5">
+              <div class="border-b border-slate-200 pb-3">
+                <span class="font-mono text-xs text-amber-600 font-bold uppercase tracking-wider">ROLE: FACULTY EVALUATOR</span>
+                <h3 class="font-headline font-bold text-2xl text-slate-900 mt-1">Rubric-Driven Grading With Zero Institutional Friction</h3>
+              </div>
+              <ul class="flex flex-col gap-3 text-sm text-slate-700">
+                <li><strong>1. Standardized evaluation matrix:</strong> Grade labs, capstone projects, and theory assignments via point-and-click rubrics.</li>
+                <li><strong>2. Cryptographic sign-offs:</strong> Every recorded mark is signed with faculty identity, guaranteeing immutable academic records.</li>
+                <li><strong>3. Automatic NAAC/NBA compliance:</strong> Export verified outcomes with one click.</li>
+              </ul>
+              <div class="pt-2">
+                <a class="enterprise-btn inline-flex items-center gap-2 px-6 py-3 bg-slate-900 text-white font-headline text-xs font-bold uppercase" data-path="portals" data-route="/login" data-role="EVALUATOR" href="#faculty-portal">
+                  Access Faculty Portal
+                  <span class="material-symbols-outlined text-sm">arrow_forward</span>
+                </a>
+              </div>
+            </div>
+            <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-2.5 font-mono text-xs">
+              <div class="font-bold text-slate-900 pb-2 border-b border-slate-200">Evaluation Workflow</div>
+              <div class="flex justify-between p-2.5 bg-white rounded-lg border border-slate-200"><span>Submitted Evidence</span><span class="text-amber-600 font-bold">Live Queue</span></div>
+              <div class="flex justify-between p-2.5 bg-white rounded-lg border border-slate-200"><span>Rubric Grading</span><span class="text-amber-600 font-bold">Levels 1.0–5.0</span></div>
+              <div class="flex justify-between p-2.5 bg-white rounded-lg border border-slate-200"><span>Cryptographic Sign-Off</span><span class="text-slate-900 font-bold">SHA-256 Logged</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Data Sovereignty / Privacy Promise Bar -->
+    <section class="w-full bg-white px-6 lg:px-12 py-16">
+      <div class="max-w-7xl mx-auto">
+        <div class="enterprise-card p-8 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+          <div class="flex flex-col gap-4 max-w-3xl">
+            <div class="inline-flex items-center gap-2">
+              <span class="material-symbols-outlined text-blue-600 text-xl">gavel</span>
+              <span class="font-mono text-xs font-bold uppercase tracking-wider text-blue-600">Data Sovereignty Commitment</span>
+            </div>
+            <h3 class="font-headline font-bold text-2xl sm:text-3xl text-slate-900 leading-tight">
+              Your code stays yours. Private by college. Compliant with India DPDP Act 2023.
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 text-xs text-slate-700 font-medium">
+              <div class="flex items-start gap-2">
+                <span class="material-symbols-outlined text-emerald-600 text-base mt-0.5">verified_user</span>
+                <span>Zero data selling or commercial third-party brokering.</span>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="material-symbols-outlined text-blue-600 text-base mt-0.5">lock</span>
+                <span>Hermetic row-level tenant college isolation.</span>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="material-symbols-outlined text-violet-600 text-base mt-0.5">delete_sweep</span>
+                <span>One-click right to erasure and audit ledger export.</span>
+              </div>
+            </div>
+          </div>
+          <div class="shrink-0 flex items-center">
+            <a class="enterprise-btn inline-flex items-center justify-center px-6 py-3.5 bg-slate-900 text-white font-headline font-bold text-xs uppercase tracking-wider text-center" data-path="privacy" data-route="/privacy" href="#privacy">
+              Read Full Privacy Promise →
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="w-full bg-[#F8FAFC] border-t border-slate-200 py-8 mt-auto">
+    <div class="max-w-7xl mx-auto px-6 lg:px-12 flex flex-col md:flex-row items-center justify-between gap-6">
+      <div class="flex flex-col sm:flex-row items-center gap-3 text-xs text-slate-600">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-mono text-[11px] font-semibold uppercase">
+          <span class="material-symbols-outlined text-[14px]">verified_user</span>DPDP Act 2023 Compliant
+        </div>
+        <span class="hidden sm:inline text-slate-300">•</span>
+        <span>Institutional Isolation Guarantee</span>
+        <span class="hidden sm:inline text-slate-300">•</span>
+        <span>© 2025 VERVE. All rights reserved.</span>
+      </div>
+      <div class="flex items-center gap-6 text-xs text-slate-600 font-medium">
+        <a class="hover:text-slate-900 transition-colors cursor-pointer" data-path="about" data-route="/about" href="#about">About Us</a>
+        <a class="hover:text-slate-900 transition-colors cursor-pointer" data-path="privacy" data-route="/privacy" href="#privacy">Privacy Policy</a>
+        <a class="hover:text-slate-900 transition-colors cursor-pointer" data-path="terms-of-service" data-route="/terms" href="#terms">Terms</a>
+        <a class="hover:text-slate-900 transition-colors cursor-pointer" data-path="security-architecture" data-route="/security" href="#security">Security</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Subtle Hero Particle Dust
+    (function initDust() {
+      const canvas = document.getElementById('dust-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w = canvas.width = canvas.offsetWidth;
+      let h = canvas.height = canvas.offsetHeight;
+      const particles = Array.from({ length: 40 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 1.6 + 0.5,
+        vx: (Math.random() - 0.5) * 0.25,
+        vy: (Math.random() - 0.5) * 0.25,
+        a: Math.random() * 0.5 + 0.2
+      }));
+      window.addEventListener('resize', () => {
+        w = canvas.width = canvas.offsetWidth;
+        h = canvas.height = canvas.offsetHeight;
       });
-
-      // 2. Reset all buttons to inactive styling
-      const buttons = document.querySelectorAll('#role-tab-group button');
-      buttons.forEach(btn => {
-        ALL_ACTIVE_CLASSES.forEach(c => btn.classList.remove(c));
-        btn.classList.add('verve-3d-btn-light', 'text-on-surface');
-      });
-
-      // 3. Show selected pane
-      const targetPane = document.getElementById('pane-' + role);
-      if (targetPane) {
-        targetPane.classList.remove('hidden');
-        targetPane.classList.add('grid');
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        particles.forEach(p => {
+          p.x = (p.x + p.vx + w) % w;
+          p.y = (p.y + p.vy + h) % h;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${p.a})`;
+          ctx.fill();
+        });
+        requestAnimationFrame(draw);
       }
+      draw();
+    })();
 
-      // 4. Highlight active button with role color
-      const activeBtn = document.getElementById('tab-btn-' + role);
-      if (activeBtn) {
-        activeBtn.classList.remove('verve-3d-btn-light', 'text-on-surface');
-        activeBtn.classList.add('verve-3d-btn');
-        (TAB_COLORS[role] || ['bg-emerald-600', 'text-white']).forEach(c => activeBtn.classList.add(c));
-      }
+    // Three.js Isometric 3D Cube Cluster + Internal Plexus
+    let heroNodeIndex = 1;
+    let targetRotX = 0.45;
+    let targetRotY = -0.65;
+
+    function cycleHeroNode() {
+      heroNodeIndex = (heroNodeIndex % 3) + 1;
+      document.getElementById('hero-slide-counter').textContent = `0${heroNodeIndex} / 03`;
+      targetRotY += Math.PI / 2.2;
+      targetRotX = heroNodeIndex === 2 ? 0.25 : heroNodeIndex === 3 ? 0.65 : 0.45;
     }
 
-    // Wire all home CTA and legal links to parent React app
+    (function initThree() {
+      const container = document.getElementById('three-container');
+      if (!container || typeof THREE === 'undefined') return;
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 100);
+      camera.position.set(0, 0.3, 7.2);
+
+      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const dirLight = new THREE.DirectionalLight(0x93c5fd, 1.4);
+      dirLight.position.set(5, 8, 6);
+      scene.add(dirLight);
+
+      const cluster = new THREE.Group();
+      scene.add(cluster);
+
+      function buildPlexusCube(size, pos, accentHex) {
+        const group = new THREE.Group();
+        group.position.set(pos[0], pos[1], pos[2]);
+        const geo = new THREE.BoxGeometry(size, size, size);
+        const mat = new THREE.MeshPhysicalMaterial({ color: accentHex, transparent: true, opacity: 0.16, roughness: 0.15, metalness: 0.1 });
+        group.add(new THREE.Mesh(geo, mat));
+        group.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0xbfdbfe, transparent: true, opacity: 0.78 })));
+
+        const pts = [];
+        const half = size * 0.36;
+        for (let i = 0; i < 10; i++) {
+          pts.push(new THREE.Vector3((Math.random() - 0.5) * 2 * half, (Math.random() - 0.5) * 2 * half, (Math.random() - 0.5) * 2 * half));
+        }
+        const dotGeo = new THREE.SphereGeometry(0.045, 10, 10);
+        const dotMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        pts.forEach(p => {
+          const dot = new THREE.Mesh(dotGeo, dotMat);
+          dot.position.copy(p);
+          group.add(dot);
+        });
+        const lineVerts = [];
+        for (let i = 0; i < pts.length; i++) {
+          for (let j = i + 1; j < pts.length; j++) {
+            if (pts[i].distanceTo(pts[j]) < size * 0.65) lineVerts.push(pts[i].x, pts[i].y, pts[i].z, pts[j].x, pts[j].y, pts[j].z);
+          }
+        }
+        const netGeo = new THREE.BufferGeometry();
+        netGeo.setAttribute('position', new THREE.Float32BufferAttribute(lineVerts, 3));
+        group.add(new THREE.LineSegments(netGeo, new THREE.LineBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.65 })));
+        return group;
+      }
+
+      const c1 = buildPlexusCube(1.85, [0, 0.15, 0], 0x3b82f6);
+      const c2 = buildPlexusCube(1.15, [-1.45, -0.75, 0.55], 0x60a5fa);
+      const c3 = buildPlexusCube(1.05, [1.45, 0.85, -0.45], 0x818cf8);
+      cluster.add(c1, c2, c3);
+
+      let isDragging = false, prevX = 0, prevY = 0;
+      container.addEventListener('pointerdown', e => { isDragging = true; prevX = e.clientX; prevY = e.clientY; });
+      window.addEventListener('pointerup', () => { isDragging = false; });
+      window.addEventListener('pointermove', e => {
+        if (isDragging) {
+          targetRotY += (e.clientX - prevX) * 0.008;
+          targetRotX += (e.clientY - prevY) * 0.008;
+          prevX = e.clientX; prevY = e.clientY;
+        }
+      });
+      window.addEventListener('resize', () => {
+        if (!container.clientWidth) return;
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      });
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+        if (!isDragging) targetRotY += 0.0025;
+        cluster.rotation.x += (targetRotX - cluster.rotation.x) * 0.08;
+        cluster.rotation.y += (targetRotY - cluster.rotation.y) * 0.08;
+        c1.position.y = 0.15 + Math.sin(t * 1.4) * 0.08;
+        c2.position.y = -0.75 + Math.cos(t * 1.7) * 0.07;
+        c3.position.y = 0.85 + Math.sin(t * 1.9) * 0.07;
+        renderer.render(scene, camera);
+      }
+      animate();
+    })();
+
+    // Role Tabs
+    function switchTab(role) {
+      document.querySelectorAll('.tab-pane').forEach(p => { p.classList.add('hidden'); p.classList.remove('grid'); });
+      document.querySelectorAll('#role-tab-group button').forEach(b => {
+        b.classList.remove('bg-slate-900', 'text-white');
+        b.classList.add('bg-white', 'text-slate-700', 'border', 'border-slate-200');
+      });
+      const target = document.getElementById('pane-' + role);
+      if (target) { target.classList.remove('hidden'); target.classList.add('grid'); }
+      const btn = document.getElementById('tab-btn-' + role);
+      if (btn) { btn.classList.remove('bg-white', 'text-slate-700', 'border', 'border-slate-200'); btn.classList.add('bg-slate-900', 'text-white'); }
+    }
+
+    // Wire all CTA & legal links to parent React app
     document.querySelectorAll('a[data-route]').forEach(function (link) {
       link.addEventListener('click', function (e) {
         e.preventDefault();
@@ -614,4 +684,5 @@ Every drive check shows exact met and unmet rules in plain English, with direct 
       });
     });
   </script>
-</div></main><footer class="w-full bg-surface-container-low py-10 mt-auto"><div class="max-w-7xl mx-auto px-6 lg:px-12 flex flex-col md:flex-row items-center justify-between gap-6"><div class="flex flex-col sm:flex-row items-center gap-3 text-xs text-on-surface-variant"><div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-container-highest text-primary font-label text-[11px] font-semibold tracking-wide uppercase"><span class="material-symbols-outlined text-[14px]">verified_user</span>DPDP Act 2023 Compliant</div><span class="hidden sm:inline text-outline-variant">•</span><span>Institutional Isolation Guarantee</span><span class="hidden sm:inline text-outline-variant">•</span><span>© 2025 VERVE. All rights reserved.</span></div><div class="flex items-center gap-6 text-xs text-on-surface-variant font-medium"><a class="hover:text-on-surface transition-colors cursor-pointer" data-path="about" data-route="/about" href="#about">About Us</a><a class="hover:text-on-surface transition-colors cursor-pointer" data-path="privacy" data-route="/privacy" href="#privacy">Privacy Policy</a><a class="hover:text-on-surface transition-colors cursor-pointer" data-path="terms-of-service" data-route="/terms" href="#terms">Terms</a><a class="hover:text-on-surface transition-colors cursor-pointer" data-path="security-architecture" data-route="/security" href="#security">Security</a></div></div></footer></body></html>
+</body>
+</html>

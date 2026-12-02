@@ -1581,23 +1581,23 @@ export default function App() {
         </button>
 
         {/* Clean Route Switcher - Home & About Us */}
-        <nav className="flex flex-wrap items-center gap-1.5">
+        <nav className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setRoute("/")}
-            className={`px-3 py-1.5 text-xs font-headline font-bold rounded-md border transition-all ${
+            className={`px-4 py-1.5 text-xs font-headline font-bold rounded-full border transition-all ${
               route === "/"
-                ? "border-emerald-800/40 border-b-[3px] border-b-emerald-950/60 bg-[var(--verve-primary)] text-white"
-                : "border-transparent text-[var(--verve-text-muted)] hover:border-[var(--verve-border)] hover:text-[var(--verve-text)]"
+                ? "border-blue-600 bg-blue-600 text-white shadow-[0_4px_12px_rgba(37,99,235,0.28)]"
+                : "border-transparent text-[var(--verve-text-muted)] hover:bg-slate-100 hover:text-[var(--verve-text)]"
             }`}
           >
             Home
           </button>
           <button
             onClick={() => setRoute("/about")}
-            className={`px-3 py-1.5 text-xs font-headline font-bold rounded-md border transition-all ${
+            className={`px-4 py-1.5 text-xs font-headline font-bold rounded-full border transition-all ${
               route === "/about"
-                ? "border-violet-800/40 border-b-[3px] border-b-violet-950/60 bg-violet-600 text-white"
-                : "border-transparent text-[var(--verve-text-muted)] hover:border-[var(--verve-border)] hover:text-[var(--verve-text)]"
+                ? "border-blue-600 bg-blue-600 text-white shadow-[0_4px_12px_rgba(37,99,235,0.28)]"
+                : "border-transparent text-[var(--verve-text-muted)] hover:bg-slate-100 hover:text-[var(--verve-text)]"
             }`}
           >
             About Us
