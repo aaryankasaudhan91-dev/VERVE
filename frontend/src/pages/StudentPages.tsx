@@ -115,6 +115,9 @@ export const StudentDashboardPage: React.FC<StudentDashboardProps> = ({
               <button
                 type="button"
                 onClick={async () => {
+                  if (!window.confirm("This will permanently anonymize your profile, erase skill proofs, and revoke this account. Continue?")) {
+                    return;
+                  }
                   await verveApi.requestErasure(token);
                   onLogout();
                 }}

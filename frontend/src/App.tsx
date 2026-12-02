@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AuthUser, verveApi } from "./api/client";
+import { HomePage } from "./pages/HomePage";
 import { InfoPages } from "./pages/InfoPages";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
@@ -85,7 +86,6 @@ export default function App() {
   const [route, setRoute] = useState<PortalRoute>("/");
   const [darkMode, setDarkMode] = useState(false);
   const [backendStatus, setBackendStatus] = useState<"checking" | "online" | "offline">("checking");
-  const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
   const [registerType, setRegisterType] = useState<RegisterType>("student");
   const [colleges, setColleges] = useState<Array<{ id: string; name: string; domain: string; status: string }>>([]);
@@ -170,17 +170,8 @@ export default function App() {
     min_cgpa: 6.5
   });
 
-  const syncIframeTheme = (iframe: HTMLIFrameElement | null) => {
-    try {
-      iframe?.contentDocument?.documentElement.classList.toggle("dark", darkMode);
-    } catch {
-      // ignore cross-origin restrictions if any
-    }
-  };
-
   useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode);
-    syncIframeTheme(iframeRef.current);
   }, [darkMode]);
 
   const loadColleges = () => {
@@ -239,49 +230,31 @@ export default function App() {
     else if (role === "SUPER_ADMIN") setRoute("/admin/dashboard");
   };
 
-  useEffect(() => {
-    const handleMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) return;
-      const data = event.data;
-      if (!data || data.type !== "verve-navigate") return;
-
-      if (data.route === "/register") {
-        if (
-          data.registerType === "student" ||
-          data.registerType === "college" ||
-          data.registerType === "staff" ||
-          data.registerType === "recruiter"
-        ) {
-          setRegisterType(data.registerType);
-          setRegStatus(null);
-        }
-        if (data.staffRole === "TP_OFFICER" || data.staffRole === "EVALUATOR") {
-          setStaffForm((prev) => ({ ...prev, role: data.staffRole }));
-        }
-        setRoute("/register");
-      } else if (data.route === "/login") {
-        if (user && (!data.role || user.role === data.role)) {
-          routeToRoleHome(user.role);
-          return;
-        }
-        if (data.role) {
-          const matchedRole = USER_ROLES.find((r) => r.role === data.role);
-          if (matchedRole) {
-            setSelectedRole(matchedRole.role);
-            setEmail(matchedRole.email);
-            setMfaChallenge(null);
-            setAuthErr("");
-          }
-        }
-        setRoute("/login");
-      } else if (data.route === "/privacy" || data.route === "/terms" || data.route === "/security" || data.route === "/") {
-        setRoute(data.route);
+  const handleHomeNavigate = (
+    targetRoute: PortalRoute,
+    options?: { registerType?: RegisterType; role?: string }
+  ) => {
+    if (targetRoute === "/register" && options?.registerType) {
+      setRegisterType(options.registerType);
+      setRegStatus(null);
+    }
+    if (targetRoute === "/login") {
+      if (user && (!options?.role || user.role === options.role)) {
+        routeToRoleHome(user.role);
+        return;
       }
-    };
-
-    window.addEventListener("message", handleMessage);
-    return () => window.removeEventListener("message", handleMessage);
-  }, [user]);
+      if (options?.role) {
+        const matchedRole = USER_ROLES.find((r) => r.role === options.role);
+        if (matchedRole) {
+          setSelectedRole(matchedRole.role);
+          setEmail(matchedRole.email);
+          setMfaChallenge(null);
+          setAuthErr("");
+        }
+      }
+    }
+    setRoute(targetRoute);
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -597,14 +570,7 @@ export default function App() {
       {/* Main Content */}
       <div className="flex-1 relative flex flex-col">
         {route === "/" ? (
-          <iframe
-            ref={iframeRef}
-            key="/stitch/home.html"
-            src="/stitch/home.html"
-            title="Home"
-            onLoad={(e) => syncIframeTheme(e.currentTarget)}
-            className="w-full min-h-[calc(100vh-61px)] border-0 bg-[var(--verve-bg)]"
-          />
+          <HomePage onNavigate={handleHomeNavigate} />
         ) : route === "/login" ? (
           <LoginPage
             selectedRole={selectedRole}
