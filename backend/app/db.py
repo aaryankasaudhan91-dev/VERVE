@@ -579,6 +579,22 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
             skills_seed,
         )
 
+        # Seed 5-column Drive Stage Pipeline for Backend Developer (drv-backend-2026)
+        apps_seed = [
+            ("app-1", "college-nit-demo", "stu-kabir", "drv-backend-2026", "ELIGIBLE", now),
+            ("app-2", "college-nit-demo", "stu-diya", "drv-backend-2026", "ELIGIBLE", now),
+            ("app-3", "college-nit-demo", "stu-vikram", "drv-backend-2026", "ELIGIBLE", now),
+            ("app-4", "college-nit-demo", "stu-rohan", "drv-backend-2026", "SHORTLISTED", now),
+            ("app-5", "college-nit-demo", "stu-sneha", "drv-backend-2026", "SHORTLISTED", now),
+            ("app-6", "college-nit-demo", "stu-aarav", "drv-backend-2026", "INTERVIEWING", now),
+            ("app-7", "college-nit-demo", "stu-ananya", "drv-backend-2026", "OFFERED", now),
+            ("app-8", "college-nit-demo", "stu-ishaan", "drv-backend-2026", "DECLINED", now),
+        ]
+        conn.executemany(
+            "INSERT INTO drive_applications (id, college_id, student_id, drive_id, status, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            apps_seed,
+        )
+
         # Mock attempts are generated live when students complete mock drives
 
         # Seed 4 EdTech Learning Courses (each with 3 lessons + 1 Capstone Proof Check)
