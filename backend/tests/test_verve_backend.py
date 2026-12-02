@@ -135,3 +135,88 @@ def test_cross_tenant_isolation_and_mfa_and_ledger():
             ).json()["access_token"]
             admin_dash = client.get("/api/admin/dashboard", headers={"Authorization": f"Bearer {sa_tok}"}).json()
             assert admin_dash["ledger_verification"]["valid"] is True
+
+
+def test_multi_type_registrations_and_login():
+    with tempfile.TemporaryDirectory(dir=BACKEND_DIR) as tmp_dir:
+        _setup_temp_db(Path(tmp_dir))
+        with TestClient(app) as client:
+            # 1. Public colleges list
+            cols = client.get("/api/public/colleges").json()["colleges"]
+            assert len(cols) >= 2
+
+            # 2. College registration
+            c_res = client.post(
+                "/api/auth/register-college",
+                json={
+                    "name": "Minimal Tech College",
+                    "aishe_code": "C-99881",
+                    "official_email": "tnp@minimaltech.ac.in",
+                    "domain": "minimaltech.ac.in",
+                    "tp_name": "Dr. Anita Roy",
+                    "tp_email": "anita@minimaltech.ac.in",
+                    "password": "StrongPass#2026",
+                },
+            )
+            assert c_res.status_code == 200
+            new_college_id = c_res.json()["college_id"]
+            assert c_res.json()["status"] == "ACTIVE"
+
+            # 3. Student registration + immediate login
+            s_res = client.post(
+                "/api/auth/register-student",
+                json={
+                    "full_name": "Kiran Patel",
+                    "email": "kiran@minimaltech.ac.in",
+                    "college_id": new_college_id,
+                    "roll_number": "26CS011",
+                    "branch": "CSE",
+                    "batch_year": 2026,
+                    "cgpa": 8.5,
+                    "onboarding_mode": "DOMAIN",
+                    "invite_code": "",
+                    "password": "StudentPass#2026",
+                    "dpdp_consent": True,
+                },
+            )
+            assert s_res.status_code == 200
+            assert s_res.json()["status"] == "ACTIVE"
+            s_login = client.post("/api/auth/login", json={"email": "kiran@minimaltech.ac.in", "password": "StudentPass#2026"})
+            assert s_login.status_code == 200
+            assert s_login.json()["user"]["college_id"] == new_college_id
+
+            # 4. Staff (Evaluator) registration
+            st_res = client.post(
+                "/api/auth/register-staff",
+                json={
+                    "full_name": "Prof. Rohan Sen",
+                    "email": "rohan@minimaltech.ac.in",
+                    "college_id": new_college_id,
+                    "role": "EVALUATOR",
+                    "department": "CSE",
+                    "invite_code": "STAFF-99",
+                    "password": "StaffPass#2026",
+                },
+            )
+            assert st_res.status_code == 200
+            assert st_res.json()["status"] == "ACTIVE"
+
+            # 5. Recruiter registration
+            r_res = client.post(
+                "/api/auth/register-recruiter",
+                json={
+                    "company_name": "SharpCloud Inc",
+                    "full_name": "Riya Verma",
+                    "email": "riya@sharpcloud.example",
+                    "college_id": new_college_id,
+                    "website": "https://sharpcloud.example",
+                    "password": "RecruitPass#2026",
+                },
+            )
+            assert r_res.status_code == 200
+            assert r_res.json()["status"] == "ACTIVE"
+
+            # 6. Forgot password endpoint
+            fp = client.post("/api/auth/forgot-password", json={"email": "kiran@minimaltech.ac.in"})
+            assert fp.status_code == 200
+            assert fp.json()["status"] == "SENT"
