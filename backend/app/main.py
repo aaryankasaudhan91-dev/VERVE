@@ -1324,12 +1324,16 @@ def import_roster_csv(
             uid = f"usr-{secrets.token_hex(4)}"
             sid = f"stu-{secrets.token_hex(4)}"
             conn.execute(
-                "INSERT INTO users (id, college_id, email, password_hash, role, full_name, status, mfa_enabled, created_at) VALUES (?, ?, ?, ?, 'STUDENT', ?, 'ACTIVE', 0, ?)",
-                (uid, college_id, email, db.hash_password("VerveTemp#2026"), full_name, now),
+                "INSERT INTO users (id, email, full_name, password_hash, mfa_enabled) VALUES (?, ?, ?, ?, 0)",
+                (uid, email, full_name, db.hash_password("VerveTemp#2026")),
             )
             conn.execute(
-                "INSERT INTO student_profiles (id, user_id, college_id, branch, batch_year, cgpa, active_backlogs, is_minor, guardian_consent_status, recruiter_visible) VALUES (?, ?, ?, ?, 2026, ?, 0, 0, 'NOT_REQUIRED', 1)",
-                (sid, uid, college_id, branch, cgpa),
+                "INSERT INTO memberships (id, user_id, college_id, role, status) VALUES (?, ?, ?, 'STUDENT', 'ACTIVE')",
+                (f"mem-{secrets.token_hex(4)}", uid, college_id),
+            )
+            conn.execute(
+                "INSERT INTO student_profiles (id, user_id, college_id, roll_number, branch, batch_year, cgpa, active_backlogs, is_minor, recruiter_visible) VALUES (?, ?, ?, ?, ?, 2026, ?, 0, 0, 1)",
+                (sid, uid, college_id, f"CSV-{secrets.token_hex(2).upper()}", branch, cgpa),
             )
             imported += 1
         db.append_ledger(conn, college_id, "ROSTER_CSV_IMPORTED", claims["user_id"], {"imported": imported, "skipped": skipped})
@@ -1355,8 +1359,12 @@ def invite_staff(
         if conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone():
             raise HTTPException(status_code=409, detail="Email already registered.")
         conn.execute(
-            "INSERT INTO users (id, college_id, email, password_hash, role, full_name, status, mfa_enabled, created_at) VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE', 0, ?)",
-            (uid, college_id, email, db.hash_password("StaffInvite#2026"), role, full_name, now),
+            "INSERT INTO users (id, email, full_name, password_hash, mfa_enabled) VALUES (?, ?, ?, ?, 0)",
+            (uid, email, full_name, db.hash_password("StaffInvite#2026")),
+        )
+        conn.execute(
+            "INSERT INTO memberships (id, user_id, college_id, role, status) VALUES (?, ?, ?, ?, 'ACTIVE')",
+            (f"mem-{secrets.token_hex(4)}", uid, college_id, role),
         )
         db.append_ledger(conn, college_id, "STAFF_INVITED", claims["user_id"], {"staff_id": uid, "role": role})
     return {"id": uid, "email": email, "role": role, "status": "ACTIVE"}

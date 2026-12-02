@@ -432,7 +432,7 @@ def test_security_privacy_compliance_controls():
                 # 8. T&P Officer & College Admin MVP + Phase 2 endpoints
                 tp_reg = client.post("/api/auth/login", json={"email": "rajesh.rao@nitdemo.ac.in", "password": dev_pass})
                 assert tp_reg.status_code == 200
-                tp_tok = tp_reg.json()["access_token"]
+                tp_tok = client.post("/api/auth/mfa/verify", json={"challenge_token": tp_reg.json()["challenge_token"], "otp_code": "654321"}).json()["access_token"]
                 csv_res = client.post("/api/tp/roster/import-csv", json={"csv_text": "name,email,branch,cgpa\nRiya Sharma,riya@nitdemo.ac.in,CSE,8.6"}, headers={"Authorization": f"Bearer {tp_tok}"})
                 assert csv_res.status_code == 200 and csv_res.json()["imported"] == 1
                 inv_res = client.post("/api/tp/staff/invite", json={"email": "eval2@nitdemo.ac.in", "full_name": "Eval Two", "role": "EVALUATOR"}, headers={"Authorization": f"Bearer {tp_tok}"})
