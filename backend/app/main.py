@@ -1497,7 +1497,7 @@ def recruiter_candidates(
             SELECT sp.*, u.full_name
             FROM student_profiles sp
             JOIN users u ON u.id = sp.user_id
-            WHERE sp.college_id = ? AND sp.cgpa >= ? AND sp.recruiter_visible = 1
+            WHERE sp.college_id = ? AND sp.cgpa >= ? AND sp.recruiter_visible = 1 AND u.email NOT LIKE 'erased_%'
             """,
             (college_id, min_cgpa),
         ).fetchall()

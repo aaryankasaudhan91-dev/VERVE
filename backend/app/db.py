@@ -391,6 +391,7 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
         now = datetime.now(timezone.utc).isoformat()
         colleges = [
             ("college-nit-demo", "NIT Demo Institute", "C-12849", "tnp@nitdemo.ac.in", "nitdemo.ac.in", "ACTIVE", now),
+            ("college-ltce-demo", "LTCE Demo College", "C-22410", "tnp@ltce.edu.in", "ltce.edu.in", "ACTIVE", now),
             ("college-apex-tech", "Apex Institute of Tech", "U-04128", "placements@apextech.edu.in", "apextech.edu.in", "REVIEW_REQUIRED", now),
         ]
         conn.executemany(
@@ -403,7 +404,18 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
         p_hash = hash_password(dev_pass)
 
         users = [
-            ("user-student-aarav", "aarav.sharma@nitdemo.ac.in", "Demo Student", p_hash, 0),
+            ("user-student-aarav", "aarav.sharma@nitdemo.ac.in", "Aarav Sharma", p_hash, 0),
+            ("user-student-ananya", "ananya.iyer@nitdemo.ac.in", "Ananya Iyer", p_hash, 0),
+            ("user-student-rohan", "rohan.deshmukh@nitdemo.ac.in", "Rohan Deshmukh", p_hash, 0),
+            ("user-student-sneha", "sneha.patil@nitdemo.ac.in", "Sneha Patil", p_hash, 0),
+            ("user-student-kabir", "kabir.verma@nitdemo.ac.in", "Kabir Verma", p_hash, 0),
+            ("user-student-diya", "diya.kulkarni@nitdemo.ac.in", "Diya Kulkarni", p_hash, 0),
+            ("user-student-vikram", "vikram.joshi@nitdemo.ac.in", "Vikram Joshi", p_hash, 0),
+            ("user-student-ishaan", "ishaan.mehta@nitdemo.ac.in", "Ishaan Mehta", p_hash, 0),
+            ("user-ltce-1", "aditya.rao@ltce.edu.in", "Aditya Rao", p_hash, 0),
+            ("user-ltce-2", "pooja.shah@ltce.edu.in", "Pooja Shah", p_hash, 0),
+            ("user-ltce-3", "neha.kadam@ltce.edu.in", "Neha Kadam", p_hash, 0),
+            ("user-ltce-4", "siddharth.nair@ltce.edu.in", "Siddharth Nair", p_hash, 0),
             ("user-tp-rajesh", "rajesh.rao@nitdemo.ac.in", "Demo T&P Officer", p_hash, 1),
             ("user-admin-nit", "admin@nitdemo.ac.in", "Demo College Admin", p_hash, 1),
             ("user-eval-priya", "priya.nair@nitdemo.ac.in", "Demo Faculty Evaluator", p_hash, 0),
@@ -418,6 +430,17 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
 
         memberships = [
             ("mem-1", "user-student-aarav", "college-nit-demo", "STUDENT", "ACTIVE"),
+            ("mem-s2", "user-student-ananya", "college-nit-demo", "STUDENT", "ACTIVE"),
+            ("mem-s3", "user-student-rohan", "college-nit-demo", "STUDENT", "ACTIVE"),
+            ("mem-s4", "user-student-sneha", "college-nit-demo", "STUDENT", "ACTIVE"),
+            ("mem-s5", "user-student-kabir", "college-nit-demo", "STUDENT", "ACTIVE"),
+            ("mem-s6", "user-student-diya", "college-nit-demo", "STUDENT", "ACTIVE"),
+            ("mem-s7", "user-student-vikram", "college-nit-demo", "STUDENT", "ACTIVE"),
+            ("mem-s8", "user-student-ishaan", "college-nit-demo", "STUDENT", "ACTIVE"),
+            ("mem-l1", "user-ltce-1", "college-ltce-demo", "STUDENT", "ACTIVE"),
+            ("mem-l2", "user-ltce-2", "college-ltce-demo", "STUDENT", "ACTIVE"),
+            ("mem-l3", "user-ltce-3", "college-ltce-demo", "STUDENT", "ACTIVE"),
+            ("mem-l4", "user-ltce-4", "college-ltce-demo", "STUDENT", "ACTIVE"),
             ("mem-2", "user-tp-rajesh", "college-nit-demo", "TP_OFFICER", "ACTIVE"),
             ("mem-7", "user-admin-nit", "college-nit-demo", "COLLEGE_ADMIN", "ACTIVE"),
             ("mem-3", "user-eval-priya", "college-nit-demo", "EVALUATOR", "ACTIVE"),
@@ -430,10 +453,20 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
             memberships,
         )
 
-        # Clean empty student profiles attached to the student mock accounts (no fake skills or handles)
         students = [
-            ("stu-aarav", "college-nit-demo", "user-student-aarav", "22CS001", "CSE", 2026, 0.0, 0, "", "", 0, 0),
-            ("stu-meera", "college-apex-tech", "user-student-apex", "22CS002", "CSE", 2026, 0.0, 0, "", "", 0, 0),
+            ("stu-aarav", "college-nit-demo", "user-student-aarav", "22CS001", "CSE", 2026, 8.9, 0, "aarav-dev", "aarav_lc", 1, 1),
+            ("stu-ananya", "college-nit-demo", "user-student-ananya", "22CS014", "CSE", 2026, 9.2, 0, "ananya-ml", "ananya_lc", 1, 1),
+            ("stu-rohan", "college-nit-demo", "user-student-rohan", "22IT022", "IT", 2026, 8.1, 0, "rohan-api", "rohan_lc", 1, 1),
+            ("stu-sneha", "college-nit-demo", "user-student-sneha", "22AI009", "AI-ML", 2026, 8.6, 0, "sneha-data", "sneha_lc", 1, 0),
+            ("stu-kabir", "college-nit-demo", "user-student-kabir", "22CS041", "CSE", 2026, 7.4, 0, "kabir-codes", "kabir_lc", 1, 1),
+            ("stu-diya", "college-nit-demo", "user-student-diya", "22IT037", "IT", 2026, 7.8, 0, "diya-py", "", 1, 0),
+            ("stu-vikram", "college-nit-demo", "user-student-vikram", "22AI018", "AI-ML", 2026, 6.8, 1, "vikram-j", "", 1, 0),
+            ("stu-ishaan", "college-nit-demo", "user-student-ishaan", "22CS063", "CSE", 2026, 6.4, 1, "", "", 0, 0),
+            ("stu-ltce-1", "college-ltce-demo", "user-ltce-1", "22LT001", "CSE", 2026, 8.5, 0, "aditya-ltce", "aditya_lc", 1, 1),
+            ("stu-ltce-2", "college-ltce-demo", "user-ltce-2", "22LT002", "IT", 2026, 8.0, 0, "pooja-ltce", "", 1, 0),
+            ("stu-ltce-3", "college-ltce-demo", "user-ltce-3", "22LT003", "AI-ML", 2026, 7.6, 0, "neha-ltce", "", 1, 0),
+            ("stu-ltce-4", "college-ltce-demo", "user-ltce-4", "22LT004", "CSE", 2026, 6.9, 1, "", "", 0, 0),
+            ("stu-meera", "college-apex-tech", "user-student-apex", "22CS002", "CSE", 2026, 8.3, 0, "", "", 0, 0),
         ]
         conn.executemany(
             """
@@ -443,3 +476,65 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
             """,
             students,
         )
+
+        # Seed 2 Active Placement Drives / Job Roles for college-nit-demo
+        drives = [
+            (
+                "drv-backend-2026",
+                "college-nit-demo",
+                "Acme Cloud Systems",
+                "Backend Developer",
+                "2026-11-18",
+                json.dumps({"version": "v1.0", "min_cgpa": 7.0, "max_backlogs": 0, "allowed_branches": ["CSE", "IT", "AI-ML"]}),
+                json.dumps([
+                    {"skill": "Python", "min_level": 3.5, "weight": 0.4},
+                    {"skill": "FastAPI", "min_level": 3.0, "weight": 0.35},
+                    {"skill": "SQL", "min_level": 3.0, "weight": 0.25},
+                ]),
+                "PUBLISHED",
+            ),
+            (
+                "drv-data-2026",
+                "college-nit-demo",
+                "FinPulse Analytics",
+                "Data Analyst",
+                "2026-11-25",
+                json.dumps({"version": "v1.0", "min_cgpa": 6.8, "max_backlogs": 0, "allowed_branches": ["CSE", "IT", "AI-ML"]}),
+                json.dumps([
+                    {"skill": "SQL", "min_level": 3.5, "weight": 0.45},
+                    {"skill": "Python", "min_level": 3.0, "weight": 0.35},
+                    {"skill": "Data Visualization", "min_level": 3.0, "weight": 0.20},
+                ]),
+                "PUBLISHED",
+            ),
+        ]
+        conn.executemany(
+            "INSERT INTO placement_drives (id, college_id, company_name, role_title, slot_date, rules_json, requirements_json, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            drives,
+        )
+
+        # Seed realistic skill verifications (VERIFIED, ASSESSED, CLAIMED, EXPIRED)
+        skills_seed = [
+            ("sk-1", "college-nit-demo", "stu-aarav", "Python", "ESCO-PY-01", 4.5, "VERIFIED", "LIVE_CODING", 0.96, "Passed Round 2 FastAPI & Python test 18/20 + verified GitHub repo", "Prof. Priya Nair", "", now),
+            ("sk-2", "college-nit-demo", "stu-aarav", "FastAPI", "ESCO-API-02", 4.2, "VERIFIED", "GITHUB_COMMITS", 0.94, "Production REST API with 42 commits & pytest suite", "Prof. Priya Nair", "", now),
+            ("sk-3", "college-nit-demo", "stu-aarav", "SQL", "ESCO-SQL-03", 3.8, "ASSESSED", "LIVE_CODING", 0.88, "Indexed query optimization lab 17/20", "Auto-Grader", "", now),
+            ("sk-4", "college-nit-demo", "stu-ananya", "Python", "ESCO-PY-01", 4.8, "VERIFIED", "LIVE_CODING", 0.98, "Top 5% in Mock Drive Round 2 + 120 LeetCode solved", "Prof. Priya Nair", "", now),
+            ("sk-5", "college-nit-demo", "stu-ananya", "SQL", "ESCO-SQL-03", 4.4, "VERIFIED", "GITHUB_COMMITS", 0.92, "PostgreSQL analytics pipeline repo", "Prof. Priya Nair", "", now),
+            ("sk-6", "college-nit-demo", "stu-ananya", "Data Visualization", "ESCO-DV-04", 4.0, "ASSESSED", "LAB_SUBMISSION", 0.85, "Interactive cohort dashboard lab", "Auto-Grader", "", now),
+            ("sk-7", "college-nit-demo", "stu-rohan", "Python", "ESCO-PY-01", 3.7, "VERIFIED", "GITHUB_COMMITS", 0.90, "Async microservice repo on GitHub", "Prof. Priya Nair", "", now),
+            ("sk-8", "college-nit-demo", "stu-rohan", "FastAPI", "ESCO-API-02", 3.4, "CLAIMED", "SELF_DECLARED", 0.50, "Declared coursework project; awaiting rubric review", "", "", now),
+            ("sk-9", "college-nit-demo", "stu-sneha", "SQL", "ESCO-SQL-03", 4.1, "VERIFIED", "LIVE_CODING", 0.91, "Window functions & CTEs assessment 18/20", "Prof. Priya Nair", "", now),
+            ("sk-10", "college-nit-demo", "stu-sneha", "Python", "ESCO-PY-01", 3.6, "EXPIRED", "LAB_SUBMISSION", 0.65, "2024 Pandas lab (expired; needs renewal)", "Auto-Grader", "", now),
+            ("sk-11", "college-nit-demo", "stu-kabir", "Python", "ESCO-PY-01", 3.2, "ASSESSED", "LIVE_CODING", 0.82, "Round 2 coding 14/20", "Auto-Grader", "", now),
+            ("sk-12", "college-nit-demo", "stu-diya", "SQL", "ESCO-SQL-03", 3.5, "VERIFIED", "LAB_SUBMISSION", 0.89, "Verified DBMS normalization & joins lab", "Prof. Priya Nair", "", now),
+        ]
+        conn.executemany(
+            """
+            INSERT INTO skill_verifications
+            (id, college_id, student_id, skill, esco_code, level, status, evidence_tier, confidence, evidence_summary, evaluator_name, assigned_evaluator_id, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            skills_seed,
+        )
+
+        # Mock attempts are generated live when students complete mock drives
