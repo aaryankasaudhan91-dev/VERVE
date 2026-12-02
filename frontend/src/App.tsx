@@ -1100,11 +1100,20 @@ export default function App() {
                       <button
                         onClick={async () => {
                           const r = await verveApi.generateResume(token);
-                          setActionMsg(`1-Click Resume generated (${r.verified_skills.length} verified skills).`);
+                          setActionMsg(`1-Click Resume ready (${r.verified_skills.length} verified skills).`);
                         }}
                         className={`sharp-btn px-2.5 py-1 ${dashTheme.btn} text-xs font-bold`}
                       >
                         1-Click Resume
+                      </button>
+                      <button
+                        onClick={async () => {
+                          const vc = await verveApi.exportVerifiableCredential(token);
+                          setActionMsg(`W3C OpenBadge 3.0 VC exported (Digest: ${String(vc.proof?.digest || "").slice(0, 12)}...)`);
+                        }}
+                        className="sharp-btn px-2.5 py-1 bg-[var(--verve-surface)] text-xs font-bold"
+                      >
+                        Export VC
                       </button>
                       <button
                         onClick={async () => {
@@ -1224,6 +1233,26 @@ export default function App() {
                             <span className="font-mono">{d.slot_date}</span>
                           </div>
                           <div>Match: <b>{d.match.verified_match_pct}%</b> · Proof Checked: <b>{d.match.evidence_completeness_pct}%</b></div>
+                          {d.eligibility.eligible && (
+                            <div className="pt-1">
+                              {d.application ? (
+                                <span className="px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 font-mono text-[11px] font-bold">
+                                  Status: {d.application.status}
+                                </span>
+                              ) : (
+                                <button
+                                  onClick={async () => {
+                                    const res = await verveApi.applyToDrive(token, d.id);
+                                    setActionMsg(`Applied to ${d.company_name} (${res.status}).`);
+                                    refreshPortalData();
+                                  }}
+                                  className="sharp-btn px-3 py-1 bg-emerald-600 text-white text-xs font-bold"
+                                >
+                                  1-Click Apply
+                                </button>
+                              )}
+                            </div>
+                          )}
                           {!d.eligibility.eligible && (
                             <div className="space-y-2 pt-1">
                               <div className="text-[var(--status-disputed-text)]">{d.eligibility.fail_reasons[0]?.message}</div>

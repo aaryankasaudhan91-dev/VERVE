@@ -115,10 +115,19 @@ export const verveApi = {
     ),
   submitAppeal: (token: string, driveId: string, reason: string) =>
     request<any>(`/api/student/drives/${driveId}/appeal`, { method: "POST", body: JSON.stringify({ reason }) }, token),
+  applyToDrive: (token: string, driveId: string) =>
+    request<any>(`/api/student/drives/${driveId}/apply`, { method: "POST" }, token),
+  importConnectors: (token: string, github_handle: string, leetcode_handle: string) =>
+    request<any>("/api/student/connectors/import", { method: "POST", body: JSON.stringify({ github_handle, leetcode_handle }) }, token),
+  getMockDriveQuestions: (token: string, role = "Backend Engineer") =>
+    request<any>(`/api/student/mock-drive/questions?role=${encodeURIComponent(role)}`, {}, token),
   submitMockDrive: (token: string, code: string, text_only_mode: boolean) =>
     request<any>("/api/student/mock-drive/submit", { method: "POST", body: JSON.stringify({ code, text_only_mode }) }, token),
-  updatePrivacyConsent: (token: string, github_consent: boolean, leetcode_consent: boolean) =>
-    request<any>("/api/student/privacy/consent", { method: "POST", body: JSON.stringify({ github_consent, leetcode_consent }) }, token),
+  updatePrivacyConsent: (token: string, github_consent: boolean, leetcode_consent: boolean, recruiter_visible = true) =>
+    request<any>("/api/student/privacy/consent", { method: "POST", body: JSON.stringify({ github_consent, leetcode_consent, recruiter_visible }) }, token),
+  exportVerifiableCredential: (token: string) => request<any>("/api/student/credentials/vc", {}, token),
+  requestTransfer: (token: string, target_college_id: string) =>
+    request<any>("/api/student/transfer", { method: "POST", body: JSON.stringify({ target_college_id, consent: true }) }, token),
   exportPrivacyData: (token: string) => request<any>("/api/student/privacy/export", {}, token),
   requestErasure: (token: string) =>
     request<any>("/api/student/privacy/erasure", { method: "POST", body: JSON.stringify({ confirm: true }) }, token),

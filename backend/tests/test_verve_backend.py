@@ -415,5 +415,17 @@ def test_security_privacy_compliance_controls():
                     conn.execute("UPDATE ledger_records SET event_type = 'TAMPERED_EVENT' WHERE block_index = 1")
                 tamper_chk = client.get("/api/ledger/verify", headers={"Authorization": f"Bearer {sa_tok2}"}).json()
                 assert tamper_chk["valid"] is False
+
+                # 7. Student MVP & Phase 2 endpoints: PDF resume, 30-Q mock drive, VC export, transfer, connector import
+                assert client.get("/api/student/resume/pdf", headers={"Authorization": f"Bearer {tok_b}"}).headers.get("content-type") == "application/pdf"
+                qs = client.get("/api/student/mock-drive/questions?role=Backend+Engineer", headers={"Authorization": f"Bearer {tok_b}"}).json()
+                assert len(qs["round1_aptitude"]) == 30
+                assert len(qs["round2_coding"]) == 2
+                vc = client.get("/api/student/credentials/vc", headers={"Authorization": f"Bearer {tok_b}"}).json()
+                assert "OpenBadgeCredential" in vc["type"]
+                tr = client.post("/api/student/transfer", json={"target_college_id": "college-apex-tech", "consent": True}, headers={"Authorization": f"Bearer {tok_b}"})
+                assert tr.status_code == 200
+                imp = client.post("/api/student/connectors/import", json={"github_handle": "peerb-dev", "leetcode_handle": "peerb_lc"}, headers={"Authorization": f"Bearer {tok_b}"})
+                assert imp.status_code == 200
         finally:
             main_mod.STORAGE_ROOT = orig_storage

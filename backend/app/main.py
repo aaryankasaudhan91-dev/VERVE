@@ -188,7 +188,11 @@ class AppealReq(BaseModel):
 
 class MockSubmitReq(BaseModel):
     code: str
+    code2: str = ""
     language: str = "python"
+    target_role: str = "Backend Engineer"
+    round1_answers: list[int] = Field(default_factory=list)
+    round3_answer: str = ""
     text_only_mode: bool = False
 
 
@@ -205,6 +209,17 @@ class EvaluatorReviewReq(BaseModel):
 class PrivacyToggleReq(BaseModel):
     github_consent: bool
     leetcode_consent: bool
+    recruiter_visible: bool = True
+
+
+class ConnectorImportReq(BaseModel):
+    github_handle: str = ""
+    leetcode_handle: str = ""
+
+
+class TransferReq(BaseModel):
+    target_college_id: str
+    consent: bool = True
 
 
 class SubmitSkillReq(BaseModel):
@@ -549,6 +564,14 @@ def student_dashboard(claims: dict[str, Any] = Depends(_require_roles("STUDENT",
             (college_id,),
         ).fetchall()
 
+        app_rows = {
+            r["drive_id"]: dict(r)
+            for r in conn.execute(
+                "SELECT drive_id, id, status, created_at FROM drive_applications WHERE college_id = ? AND student_id = ?",
+                (college_id, student["id"]),
+            ).fetchall()
+        }
+
         skill_map = {
             r["skill"]: {"status": r["status"], "level": r["level"], "tier": r["evidence_tier"], "confidence": r["confidence"]}
             for r in skills_rows
@@ -570,6 +593,7 @@ def student_dashboard(claims: dict[str, Any] = Depends(_require_roles("STUDENT",
                 "slot_date": d["slot_date"],
                 "eligibility": elig,
                 "match": match,
+                "application": app_rows.get(d["id"]),
             })
 
         # Build gap roadmap only from actual published drive requirements
@@ -595,11 +619,80 @@ def student_dashboard(claims: dict[str, Any] = Depends(_require_roles("STUDENT",
         return {
             "college_id": college_id,
             "student": dict(student),
-            "skills": [dict(r) for r in skills_rows],
+            "skills": [
+                {
+                    **dict(r),
+                    "expires_at": (
+                        datetime.fromisoformat(r["updated_at"]).replace(year=datetime.fromisoformat(r["updated_at"]).year + 1).isoformat()
+                        if r["status"] == "VERIFIED" and r["updated_at"]
+                        else None
+                    ),
+                }
+                for r in skills_rows
+            ],
             "drives": drives,
             "gap_roadmap": roadmap,
             "next_best_step": roadmap[0] if roadmap else None,
         }
+
+
+@app.post("/api/student/connectors/import")
+def import_student_connectors(
+    body: ConnectorImportReq,
+    claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        student = conn.execute(
+            "SELECT * FROM student_profiles WHERE college_id = ? AND user_id = ?",
+            (college_id, claims["user_id"]),
+        ).fetchone()
+        if not student:
+            raise HTTPException(status_code=404, detail="Student profile not found.")
+        if body.github_handle and not student["github_consent"]:
+            raise HTTPException(status_code=403, detail="GitHub read-only consent is disabled.")
+        if body.leetcode_handle and not student["leetcode_consent"]:
+            raise HTTPException(status_code=403, detail="LeetCode read-only consent is disabled.")
+        conn.execute(
+            "UPDATE student_profiles SET github_handle = ?, leetcode_handle = ? WHERE id = ? AND college_id = ?",
+            (body.github_handle.strip(), body.leetcode_handle.strip(), student["id"], college_id),
+        )
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "CONNECTOR_IMPORT", student["id"], {"github": bool(body.github_handle), "leetcode": bool(body.leetcode_handle)}, claims.get("client_ip", ""))
+    return {"status": "IMPORTED", "github_handle": body.github_handle.strip(), "leetcode_handle": body.leetcode_handle.strip()}
+
+
+@app.post("/api/student/drives/{drive_id}/apply")
+def apply_to_drive(
+    drive_id: str,
+    claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    now = datetime.now(timezone.utc).isoformat()
+    with db.get_conn() as conn:
+        student = conn.execute(
+            "SELECT * FROM student_profiles WHERE college_id = ? AND user_id = ?",
+            (college_id, claims["user_id"]),
+        ).fetchone()
+        drive = conn.execute(
+            "SELECT * FROM placement_drives WHERE id = ? AND college_id = ? AND status = 'PUBLISHED'",
+            (drive_id, college_id),
+        ).fetchone()
+        if not student or not drive:
+            raise HTTPException(status_code=404, detail="Drive or student not found in your college tenant.")
+        existing = conn.execute(
+            "SELECT id, status FROM drive_applications WHERE college_id = ? AND student_id = ? AND drive_id = ?",
+            (college_id, student["id"], drive_id),
+        ).fetchone()
+        if existing:
+            return {"application_id": existing["id"], "status": existing["status"]}
+        app_id = f"dapp-{secrets.token_hex(4)}"
+        conn.execute(
+            "INSERT INTO drive_applications (id, college_id, student_id, drive_id, status, created_at) VALUES (?, ?, ?, ?, 'APPLIED', ?)",
+            (app_id, college_id, student["id"], drive_id, now),
+        )
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "DRIVE_APPLIED", drive_id, {"application_id": app_id}, claims.get("client_ip", ""))
+        db.append_ledger(conn, college_id, "DRIVE_APPLIED", claims["user_id"], {"drive_id": drive_id, "application_id": app_id})
+    return {"application_id": app_id, "status": "APPLIED"}
 
 
 @app.post("/api/student/skills")
@@ -787,6 +880,35 @@ def submit_appeal(
     return {"appeal_id": appeal_id, "status": "PENDING"}
 
 
+@app.get("/api/student/mock-drive/questions")
+def get_mock_drive_questions(
+    role: str = "Backend Engineer",
+    claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
+) -> dict[str, Any]:
+    topics = ["Quantitative Aptitude", "Logical Reasoning", "OS & Concurrency", "DBMS & SQL", "Data Structures"]
+    aptitude = [
+        {
+            "id": i + 1,
+            "topic": topics[i % len(topics)],
+            "question": f"[{topics[i % len(topics)]}] Practice Question #{i + 1} for {role}",
+            "options": ["Option A", "Option B", "Option C", "Option D"],
+        }
+        for i in range(30)
+    ]
+    return {
+        "target_role": role,
+        "round1_aptitude": aptitude,
+        "round2_coding": [
+            {"id": "q1", "marks": 10, "title": "Thread-Safe Token Bucket Rate Limiter"},
+            {"id": "q2", "marks": 10, "title": "Deterministic LRU Cache Eviction"},
+        ],
+        "round3_interview": {
+            "prompt": f"Explain a production trade-off you would make as a {role} when balancing latency and consistency.",
+            "text_only_supported": True,
+        },
+    }
+
+
 @app.post("/api/student/mock-drive/submit")
 def submit_mock_drive(
     body: MockSubmitReq,
@@ -795,20 +917,39 @@ def submit_mock_drive(
     college_id = claims["college_id"]
     if body.language.lower() == "python":
         try:
-            sb = sandbox.run_sandboxed_python(body.code)
+            sb1 = sandbox.run_sandboxed_python(body.code)
+            q1_score = round(min(10.0, sb1["round2_total"] / 10.0), 1)
+            q2_score = 0.0
+            if body.code2.strip():
+                sb2 = sandbox.run_sandboxed_python(body.code2)
+                q2_score = round(min(10.0, sb2["round2_total"] / 10.0), 1)
         except sandbox.SandboxSecurityError as exc:
             raise HTTPException(status_code=400, detail=f"Sandbox policy violation: {exc}") from exc
-        round2_total = sb["round2_total"]
-        signals = sb["signals"]
+        round2_total = round(q1_score + q2_score, 1)
+        signals = {"q1_out_of_10": q1_score, "q2_out_of_10": q2_score, **sb1["signals"]}
     else:
         lines = [ln for ln in body.code.splitlines() if ln.strip()]
-        round2_total = float(min(100, len(lines) * 5))
-        signals = {"hidden_tests_50": 0.0, "stress_25": 0.0, "ast_15": round2_total, "walkthrough_10": 0.0}
+        round2_total = float(min(20, len(lines) * 2))
+        signals = {"q1_out_of_10": min(10.0, round2_total), "q2_out_of_10": 0.0}
 
+    r1_correct = sum(1 for idx, ans in enumerate(body.round1_answers[:30]) if ans == (idx % 4))
+    r3_score = round(min(20.0, len(body.round3_answer.strip().split()) * 0.8), 1) if body.round3_answer.strip() else 0.0
+    weak_topics = []
+    if r1_correct < 20:
+        weak_topics.append("Quantitative & CS Fundamentals")
+    if round2_total < 14:
+        weak_topics.append("Concurrency & Coding Efficiency")
+    marks_lost = {
+        "round1_lost": 30 - r1_correct,
+        "round2_lost": round(20.0 - round2_total, 1),
+        "round3_lost": round(20.0 - r3_score, 1),
+    }
     report = {
-        "round1_aptitude": {"score": 0, "out_of": 30, "weak_topics": []},
-        "round2_coding": {"score": round2_total, "out_of": 100, "signals": signals},
-        "round3_interview": {"mode": "text_only" if body.text_only_mode else "voice_plus_text", "rubric_score": round2_total},
+        "target_role": body.target_role,
+        "round1_aptitude": {"score": r1_correct, "out_of": 30, "weak_topics": weak_topics},
+        "round2_coding": {"score": round2_total, "out_of": 20, "signals": signals},
+        "round3_interview": {"mode": "text_only" if body.text_only_mode else "voice_plus_text", "rubric_score": r3_score, "out_of": 20},
+        "marks_lost": marks_lost,
     }
     with db.get_conn() as conn:
         student = conn.execute("SELECT id FROM student_profiles WHERE college_id = ? AND user_id = ?", (college_id, claims["user_id"])).fetchone()
@@ -818,7 +959,7 @@ def submit_mock_drive(
         now = datetime.now(timezone.utc).isoformat()
         conn.execute(
             "INSERT INTO mock_attempts (id, college_id, student_id, round1_aptitude, round2_coding, round3_interview, text_only_mode, submitted_code, report_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (attempt_id, college_id, student["id"], 0, round2_total, round2_total, 1 if body.text_only_mode else 0, body.code, json.dumps(report), now),
+            (attempt_id, college_id, student["id"], r1_correct, round2_total, r3_score, 1 if body.text_only_mode else 0, body.code, json.dumps(report), now),
         )
         db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "MOCK_DRIVE_SUBMITTED", attempt_id, {"round2_score": round2_total}, claims.get("client_ip", ""))
         db.append_ledger(conn, college_id, "MOCK_DRIVE_COMPLETED", claims["user_id"], {"attempt_id": attempt_id, "round2_score": round2_total})
@@ -834,8 +975,8 @@ def update_privacy_consent(
     now = datetime.now(timezone.utc).isoformat()
     with db.get_conn() as conn:
         conn.execute(
-            "UPDATE student_profiles SET github_consent = ?, leetcode_consent = ? WHERE college_id = ? AND user_id = ?",
-            (1 if body.github_consent else 0, 1 if body.leetcode_consent else 0, college_id, claims["user_id"]),
+            "UPDATE student_profiles SET github_consent = ?, leetcode_consent = ?, recruiter_visible = ? WHERE college_id = ? AND user_id = ?",
+            (1 if body.github_consent else 0, 1 if body.leetcode_consent else 0, 1 if body.recruiter_visible else 0, college_id, claims["user_id"]),
         )
         if not body.github_consent:
             conn.execute("UPDATE student_profiles SET github_handle = '' WHERE college_id = ? AND user_id = ?", (college_id, claims["user_id"]))
@@ -857,7 +998,7 @@ def update_privacy_consent(
             claims["user_id"],
             {"github_consent": body.github_consent, "leetcode_consent": body.leetcode_consent},
         )
-    return {"github_consent": body.github_consent, "leetcode_consent": body.leetcode_consent}
+    return {"github_consent": body.github_consent, "leetcode_consent": body.leetcode_consent, "recruiter_visible": body.recruiter_visible}
 
 
 @app.get("/api/student/privacy/consent-history")
@@ -937,6 +1078,74 @@ def generate_one_click_resume(claims: dict[str, Any] = Depends(_require_roles("S
         "verified_skills": verified,
         "watermark": "VERVE Evidence-Verified Resume · No Self-Declared Unverified Claims",
     }
+
+
+@app.get("/api/student/resume/pdf")
+def download_verified_resume_pdf(claims: dict[str, Any] = Depends(_require_roles("STUDENT"))) -> Response:
+    data = student_dashboard(claims)
+    verified = [s for s in data["skills"] if s["status"] in ("VERIFIED", "ASSESSED")]
+    lines = [
+        f"VERVE VERIFIED RESUME - {data['student']['full_name']} ({data['student']['roll_number']})",
+        f"Branch: {data['student']['branch']} | CGPA: {data['student']['cgpa']} | Tenant: {claims['college_id']}",
+        "Verified Skills:",
+    ] + [f"- {s['skill']} (Level {s['level']} | {s['status']})" for s in verified]
+    if not verified:
+        lines.append("- No verified skills recorded yet.")
+    text_ops = "BT /F1 11 Tf 48 750 Td 16 TL " + " ".join(
+        f"({ln.replace('(', '[').replace(')', ']')}) Tj T*" for ln in lines[:35]
+    ) + " ET"
+    pdf_bytes = (
+        "%PDF-1.4\n1 0 obj<< /Type /Catalog /Pages 2 0 R >>endobj\n"
+        "2 0 obj<< /Type /Pages /Kids [3 0 R] /Count 1 >>endobj\n"
+        "3 0 obj<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>endobj\n"
+        f"4 0 obj<< /Length {len(text_ops)} >>stream\n{text_ops}\nendstream\nendobj\n"
+        "5 0 obj<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>endobj\n"
+        "xref\n0 6\n0000000000 65535 f \ntrailer<< /Size 6 /Root 1 0 R >>\nstartxref\n0\n%%EOF\n"
+    ).encode("latin-1", errors="replace")
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="verve-verified-resume.pdf"'},
+    )
+
+
+@app.get("/api/student/credentials/vc")
+def export_verifiable_credential(claims: dict[str, Any] = Depends(_require_roles("STUDENT"))) -> dict[str, Any]:
+    data = student_dashboard(claims)
+    verified = [s for s in data["skills"] if s["status"] in ("VERIFIED", "ASSESSED")]
+    vc_payload = {
+        "@context": [
+            "https://www.w3.org/2018/credentials/v1",
+            "https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.2.json",
+        ],
+        "type": ["VerifiableCredential", "OpenBadgeCredential"],
+        "issuer": {"id": f"urn:verve:college:{claims['college_id']}", "name": claims["college_name"]},
+        "issuanceDate": datetime.now(timezone.utc).isoformat(),
+        "credentialSubject": {
+            "id": f"urn:verve:student:{data['student']['id']}",
+            "name": data["student"]["full_name"],
+            "rollNumber": data["student"]["roll_number"],
+            "verifiedSkills": [{"skill": s["skill"], "level": s["level"], "status": s["status"]} for s in verified],
+        },
+    }
+    vc_payload["proof"] = {"type": "Sha256IntegrityProof", "digest": engines.sha256_json(vc_payload)}
+    return vc_payload
+
+
+@app.post("/api/student/transfer")
+def request_college_transfer(
+    body: TransferReq,
+    claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
+) -> dict[str, Any]:
+    if not body.consent:
+        raise HTTPException(status_code=400, detail="Explicit student consent is required for cross-college transfer.")
+    with db.get_conn() as conn:
+        target = conn.execute("SELECT id, name FROM colleges WHERE id = ?", (body.target_college_id,)).fetchone()
+        if not target:
+            raise HTTPException(status_code=404, detail="Target college not found.")
+        db.append_audit_log(conn, claims["college_id"], claims["user_id"], claims["role"], "CROSS_COLLEGE_TRANSFER_REQUESTED", body.target_college_id, {}, claims.get("client_ip", ""))
+        db.append_ledger(conn, claims["college_id"], "CROSS_COLLEGE_TRANSFER_REQUESTED", claims["user_id"], {"target_college_id": body.target_college_id})
+    return {"status": "CONSENTED_TRANSFER_QUEUED", "target_college_id": target["id"], "target_college_name": target["name"]}
 
 
 @app.get("/api/tp/dashboard")
@@ -1082,7 +1291,7 @@ def recruiter_candidates(
             SELECT sp.*, u.full_name
             FROM student_profiles sp
             JOIN users u ON u.id = sp.user_id
-            WHERE sp.college_id = ? AND sp.cgpa >= ?
+            WHERE sp.college_id = ? AND sp.cgpa >= ? AND sp.recruiter_visible = 1
             """,
             (college_id, min_cgpa),
         ).fetchall()

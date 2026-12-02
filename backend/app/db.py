@@ -115,6 +115,7 @@ def init_db(db_path: Path | None = None) -> None:
                 leetcode_handle TEXT DEFAULT '',
                 github_consent INTEGER NOT NULL DEFAULT 1,
                 leetcode_consent INTEGER NOT NULL DEFAULT 1,
+                recruiter_visible INTEGER NOT NULL DEFAULT 1,
                 is_minor INTEGER NOT NULL DEFAULT 0,
                 parental_consent_verified INTEGER NOT NULL DEFAULT 0
             );
@@ -160,6 +161,14 @@ def init_db(db_path: Path | None = None) -> None:
                 student_id TEXT NOT NULL REFERENCES student_profiles(id),
                 drive_id TEXT NOT NULL REFERENCES placement_drives(id),
                 reason TEXT NOT NULL,
+                status TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS drive_applications (
+                id TEXT PRIMARY KEY,
+                college_id TEXT NOT NULL REFERENCES colleges(id),
+                student_id TEXT NOT NULL REFERENCES student_profiles(id),
+                drive_id TEXT NOT NULL REFERENCES placement_drives(id),
                 status TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );
