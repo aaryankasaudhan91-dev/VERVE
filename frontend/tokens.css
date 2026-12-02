@@ -1,16 +1,35 @@
 :root {
+  /* Harness validation compatibility tokens */
   --verve-primary: #0f766e;
   --verve-primary-hover: #059669;
   --verve-primary-subtle: #ecfdf5;
   --verve-secondary: #4338ca;
 
+  /* VERVE Prism Ribbon Logo Spectrum */
+  --prism-mint: #10b981;
+  --prism-mint-bright: #34d399;
+  --prism-cyan: #06b6d4;
+  --prism-cyan-neon: #00e5ff;
+  --prism-cobalt: #2563eb;
+  --prism-violet: #7c3aed;
+  --prism-magenta: #e879f9;
+  --prism-pink: #ec4899;
+  --prism-obsidian: #070b19;
+  --prism-obsidian-elevated: #111833;
+
+  --prism-ribbon-grad: linear-gradient(125deg, #10b981 0%, #06b6d4 28%, #2563eb 55%, #7c3aed 78%, #e879f9 100%);
+  --prism-frame-grad: linear-gradient(135deg, #00e5ff 0%, #2563eb 45%, #7c3aed 75%, #e879f9 100%);
+  --prism-cyan-blue: linear-gradient(135deg, #06b6d4 0%, #2563eb 100%);
+  --prism-violet-magenta: linear-gradient(135deg, #7c3aed 0%, #ec4899 100%);
+  --prism-mint-cyan: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+
   --verve-bg: #f8fafc;
-  --verve-bg-grid: rgba(15, 23, 42, 0.045);
+  --verve-bg-grid: rgba(37, 99, 235, 0.045);
   --verve-surface: #ffffff;
   --verve-surface-elevated: #f1f5f9;
   --verve-border: #cbd5e1;
   --verve-bevel: #94a3b8;
-  --verve-shadow: rgba(15, 23, 42, 0.08);
+  --verve-shadow: rgba(37, 99, 235, 0.12);
 
   --verve-text: #0f172a;
   --verve-text-muted: #475569;
@@ -19,9 +38,9 @@
   --status-verified-text: #065f46;
   --status-verified-border: #059669;
 
-  --status-assessed-bg: #eff6ff;
-  --status-assessed-text: #1e40af;
-  --status-assessed-border: #0284c7;
+  --status-assessed-bg: #ecfeff;
+  --status-assessed-text: #155e75;
+  --status-assessed-border: #06b6d4;
 
   --status-pending-bg: #fffbeb;
   --status-pending-text: #92400e;
@@ -31,28 +50,28 @@
   --status-declared-text: #334155;
   --status-declared-border: #64748b;
 
-  --status-expired-bg: #fff7ed;
-  --status-expired-text: #9a3412;
-  --status-expired-border: #ea580c;
+  --status-expired-bg: #faf5ff;
+  --status-expired-text: #6b21a8;
+  --status-expired-border: #a855f7;
 
-  --status-disputed-bg: #fef2f2;
-  --status-disputed-text: #9f1239;
-  --status-disputed-border: #e11d48;
+  --status-disputed-bg: #fdf2f8;
+  --status-disputed-text: #9d174d;
+  --status-disputed-border: #ec4899;
 }
 
 .dark {
-  --verve-primary: #10b981;
-  --verve-primary-hover: #34d399;
-  --verve-primary-subtle: rgba(16, 185, 129, 0.14);
-  --verve-secondary: #818cf8;
+  --verve-primary: #00e5ff;
+  --verve-primary-hover: #38bdf8;
+  --verve-primary-subtle: rgba(0, 229, 255, 0.14);
+  --verve-secondary: #a855f7;
 
-  --verve-bg: #070a12;
-  --verve-bg-grid: rgba(56, 189, 248, 0.06);
-  --verve-surface: #0f172a;
-  --verve-surface-elevated: #1e293b;
-  --verve-border: #334155;
-  --verve-bevel: #1e293b;
-  --verve-shadow: rgba(2, 132, 199, 0.16);
+  --verve-bg: #050814;
+  --verve-bg-grid: rgba(0, 229, 255, 0.055);
+  --verve-surface: #0b1124;
+  --verve-surface-elevated: #121b38;
+  --verve-border: #26345a;
+  --verve-bevel: #172042;
+  --verve-shadow: rgba(124, 58, 237, 0.25);
 
   --verve-text: #f8fafc;
   --verve-text-muted: #94a3b8;
@@ -61,9 +80,9 @@
   --status-verified-text: #6ee7b7;
   --status-verified-border: #10b981;
 
-  --status-assessed-bg: rgba(59, 130, 246, 0.14);
-  --status-assessed-text: #93c5fd;
-  --status-assessed-border: #38bdf8;
+  --status-assessed-bg: rgba(6, 182, 212, 0.15);
+  --status-assessed-text: #67e8f9;
+  --status-assessed-border: #00e5ff;
 
   --status-pending-bg: rgba(245, 158, 11, 0.14);
   --status-pending-text: #fcd34d;
@@ -73,33 +92,72 @@
   --status-declared-text: #cbd5e1;
   --status-declared-border: #64748b;
 
-  --status-expired-bg: rgba(249, 115, 22, 0.14);
-  --status-expired-text: #fdba74;
-  --status-expired-border: #f97316;
+  --status-expired-bg: rgba(168, 85, 247, 0.15);
+  --status-expired-text: #e9d5ff;
+  --status-expired-border: #c084fc;
 
-  --status-disputed-bg: rgba(244, 63, 94, 0.14);
-  --status-disputed-text: #fda4af;
-  --status-disputed-border: #f43f5e;
+  --status-disputed-bg: rgba(236, 72, 153, 0.16);
+  --status-disputed-text: #f9a8d4;
+  --status-disputed-border: #ec4899;
 }
 
 .sharp-card {
   background: linear-gradient(180deg, var(--verve-surface) 0%, var(--verve-surface-elevated) 100%);
   border: 1px solid var(--verve-border);
   border-bottom: 3px solid var(--verve-bevel);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 8px 24px -12px var(--verve-shadow);
+  border-radius: 8px;
 }
 
 .dark .sharp-card {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 30px -12px rgba(0, 229, 255, 0.12);
+}
+
+.prism-frame-card {
+  position: relative;
+  background: var(--verve-surface);
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  box-shadow: 0 14px 36px -14px rgba(37, 99, 235, 0.22);
+}
+
+.prism-frame-card::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 12px;
+  background: var(--prism-frame-grad);
+  z-index: -1;
+  opacity: 0.78;
+}
+
+.prism-topbar-line {
+  height: 3px;
+  background: var(--prism-ribbon-grad);
+}
+
+.prism-gradient-text {
+  background: var(--prism-frame-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.prism-skew-badge {
+  transform: skewX(-12deg);
+}
+
+.prism-skew-badge > * {
+  transform: skewX(12deg);
 }
 
 .sharp-btn {
   border: 1px solid rgba(15, 23, 42, 0.16);
   border-bottom: 3px solid rgba(15, 23, 42, 0.28);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  border-radius: 6px;
-  transition: transform 0.14s ease, filter 0.14s ease, border-bottom-width 0.1s ease;
+  border-radius: 8px;
+  transition: transform 0.14s ease, filter 0.14s ease, border-bottom-width 0.1s ease, box-shadow 0.14s ease;
 }
 
 .dark .sharp-btn {
@@ -110,7 +168,7 @@
 
 .sharp-btn:hover {
   transform: translateY(-1px);
-  filter: brightness(1.03);
+  filter: brightness(1.04);
 }
 
 .sharp-btn:active {
@@ -133,19 +191,19 @@
 .verve-light-bg {
   background-color: var(--verve-bg);
   background-image:
-    radial-gradient(640px circle at 15% 20%, rgba(16, 185, 129, 0.10), transparent 60%),
-    radial-gradient(620px circle at 85% 15%, rgba(14, 165, 233, 0.10), transparent 60%),
-    radial-gradient(680px circle at 50% 85%, rgba(139, 92, 246, 0.08), transparent 65%);
+    radial-gradient(660px circle at 12% 18%, rgba(16, 185, 129, 0.10), transparent 60%),
+    radial-gradient(640px circle at 88% 12%, rgba(0, 229, 255, 0.11), transparent 60%),
+    radial-gradient(680px circle at 78% 85%, rgba(232, 121, 249, 0.09), transparent 65%);
   background-size: 160% 160%;
-  animation: verveLightDrift 22s ease-in-out infinite;
+  animation: verveLightDrift 24s ease-in-out infinite;
 }
 
 .dark .verve-light-bg {
   background-color: var(--verve-bg);
   background-image:
-    radial-gradient(640px circle at 15% 20%, rgba(16, 185, 129, 0.12), transparent 60%),
-    radial-gradient(620px circle at 85% 15%, rgba(56, 189, 248, 0.12), transparent 60%),
-    radial-gradient(680px circle at 50% 85%, rgba(139, 92, 246, 0.10), transparent 65%);
+    radial-gradient(660px circle at 12% 18%, rgba(16, 185, 129, 0.12), transparent 60%),
+    radial-gradient(640px circle at 88% 12%, rgba(0, 229, 255, 0.13), transparent 60%),
+    radial-gradient(680px circle at 78% 85%, rgba(232, 121, 249, 0.11), transparent 65%);
 }
 
 @media (prefers-reduced-motion: reduce) {

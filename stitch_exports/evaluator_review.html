@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><title>VERVE Recruiter Talent Intelligence &amp; Evaluation</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Public+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-surface": "#2c2f31", "surface-dim": "#d0d5d8", "on-primary-fixed": "#003640", "secondary": "#702ae1", "tertiary": "#9328a7", "on-primary-container": "#004b58", "on-tertiary": "#ffeefb", "tertiary-fixed-dim": "#e677f7", "on-surface-variant": "#595c5e", "inverse-surface": "#0b0f10", "tertiary-container": "#f189ff", "error-container": "#fb5151", "tertiary-dim": "#85169a", "secondary-fixed-dim": "#d0b8ff", "inverse-primary": "#53ddfc", "outline-variant": "#abadaf", "error": "#b31b25", "on-tertiary-fixed-variant": "#650078", "outline": "#747779", "on-error-container": "#570008", "inverse-on-surface": "#9a9d9f", "primary-dim": "#005867", "surface-container": "#e5e9eb", "on-secondary-fixed": "#430097", "surface": "#f5f7f9", "on-tertiary-fixed": "#2f0039", "on-primary": "#def7ff", "error-dim": "#9f0519", "primary": "#006576", "surface-container-lowest": "#ffffff", "primary-fixed-dim": "#40ceed", "background": "#f5f7f9", "surface-bright": "#f5f7f9", "surface-container-highest": "#d9dde0", "surface-variant": "#d9dde0", "on-error": "#ffefee", "primary-container": "#53ddfc", "primary-fixed": "#53ddfc", "secondary-fixed": "#dcc9ff", "on-secondary": "#f8f0ff", "surface-container-high": "#dfe3e6", "on-tertiary-container": "#570067", "on-background": "#2c2f31", "on-secondary-fixed-variant": "#6514d6", "surface-tint": "#006576", "secondary-dim": "#6411d5", "on-primary-fixed-variant": "#005564", "surface-container-low": "#eef1f3", "on-secondary-container": "#5b00c7", "secondary-container": "#dcc9ff", "tertiary-fixed": "#f189ff" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": {}, "fontFamily": { "headline": [ "Space Grotesk" ], "display": [ "Space Grotesk" ], "body": [ "Plus Jakarta Sans" ], "label": [ "Public Sans" ] }, "fontSize": {} } } }</script><style id="verve-prism-override">
+  html.dark body { background-color: #050814 !important; color: #f8fafc !important; }
+  html.dark section.bg-white, html.dark div.bg-white, html.dark .bg-slate-50, html.dark .bg-ice {
+    background-color: #0b1124 !important;
+    color: #f8fafc !important;
+  }
+  html.dark .bg-slate-50\/80, html.dark .bg-white\/90, html.dark .bg-white\/80 {
+    background-color: rgba(11, 17, 36, 0.92) !important;
+  }
+  html.dark .text-slate-900, html.dark .text-slate-800, html.dark .text-obsidian { color: #f8fafc !important; }
+  html.dark .text-slate-700, html.dark .text-slate-600 { color: #cbd5e1 !important; }
+  html.dark .border-slate-200, html.dark .border-slate-200\/80, html.dark .border-slate-300 {
+    border-color: #26345a !important;
+  }
+  html.dark .bg-slate-100 { background-color: #121b38 !important; }
+  html.dark .role-tab.bg-white { background-color: #121b38 !important; color: #e2e8f0 !important; }
+</style>
+</head><body data-verve-logo="/verve-logo.svg" class="bg-surface font-body text-on-surface antialiased"><header class="fixed top-0 w-full z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="bg-inverse-surface text-surface py-1.5 px-6 lg:px-12"><div class="max-w-7xl mx-auto flex items-center justify-between text-xs font-label tracking-wide"><div class="flex items-center gap-3"><span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-primary/20 text-inverse-primary font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-inverse-primary animate-pulse"></span>FIPS 140-3 Compliant</span><span class="text-inverse-on-surface">•</span><span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-secondary/20 text-secondary-fixed-dim font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-secondary-fixed-dim"></span>Ed25519 Signer Active</span><span class="hidden sm:inline text-inverse-on-surface">•</span><span class="hidden sm:inline text-inverse-on-surface">DPDP 2023 Blind Screener Active</span></div><div class="hidden sm:flex items-center gap-4 text-inverse-on-surface"><span>Hardware Sovereign Enclave: SE-Node-09</span><span>Tier-4 Cryptographic Audit Trail</span></div></div></div><div class="h-20 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-6"><div class="flex items-center gap-6 shrink-0"><div class="flex items-center gap-3"><div class="relative w-9 h-9 flex items-center justify-center"><div class="absolute inset-0 bg-gradient-to-tr from-secondary via-primary to-primary-container rounded-lg transform -skew-x-6 rotate-3 opacity-90"></div><span class="relative text-on-primary font-headline font-bold text-xl tracking-tighter">V</span></div><div><div class="font-headline font-bold text-sm tracking-tight text-on-surface flex items-center gap-1.5"><span>VERVE</span><span class="text-[11px] px-1.5 py-0.2 rounded bg-surface-container text-primary font-semibold tracking-wide">INTELLIGENCE</span></div><div class="text-[10px] tracking-widest text-on-surface-variant font-label uppercase font-medium">Evaluator &amp; Recruiter Enclave</div></div></div></div><div class="flex-1 max-w-md hidden xl:block"><div class="relative flex items-center"><span class="material-symbols-outlined absolute left-3.5 text-[18px] text-on-surface-variant">search</span><input class="w-full pl-10 pr-4 py-2 text-xs font-body rounded-full bg-surface-container-low text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary shadow-[0_1px_4px_rgba(0,0,0,0.02)] transition-all" placeholder="Query rubrics, candidate hashes, algorithms (e.g. SHA-256, B-Tree)..." type="text"/></div></div><div class="flex items-center gap-4 shrink-0"><div class="hidden lg:flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-surface-container-low"><span class="text-xs font-label font-medium text-on-surface-variant">Blind Masking</span><span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary text-on-primary">DPDP ON</span></div><button class="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-lg bg-surface-container-high hover:bg-surface-container hover:text-on-surface text-on-surface font-label text-xs font-semibold transition-all shadow-[0_1px_4px_rgba(0,0,0,0.02)]"><span class="material-symbols-outlined text-[16px]">file_download</span><span>Export Verified Shortlist</span></button><button class="relative p-2 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1 right-1 w-4 h-4 rounded-full bg-error text-on-error text-[10px] font-bold flex items-center justify-center">3</span></button><div class="flex items-center gap-3 pl-2"><div class="w-8 h-8 rounded-full bg-secondary flex items-center justify-center"><span class="material-symbols-outlined text-on-secondary text-[18px]">school</span></div><div class="hidden md:block text-left"><div class="text-xs font-semibold text-on-surface leading-tight">Prof. Rajesh K. Varma</div><div class="text-[10px] text-on-surface-variant leading-tight">Department Head CSE • Senior Evaluator</div></div></div></div></div><div class="max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between border-none pb-2"><nav class="flex items-center gap-2 overflow-x-auto py-1" data-active-classes="bg-primary text-on-primary font-bold shadow-[0_1px_4px_rgba(0,0,0,0.04)]"><a class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all whitespace-nowrap" data-path="talent-discovery" href="#">Talent Discovery</a><a aria-current="page" class="px-3.5 py-1.5 rounded-lg transition-all whitespace-nowrap bg-primary text-on-primary font-bold shadow-[0_1px_4px_rgba(0,0,0,0.04)]" data-path="faculty-evaluation-workbench" href="#">Faculty Evaluation Workbench</a><a class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all whitespace-nowrap" data-path="shortlists-and-pipelines" href="#">Shortlists &amp; Pipelines</a><a class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all whitespace-nowrap" data-path="ast-live-telemetry" href="#">AST Live Telemetry</a><a class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all whitespace-nowrap" data-path="candidate-proof-audits" href="#">Candidate Proof Audits</a></nav><div class="xl:hidden flex items-center"><button class="p-1.5 rounded-md text-on-surface-variant hover:bg-surface-container-high"><span class="material-symbols-outlined text-[18px]">search</span></button></div></div></header><main class="w-full pt-20 bg-surface"><div class="flex flex-col w-full">
+<!-- Top Enclave Context & Quick Metrics Banner -->
+<div class="w-full bg-surface-container-low/70 pb-6 pt-4 px-6 lg:px-12">
+<div class="max-w-7xl mx-auto flex flex-col gap-5">
+<!-- Breadcrumb & Hardware Node Attestation Row -->
+<div class="flex flex-wrap items-center justify-between gap-3 text-xs font-label">
+<div class="flex items-center gap-2 text-on-surface-variant font-medium">
+<span class="inline-flex items-center gap-1.5 text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-primary">account_balance</span>
+            Institutional Faculty Node
+          </span>
+<span class="text-outline-variant">/</span>
+<span>CSE Department</span>
+<span class="text-outline-variant">/</span>
+<span class="text-primary font-semibold">Academic Rubric Attestation Runtime</span>
+</div>
+<div class="flex items-center gap-2.5">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-800 text-[11px] font-bold">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            Attestation Signer: Ed25519 Active
+          </span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high text-on-surface text-[11px] font-semibold">
+<span class="material-symbols-outlined text-[14px] text-primary">security</span>
+            SHA-256 Enclave Seal: Ready
+          </span>
+</div>
+</div>
+<!-- Main Headline & Quick Enclave Stats -->
+<div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+<div class="space-y-1.5 max-w-2xl">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest bg-secondary/15 text-secondary">CSE-DEPT-ACCREDITED</span>
+<span class="text-xs text-on-surface-variant font-mono">SE-Enclave-09::0x44B1</span>
+</div>
+<h1 class="text-2xl lg:text-3xl font-headline font-bold text-on-surface tracking-tight leading-snug">
+            Faculty Evaluation &amp; Rubric Workbench
+          </h1>
+<p class="text-xs lg:text-sm text-on-surface-variant font-body leading-relaxed">
+            Deterministic code proof inspection, viva rubric scoring, and cryptographically signed student attestations with AST execution audit trails.
+          </p>
+</div>
+<!-- Metric Counter Badges -->
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
+<div class="bg-surface-container-lowest p-3 rounded-xl shadow-sm">
+<div class="text-[10px] font-label text-on-surface-variant uppercase tracking-wider">Queue Load</div>
+<div class="text-lg font-headline font-bold text-on-surface flex items-baseline gap-1 mt-0.5">
+              14 <span class="text-[11px] font-normal text-on-surface-variant">Pending</span>
+</div>
+<div class="text-[10px] text-amber-700 font-semibold mt-0.5 flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[12px]">schedule</span> 3 Urgent Drives
+            </div>
+</div>
+<div class="bg-surface-container-lowest p-3 rounded-xl shadow-sm">
+<div class="text-[10px] font-label text-on-surface-variant uppercase tracking-wider">Median Turnaround</div>
+<div class="text-lg font-headline font-bold text-emerald-800 flex items-baseline gap-1 mt-0.5">
+              2.4h <span class="text-[11px] font-normal text-on-surface-variant">SLA</span>
+</div>
+<div class="text-[10px] text-emerald-700 font-semibold mt-0.5">99.4% Compliant</div>
+</div>
+<div class="bg-surface-container-lowest p-3 rounded-xl shadow-sm">
+<div class="text-[10px] font-label text-on-surface-variant uppercase tracking-wider">Faculty Weight</div>
+<div class="text-lg font-headline font-bold text-primary flex items-baseline gap-1 mt-0.5">
+              0.90x <span class="text-[11px] font-normal text-on-surface-variant">Multiplier</span>
+</div>
+<div class="text-[10px] text-primary-dim font-semibold mt-0.5">Tier-2 Rubric Lead</div>
+</div>
+<div class="bg-surface-container-lowest p-3 rounded-xl shadow-sm">
+<div class="text-[10px] font-label text-on-surface-variant uppercase tracking-wider">Audit Attested</div>
+<div class="text-lg font-headline font-bold text-secondary flex items-baseline gap-1 mt-0.5">
+              88 <span class="text-[11px] font-normal text-on-surface-variant">Signed</span>
+</div>
+<div class="text-[10px] text-secondary-dim font-semibold mt-0.5">Merkle Root Synced</div>
+</div>
+</div>
+</div>
+<!-- Filter Bar -->
+<div class="bg-surface-container-lowest p-2.5 rounded-xl shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+<div class="flex-1 flex items-center gap-3">
+<div class="relative w-full max-w-sm">
+<span class="material-symbols-outlined absolute left-3 top-2.5 text-on-surface-variant text-[18px]">search</span>
+<input class="w-full pl-9 pr-3 py-1.5 text-xs bg-surface-container-low rounded-lg text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary font-body" placeholder="Search candidate name, roll no, or Git repo hash..." type="text" value="Arjun Sharma"/>
+</div>
+<div class="hidden sm:flex items-center gap-2">
+<select class="px-3 py-1.5 text-xs bg-surface-container-low text-on-surface rounded-lg font-label font-medium focus:outline-none cursor-pointer">
+<option selected="">CS-401: Distributed Systems (8)</option>
+<option>CS-302: Compiler Architecture (3)</option>
+<option>Capstone Defense Tier-2 (3)</option>
+<option>All Institutional Tracks</option>
+</select>
+<select class="px-3 py-1.5 text-xs bg-surface-container-low text-on-surface rounded-lg font-label font-medium focus:outline-none cursor-pointer">
+<option selected="">Tier 2: Faculty Rubric [0.9x]</option>
+<option>Tier 1: Sandbox Hybrid</option>
+<option>All Evaluation Tiers</option>
+</select>
+</div>
+</div>
+<div class="flex items-center gap-2 self-end md:self-auto">
+<span class="text-[11px] text-on-surface-variant font-label">Sort:</span>
+<button class="px-2.5 py-1 text-xs rounded-md bg-surface-container text-on-surface font-semibold hover:bg-surface-container-high transition-colors">
+            Drive SLA (Urgent)
+          </button>
+<button class="px-2.5 py-1 text-xs rounded-md bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors">
+            CGPA Rank
+          </button>
+<button class="px-2.5 py-1 text-xs rounded-md bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors">
+            AST Depth
+          </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Master-Detail Split Screen Layout -->
+<div class="w-full px-6 lg:px-12 py-6">
+<div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<!-- LEFT 4-COL: Pending Verification Queue -->
+<aside class="lg:col-span-4 flex flex-col gap-3.5">
+<div class="flex items-center justify-between px-1">
+<div class="flex items-center gap-2">
+<span class="font-headline font-bold text-sm text-on-surface tracking-tight">Pending Verification Queue</span>
+<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/20 text-primary">14 Active</span>
+</div>
+<span class="text-[11px] text-on-surface-variant font-mono">Auto-sync: 12s</span>
+</div>
+<!-- Scrollable Card Column -->
+<div class="flex flex-col gap-3 max-h-[880px] overflow-y-auto pr-1">
+<!-- ITEM 1: Arjun Sharma (ACTIVE / SELECTED) -->
+<div class="relative bg-emerald-500/10 p-4 rounded-xl shadow-md transition-all cursor-pointer group">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-2.5">
+<div class="w-9 h-9 rounded-lg bg-emerald-600 text-white font-headline font-bold flex items-center justify-center text-sm shadow-sm">
+                  AS
+                </div>
+<div>
+<div class="font-headline font-bold text-sm text-on-surface group-hover:text-primary transition-colors flex items-center gap-1.5">
+                    Arjun Sharma
+                    <span class="material-symbols-outlined text-[16px] text-emerald-600">verified</span>
+</div>
+<div class="text-[11px] text-on-surface-variant font-label">2021CS10492 • IIT Delhi</div>
+</div>
+</div>
+<div class="text-right">
+<span class="text-xs font-mono font-bold text-emerald-700 bg-white px-2 py-0.5 rounded shadow-sm">
+                  9.42 CGPA
+                </span>
+</div>
+</div>
+<div class="mt-3 space-y-1.5">
+<div class="text-xs font-semibold text-on-surface">Distributed Systems &amp; Concurrency</div>
+<div class="text-[11px] text-on-surface-variant font-mono truncate flex items-center gap-1 bg-surface-container-lowest/80 px-2 py-1 rounded">
+<span class="material-symbols-outlined text-[13px] text-secondary">code</span>
+                github.com/arjun/raft-kv-store
+              </div>
+</div>
+<div class="mt-3 flex flex-wrap items-center gap-1.5">
+<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">
+                Tier 2 • Faculty Rubric [0.9x]
+              </span>
+<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-800 flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>
+                Drive SLA: Databricks in 18h
+              </span>
+</div>
+<div class="mt-2.5 pt-2 text-[10px] text-on-surface-variant font-mono flex items-center justify-between">
+<span>AST Depth: 92/100</span>
+<span>•</span>
+<span class="text-emerald-700 font-semibold">0 Valgrind Leaks</span>
+<span>•</span>
+<span>42 Commits</span>
+</div>
+<!-- Active Indicator Bar -->
+<div class="absolute left-0 top-3 bottom-3 w-1 bg-emerald-500 rounded-r"></div>
+</div>
+<!-- ITEM 2: Priya Nair -->
+<div class="bg-surface-container-lowest p-4 rounded-xl shadow-sm hover:shadow-md hover:bg-surface-container-low transition-all cursor-pointer">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-2.5">
+<div class="w-9 h-9 rounded-lg bg-surface-container-high text-on-surface font-headline font-bold flex items-center justify-center text-sm">
+                  PN
+                </div>
+<div>
+<div class="font-headline font-bold text-sm text-on-surface flex items-center gap-1.5">
+                    Priya Nair
+                  </div>
+<div class="text-[11px] text-on-surface-variant font-label">2021EE10214 • IIT Delhi</div>
+</div>
+</div>
+<div class="text-right">
+<span class="text-xs font-mono font-bold text-on-surface bg-surface-container px-2 py-0.5 rounded">
+                  7.89 CGPA
+                </span>
+</div>
+</div>
+<div class="mt-3 space-y-1.5">
+<div class="text-xs font-semibold text-on-surface">High-Frequency Algorithmic Trading</div>
+<div class="text-[11px] text-on-surface-variant font-mono truncate flex items-center gap-1 bg-surface-container-low px-2 py-1 rounded">
+<span class="material-symbols-outlined text-[13px] text-primary">code</span>
+                SIMD Vectorized Order Book (C++20)
+              </div>
+</div>
+<div class="mt-3 flex flex-wrap items-center gap-1.5">
+<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-surface-container-high text-on-surface">
+                Tier 2 • Faculty Rubric
+              </span>
+<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-800">
+                Drive SLA: Morgan Stanley
+              </span>
+</div>
+<div class="mt-2.5 pt-2 text-[10px] text-on-surface-variant font-mono flex items-center justify-between">
+<span>Latency: 4.2ns P99</span>
+<span>•</span>
+<span class="text-primary font-semibold">38 Micro-benchmarks</span>
+</div>
+</div>
+<!-- ITEM 3: Rohan Deshmukh -->
+<div class="bg-surface-container-lowest p-4 rounded-xl shadow-sm hover:shadow-md hover:bg-surface-container-low transition-all cursor-pointer">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-2.5">
+<div class="w-9 h-9 rounded-lg bg-surface-container-high text-on-surface font-headline font-bold flex items-center justify-center text-sm">
+                  RD
+                </div>
+<div>
+<div class="font-headline font-bold text-sm text-on-surface">Rohan Deshmukh</div>
+<div class="text-[11px] text-on-surface-variant font-label">2021ME10340 • IIT Delhi</div>
+</div>
+</div>
+<div class="text-right">
+<span class="text-xs font-mono font-bold text-on-surface bg-surface-container px-2 py-0.5 rounded">
+                  8.85 CGPA
+                </span>
+</div>
+</div>
+<div class="mt-3 space-y-1.5">
+<div class="text-xs font-semibold text-on-surface">Autonomous Robotics &amp; Embedded Rust</div>
+<div class="text-[11px] text-on-surface-variant font-mono truncate flex items-center gap-1 bg-surface-container-low px-2 py-1 rounded">
+<span class="material-symbols-outlined text-[13px] text-secondary">memory</span>
+                QEMU DMA Buffer Driver (no_std)
+              </div>
+</div>
+<div class="mt-3 flex flex-wrap items-center gap-1.5">
+<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/15 text-primary">
+                Tier 1 + 2 Hybrid
+              </span>
+<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-surface-container-high text-on-surface-variant">
+                Drive SLA: Qualcomm (48h)
+              </span>
+</div>
+<div class="mt-2.5 pt-2 text-[10px] text-on-surface-variant font-mono flex items-center justify-between">
+<span class="text-emerald-700 font-semibold">Zero Unsafe Pointers</span>
+<span>•</span>
+<span>HAL Verified</span>
+<span>•</span>
+<span>29 Tests</span>
+</div>
+</div>
+<!-- ITEM 4: Kavya Sundaram -->
+<div class="bg-surface-container-lowest p-4 rounded-xl shadow-sm hover:shadow-md hover:bg-surface-container-low transition-all cursor-pointer">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-2.5">
+<div class="w-9 h-9 rounded-lg bg-surface-container-high text-on-surface font-headline font-bold flex items-center justify-center text-sm">
+                  KS
+                </div>
+<div>
+<div class="font-headline font-bold text-sm text-on-surface">Kavya Sundaram</div>
+<div class="text-[11px] text-on-surface-variant font-label">2021CS10102 • IIT Madras</div>
+</div>
+</div>
+<div class="text-right">
+<span class="text-xs font-mono font-bold text-on-surface bg-surface-container px-2 py-0.5 rounded">
+                  8.94 CGPA
+                </span>
+</div>
+</div>
+<div class="mt-3 space-y-1.5">
+<div class="text-xs font-semibold text-on-surface">zk-SNARK Circuit Verifier</div>
+<div class="text-[11px] text-on-surface-variant font-mono truncate flex items-center gap-1 bg-surface-container-low px-2 py-1 rounded">
+<span class="material-symbols-outlined text-[13px] text-tertiary">lock</span>
+                Halo2 Prover Engine (KZG Commitments)
+              </div>
+</div>
+<div class="mt-3 flex flex-wrap items-center gap-1.5">
+<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-secondary/15 text-secondary">
+                Tier 2 • Capstone Thesis
+              </span>
+<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-800">
+                DPDP Certified
+              </span>
+</div>
+<div class="mt-2.5 pt-2 text-[10px] text-on-surface-variant font-mono flex items-center justify-between">
+<span class="text-emerald-700 font-semibold">Zero Memory Faults</span>
+<span>•</span>
+<span>6.1k Constraints</span>
+<span>•</span>
+<span>Plonk Proof</span>
+</div>
+</div>
+<!-- Bottom Enclave Queue Meta -->
+<div class="p-3 rounded-lg bg-surface-container-low text-center">
+<span class="text-[11px] text-on-surface-variant font-label">
+              10 more student code proofs in cryptographically queued batches
+            </span>
+</div>
+</div>
+</aside>
+<!-- RIGHT 8-COL: Active Evidence Inspector & Rubric Scorer -->
+<main class="lg:col-span-8 flex flex-col gap-6">
+<!-- Header Card: Active Student Dossier -->
+<div class="bg-surface-container-lowest rounded-2xl p-6 shadow-md relative overflow-hidden">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<div class="flex items-center gap-4">
+<div class="relative w-14 h-14 rounded-2xl bg-gradient-to-tr from-emerald-600 via-primary to-cyan-400 p-0.5 shadow-md">
+<div class="w-full h-full bg-surface-container-lowest rounded-[14px] flex items-center justify-center font-headline font-bold text-xl text-on-surface">
+                  AS
+                </div>
+<div class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[12px] shadow-sm">
+<span class="material-symbols-outlined text-[12px]">check</span>
+</div>
+</div>
+<div>
+<div class="flex items-center gap-2.5">
+<h2 class="text-lg font-headline font-bold text-on-surface">Arjun Sharma</h2>
+<span class="text-xs font-mono font-medium px-2 py-0.5 rounded bg-surface-container-low text-on-surface-variant">#VRV-CAND-8821</span>
+<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-800">DPDP MASK VERIFIED</span>
+</div>
+<div class="text-xs text-on-surface-variant font-label mt-0.5 flex flex-wrap items-center gap-2">
+<span>B.Tech Computer Science &amp; Engg</span>
+<span>•</span>
+<span>IIT Delhi</span>
+<span>•</span>
+<span class="font-mono text-emerald-700 font-semibold">CGPA: 9.42 / 10.0</span>
+</div>
+</div>
+</div>
+<div class="flex flex-col sm:items-end gap-1">
+<span class="text-[10px] font-label font-bold uppercase tracking-wider text-on-surface-variant">Attestation Status</span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-800">
+<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                Awaiting Faculty Rubric Grade [Weight 0.9x]
+              </span>
+<div class="text-[10px] font-mono text-on-surface-variant mt-0.5 flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px] text-primary">fingerprint</span>
+                Merkle Hash: <span class="font-bold text-on-surface">0x8f2d...31c4</span>
+</div>
+</div>
+</div>
+<div class="mt-4 pt-4 bg-surface-container-low/60 -mx-6 -mb-6 px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+<div class="flex items-center gap-2">
+<span class="font-label font-semibold text-on-surface">Evaluated Skill Track:</span>
+<span class="px-2.5 py-0.5 rounded-md bg-white font-mono text-[11px] font-semibold text-primary shadow-sm">
+                CS-401 Lab Capstone: Distributed Systems &amp; Raft Consensus
+              </span>
+</div>
+<div class="flex items-center gap-3 text-on-surface-variant font-label text-[11px]">
+<span>Assigned Evaluator: <strong>Prof. Rajesh K. Varma</strong></span>
+<span>•</span>
+<span>Institutional Signer ID: <strong>ED-IITD-CSE-01</strong></span>
+</div>
+</div>
+</div>
+<!-- Section A: Submitted Repo & Deterministic Evidence Summary -->
+<div class="bg-surface-container-lowest rounded-2xl p-6 shadow-md flex flex-col gap-4">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-cyan-500"></span>
+<h3 class="font-headline font-bold text-base text-on-surface">Section A: Deterministic Code Proof &amp; AST Telemetry</h3>
+</div>
+<span class="text-[11px] font-mono text-on-surface-variant">SHA-256 Sandbox Run: PASSED (0 ERR)</span>
+</div>
+<!-- Styled Terminal Preview -->
+<div class="bg-inverse-surface rounded-xl p-4 text-xs font-mono text-surface-dim shadow-inner">
+<div class="flex items-center justify-between pb-3 mb-3 text-[11px] text-inverse-on-surface">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-error"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+<span class="text-surface font-semibold ml-2">github.com/arjun/raft-kv-store @ commit 0x9b4a...c32d</span>
+</div>
+<span class="text-cyan-400 font-bold">Rust 1.76-nightly • tokio v1.35</span>
+</div>
+<div class="space-y-2.5">
+<div class="flex items-start gap-2">
+<span class="text-emerald-400 font-bold">[TEST PASS]</span>
+<div class="text-surface">
+<span class="text-white font-semibold">Election Safety Invariant:</span> 
+                  10,000 randomized term elections passed (0 split-brain occurrences under 45% packet loss simulation).
+                </div>
+</div>
+<div class="flex items-start gap-2">
+<span class="text-emerald-400 font-bold">[TEST PASS]</span>
+<div class="text-surface">
+<span class="text-white font-semibold">Log Replication:</span> 
+                  100k writes committed with strict linearizable consistency across 5 nodes; auto-healed after 3-node network partition.
+                </div>
+</div>
+<div class="flex items-start gap-2">
+<span class="text-cyan-300 font-bold">[AST PROOF]</span>
+<div class="text-surface">
+<span class="text-white font-semibold">Static AST Analysis:</span> 
+                  Parse tree depth 92, Cyclomatic complexity 4.2, 0 raw pointers, 0 Valgrind memory leaks detected.
+                </div>
+</div>
+</div>
+<!-- Code diff snippet highlight -->
+<div class="mt-4 pt-3 bg-inverse-surface/80 rounded-lg p-3 text-[11px] leading-relaxed">
+<div class="text-inverse-on-surface">// raft/src/state_machine.rs: Leader election state transition</div>
+<div class="text-emerald-300 font-medium">+ match self.state.compare_exchange(State::Candidate, State::Leader, Ordering::SeqCst) {</div>
+<div class="text-emerald-300 font-medium">+     Ok(_) =&gt; self.broadcast_append_entries_heartbeat().await?,</div>
+<div class="text-slate-400">      Err(term) =&gt; self.step_down_to_follower(term).await?,</div>
+<div class="text-slate-400">  }</div>
+</div>
+</div>
+<!-- Code Proof Action Bar -->
+<div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+<div class="flex flex-wrap items-center gap-2">
+<button class="px-3.5 py-2 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-xs font-label font-semibold flex items-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[16px] text-primary">visibility</span>
+                View Full Diff in Git Sandbox
+              </button>
+<button class="px-3.5 py-2 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-xs font-label font-semibold flex items-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[16px] text-secondary">refresh</span>
+                Re-run Enclave Stress Test
+              </button>
+<button class="px-3.5 py-2 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-xs font-label font-semibold flex items-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[16px] text-tertiary">account_tree</span>
+                Inspect AST Graph (92 Nodes)
+              </button>
+</div>
+<span class="text-xs text-on-surface-variant font-label flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px] text-emerald-600">verified</span>
+              Sandboxed in MeitY Tier-4 Enclave
+            </span>
+</div>
+</div>
+<!-- Section B: Interactive Multi-Criteria Rubric Scoring Cards -->
+<div class="bg-surface-container-lowest rounded-2xl p-6 shadow-md flex flex-col gap-6">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+<div>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+<h3 class="font-headline font-bold text-base text-on-surface">Section B: Academic Rubric Attestation</h3>
+</div>
+<p class="text-xs text-on-surface-variant font-body mt-0.5">
+                Multi-criteria grading scale (1.0 to 5.0) accredited by IIT Delhi CSE Academic Board.
+              </p>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-xs font-label text-on-surface-variant">Live Weighting Engine</span>
+<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-primary/20 text-primary">ENABLED</span>
+</div>
+</div>
+<!-- Criterion 1 -->
+<div class="bg-surface-container-low/70 rounded-xl p-4 flex flex-col gap-3">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+<div>
+<div class="font-headline font-bold text-xs sm:text-sm text-on-surface flex items-center gap-2">
+<span>1. Algorithmic Rigor &amp; Correctness</span>
+<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-surface-container-high text-on-surface">Weight 35%</span>
+</div>
+<div class="text-xs text-on-surface-variant font-body mt-0.5">
+                  Handling distributed edge cases, split-brain invariants, term advancement, and log safety.
+                </div>
+</div>
+<span class="font-mono text-xs font-bold text-emerald-700 bg-white px-2 py-1 rounded shadow-sm self-start sm:self-auto">
+                Current: 5.0 / 5.0
+              </span>
+</div>
+<!-- Score buttons -->
+<div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+<button class="py-2 px-2.5 rounded-lg text-xs font-label font-medium bg-white text-on-surface-variant hover:bg-surface-container transition-all text-center">
+                1.0 Unsatisfactory
+              </button>
+<button class="py-2 px-2.5 rounded-lg text-xs font-label font-medium bg-white text-on-surface-variant hover:bg-surface-container transition-all text-center">
+                2.0 Basic
+              </button>
+<button class="py-2 px-2.5 rounded-lg text-xs font-label font-medium bg-white text-on-surface-variant hover:bg-surface-container transition-all text-center">
+                3.0 Competent
+              </button>
+<button class="py-2 px-2.5 rounded-lg text-xs font-label font-medium bg-white text-on-surface-variant hover:bg-surface-container transition-all text-center">
+                4.0 Proficient
+              </button>
+<button class="py-2 px-2.5 rounded-lg text-xs font-label font-bold bg-emerald-600 text-white shadow-sm text-center">
+                5.0 Exemplary ✓
+              </button>
+</div>
+<div class="text-[11px] font-label text-emerald-800 bg-emerald-500/15 px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px]">check_circle</span>
+<span><strong>Evaluator Observation:</strong> Verified 0 split-brain violations under chaos-mesh dynamic network injection.</span>
+</div>
+</div>
+<!-- Criterion 2 -->
+<div class="bg-surface-container-low/70 rounded-xl p-4 flex flex-col gap-3">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+<div>
+<div class="font-headline font-bold text-xs sm:text-sm text-on-surface flex items-center gap-2">
+<span>2. Code Architecture, Concurrency &amp; Idiomatic Rust</span>
+<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-surface-container-high text-on-surface">Weight 30%</span>
+</div>
+<div class="text-xs text-on-surface-variant font-body mt-0.5">
+                  Async Tokio actor model, lock contention minimization, channel buffers, and memory safety.
+                </div>
+</div>
+<span class="font-mono text-xs font-bold text-emerald-700 bg-white px-2 py-1 rounded shadow-sm self-start sm:self-auto">
+                Current: 4.0 / 5.0
+              </span>
+</div>
+<!-- Score buttons -->
+<div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+<button class="py-2 px-2.5 rounded-lg text-xs font-label font-medium bg-white text-on-surface-variant hover:bg-surface-container transition-all text-center">
+                1.0
+              </button>
+<button class="py-2 px-2.5 rounded-lg text-xs font-label font-medium bg-white text-on-surface-variant hover:bg-surface-container transition-all text-center">
+                2.0
+              </button>
+<button class="py-2 px-2.5 rounded-lg text-xs font-label font-medium bg-white text-on-surface-variant hover:bg-surface-container transition-all text-center">
+                3.0
+              </button>
+<button class="py-2 px-2.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm text-center">
+                4.0 Proficient ✓
+              </button>
+<button class="py-2 px-2.5 rounded-lg text-xs font-label font-medium bg-white text-on-surface-variant hover:bg-surface-container transition-all text-center">
+                5.0 Exemplary
+              </button>
+</div>
+</div>
+<!-- Criterion 3 -->
+<div class="bg-surface-container-low/70 rounded-xl p-4 flex flex-col gap-3">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+<div>
+<div class="font-headline font-bold text-xs sm:text-sm text-on-surface flex items-center gap-2">
+<span>3. Defense Viva &amp; Conceptual Mastery</span>
+<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-800">Weight 20%</span>
+</div>
+<div class="text-xs text-on-surface-variant font-body mt-0.5">
+                  Student's live oral explanation of log compaction, snapshotting protocols, and Byzantine faults.
+                </div>
+</div>
+<span class="font-mono text-xs font-bold text-amber-800 bg-white px-2 py-1 rounded shadow-sm self-start sm:self-auto">
+                Current: 4.5 / 5.0
+              </span>
+</div>
+<!-- Score buttons with 4.5 Amber -->
+<div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+<button class="py-2 px-2.5 rounded-lg text-xs font-label font-medium bg-white text-on-surface-variant hover:bg-surface-container transition-all text-center">
+                1.0
+              </button>
+<button class="py-2 px-2.5 rounded-lg text-xs font-label font-medium bg-white text-on-surface-variant hover:bg-surface-container transition-all text-center">
+                2.0
+              </button>
+<button class="py-2 px-2.5 rounded-lg text-xs font-label font-medium bg-white text-on-surface-variant hover:bg-surface-container transition-all text-center">
+                3.0
+              </button>
+<button class="py-2 px-2.5 rounded-lg text-xs font-label font-medium bg-white text-on-surface-variant hover:bg-surface-container transition-all text-center">
+                4.0 Proficient
+              </button>
+<button class="py-2 px-2.5 rounded-lg text-xs font-bold bg-amber-500 text-white shadow-sm text-center">
+                4.5 Distinguished ✓
+              </button>
+</div>
+</div>
+<!-- Criterion 4 -->
+<div class="bg-surface-container-low/70 rounded-xl p-4 flex flex-col gap-3">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+<div>
+<div class="font-headline font-bold text-xs sm:text-sm text-on-surface flex items-center gap-2">
+<span>4. Test Suite Rigor &amp; Benchmarking Coverage</span>
+<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-surface-container-high text-on-surface">Weight 15%</span>
+</div>
+<div class="text-xs text-on-surface-variant font-body mt-0.5">
+                  Fuzz testing, fault tolerance injection harness, property-based tests, and mock latency suites.
+                </div>
+</div>
+<span class="font-mono text-xs font-bold text-emerald-700 bg-white px-2 py-1 rounded shadow-sm self-start sm:self-auto">
+                Current: 5.0 / 5.0
+              </span>
+</div>
+<!-- Score buttons -->
+<div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+<button class="py-2 px-2.5 rounded-lg text-xs font-label font-medium bg-white text-on-surface-variant hover:bg-surface-container transition-all text-center">
+                1.0
+              </button>
+<button class="py-2 px-2.5 rounded-lg text-xs font-label font-medium bg-white text-on-surface-variant hover:bg-surface-container transition-all text-center">
+                2.0
+              </button>
+<button class="py-2 px-2.5 rounded-lg text-xs font-label font-medium bg-white text-on-surface-variant hover:bg-surface-container transition-all text-center">
+                3.0
+              </button>
+<button class="py-2 px-2.5 rounded-lg text-xs font-label font-medium bg-white text-on-surface-variant hover:bg-surface-container transition-all text-center">
+                4.0
+              </button>
+<button class="py-2 px-2.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm text-center">
+                5.0 Exemplary ✓
+              </button>
+</div>
+</div>
+<!-- Composite Calculated Score Banner -->
+<div class="bg-gradient-to-r from-emerald-500/15 via-primary/10 to-transparent p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-headline font-bold text-lg shadow-sm">
+                4.75
+              </div>
+<div>
+<div class="font-headline font-bold text-sm text-on-surface">Calculated Rubric Score: 4.75 / 5.0 (95.0%)</div>
+<div class="text-xs text-emerald-800 font-medium">Rating: Tier-1 Distinction • Super Dream Eligible</div>
+</div>
+</div>
+<div class="text-[11px] font-mono text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-emerald-600">sync</span>
+              Real-time weighted composite
+            </div>
+</div>
+</div>
+<!-- Section C: Faculty Structured Feedback & Qualitative Assessment -->
+<div class="bg-surface-container-lowest rounded-2xl p-6 shadow-md flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-violet-600"></span>
+<h3 class="font-headline font-bold text-base text-on-surface">Section C: Faculty Structured Feedback</h3>
+</div>
+<span class="text-xs text-on-surface-variant font-label">Ed25519 Payload Certified</span>
+</div>
+<!-- Quick Snippet Tags -->
+<div class="flex flex-wrap items-center gap-2">
+<button class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/15 text-emerald-800 hover:bg-emerald-500/25 transition-colors">
+              + Idiomatic Concurrency
+            </button>
+<button class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/15 text-emerald-800 hover:bg-emerald-500/25 transition-colors">
+              + Rigorous Fuzz Testing
+            </button>
+<button class="px-2.5 py-1 rounded-md text-xs font-semibold bg-primary/15 text-primary hover:bg-primary/25 transition-colors">
+              + Clear Architecture Defense
+            </button>
+<button class="px-2.5 py-1 rounded-md text-xs font-semibold bg-violet-500/15 text-violet-800 hover:bg-violet-500/25 transition-colors">
+              + Production-Grade Documentation
+            </button>
+</div>
+<!-- Qualitative Textarea -->
+<div class="relative">
+<textarea class="w-full p-3.5 text-xs font-body leading-relaxed bg-surface-container-low rounded-xl text-on-surface focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary shadow-inner" rows="4">Arjun demonstrates exceptional mastery over consensus protocols. The Raft leader election and log compaction algorithms are robustly written in idiomatic Rust with clean Tokio actors. The candidate defended partition recovery scenarios with zero hesitation during oral viva. Highly recommended for Super Dream Distributed Systems engineering roles.</textarea>
+<div class="absolute right-3 bottom-3 text-[10px] text-on-surface-variant font-mono">
+              342 characters • Immutable once signed
+            </div>
+</div>
+</div>
+<!-- Section D: Faculty Decision & Cryptographic Sign-Off Bar -->
+<div class="bg-surface-container-lowest rounded-2xl p-6 shadow-md flex flex-col gap-5">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<h3 class="font-headline font-bold text-base text-on-surface">Section D: Cryptographic Attestation Sign-Off</h3>
+</div>
+<!-- Certification Checkbox -->
+<label class="flex items-start gap-3 cursor-pointer group">
+<input checked="" class="mt-0.5 w-4 h-4 rounded text-emerald-600 bg-surface-container focus:ring-0 focus:ring-offset-0 cursor-pointer" type="checkbox"/>
+<span class="text-xs text-on-surface leading-relaxed group-hover:text-primary transition-colors">
+              I certify under institutional penalty that this evaluation is based on audited deterministic code artifacts, automated AST telemetry, and a live oral defense administered on <strong>October 24, 2024</strong>.
+            </span>
+</label>
+<!-- Cryptographic Seal Notice -->
+<div class="p-3.5 rounded-xl bg-surface-container-low text-xs text-on-surface-variant font-mono flex items-center gap-3">
+<span class="material-symbols-outlined text-primary text-[22px] shrink-0">enhanced_encryption</span>
+<div class="leading-relaxed">
+              Submitting will generate an irreversible <strong>SHA-256</strong> faculty attestation hash signed with <strong>Ed25519</strong> institutional key of <strong>Prof. Rajesh K. Varma (HOD CSE, IIT Delhi)</strong>.
+            </div>
+</div>
+<!-- Action Buttons Bar -->
+<div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+<!-- Primary Action: Emerald + Cyan gradient -->
+<button class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-600 via-primary to-cyan-500 text-white font-headline font-bold text-xs shadow-md hover:shadow-lg hover:brightness-105 transition-all flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">lock</span>
+              Mark Verified &amp; Sign Attestation (SHA-256)
+            </button>
+<!-- Secondary & Tertiary Actions -->
+<div class="w-full sm:w-auto flex flex-wrap items-center gap-2">
+<button class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-amber-500/10 text-amber-800 hover:bg-amber-500/20 font-label text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">replay</span>
+                Request Code Proof / Viva Retry
+              </button>
+<button class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-error/10 text-error hover:bg-error/20 font-label text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">flag</span>
+                Flag Plagiarism
+              </button>
+</div>
+</div>
+</div>
+</main>
+</div>
+</div>
+</div></main><footer class="w-full bg-surface-container-low py-14"><div class="max-w-7xl mx-auto px-6 lg:px-12"><div class="grid grid-cols-1 md:grid-cols-4 gap-8 pb-10"><div class="md:col-span-2"><div class="flex items-center gap-2.5 mb-3"><div class="w-6 h-6 bg-gradient-to-tr from-secondary to-primary rounded transform -skew-x-6 flex items-center justify-center"><span class="text-on-primary text-xs font-headline font-bold">V</span></div><span class="font-headline font-bold text-sm tracking-tight text-on-surface">VERVE RECRUITER &amp; FACULTY INTELLIGENCE</span></div><p class="text-xs text-on-surface-variant max-w-md leading-relaxed">Autonomous verified candidate discovery and faculty evaluation runtime. Engineered for sovereign zero-knowledge compliance, blind screener masking, academic rubric attestation, and AST-level algorithm proof auditability.</p></div><div><div class="text-xs font-label font-bold uppercase tracking-wider text-on-surface mb-3">Regulatory &amp; Cryptography</div><ul class="space-y-2 text-xs text-on-surface-variant"><li>FIPS 140-3 Hardware Validation</li><li>Ed25519 Cryptographic Signing</li><li>DPDP Act 2023 Masking Rules</li><li>Zero-Knowledge Proof Attestation</li><li>MeitY Tier-4 Data Residency</li></ul></div><div><div class="text-xs font-label font-bold uppercase tracking-wider text-on-surface mb-3">Verification Enclave</div><div class="space-y-2 text-xs text-on-surface-variant"><div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-primary"></span><span>SHA-256 Merkle Ledger Active</span></div><div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-primary"></span><span>Ed25519 Rubric Attestation Live</span></div><div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-primary"></span><span>Encrypted Sovereign Audit Trail</span></div></div></div></div><div class="pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-on-surface-variant"><div class="flex items-center gap-4 flex-wrap"><span class="inline-flex items-center gap-1 font-semibold text-primary"><span class="material-symbols-outlined text-[14px]">verified_user</span>Sovereign Enclave Cryptographic Assurance</span><span>•</span><span>MeitY Tier-4 Sovereign Data Residency</span><span>•</span><span>ISO/IEC 27001 Certified Enclave</span></div><div>© 2024 VERVE Recruiter &amp; Faculty Intelligence. All rights reserved.</div></div></div></footer></body></html>

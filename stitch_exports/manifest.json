@@ -1,0 +1,70 @@
+{
+  "projectId": "11129533776042906079",
+  "designSystem": "assets/2202188952969076706",
+  "logo": "/verve-logo.svg",
+  "screens": [
+    {
+      "id": "f828f00c23c94e0a91aeced3f08a8f74",
+      "title": "VERVE Home Landing Page",
+      "route": "/",
+      "html_file": "stitch_exports/home.html",
+      "bytes": 55058
+    },
+    {
+      "id": "74d6a4526eff40c7b47678ae830c47f1",
+      "title": "VERVE Unified Login & MFA",
+      "route": "/login",
+      "html_file": "stitch_exports/login.html",
+      "bytes": 36089
+    },
+    {
+      "id": "8ecc041ce5ee487f9c8630410d725f90",
+      "title": "VERVE Multi-Type Registration",
+      "route": "/register",
+      "html_file": "stitch_exports/register.html",
+      "bytes": 45448
+    },
+    {
+      "id": "e44406c974184a69a57ca2bc49c1610c",
+      "title": "VERVE Student Readiness Hub",
+      "route": "/student/dashboard",
+      "html_file": "stitch_exports/student_dashboard.html",
+      "bytes": 40373
+    },
+    {
+      "id": "fe47a47ad2a640f1b9744ad6a66b861f",
+      "title": "VERVE 3-Round Mock Drive & Coding Arena",
+      "route": "/student/mock-drive",
+      "html_file": "stitch_exports/student_mock_drive.html",
+      "bytes": 27235
+    },
+    {
+      "id": "a5f8dc05f9a84a058be2ccef659562ba",
+      "title": "VERVE Placement Officer Command Center",
+      "route": "/tp/dashboard",
+      "html_file": "stitch_exports/tp_dashboard.html",
+      "bytes": 45615
+    },
+    {
+      "id": "7bbb7cf6f81049d894166f1b640ac2bc",
+      "title": "VERVE Recruiter Talent Discovery",
+      "route": "/recruiter/candidates",
+      "html_file": "stitch_exports/recruiter_candidates.html",
+      "bytes": 65891
+    },
+    {
+      "id": "fd9536f10207451ca238eb05b2af4d0e",
+      "title": "VERVE Faculty Evaluator Workbench",
+      "route": "/evaluator/review/1",
+      "html_file": "stitch_exports/evaluator_review.html",
+      "bytes": 50586
+    },
+    {
+      "id": "d2c559eecf4e4a15b973458097a1710f",
+      "title": "VERVE Super Admin & Audit Ledger Console",
+      "route": "/admin/dashboard",
+      "html_file": "stitch_exports/admin_dashboard.html",
+      "bytes": 32997
+    }
+  ]
+}

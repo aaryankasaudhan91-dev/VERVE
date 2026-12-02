@@ -54,9 +54,10 @@
       <stop offset="100%" stop-color="#D946EF" />
     </linearGradient>
 
-    <linearGradient id="textGrad" x1="500" y1="695" x2="500" y2="775" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0F172A" />
-      <stop offset="100%" stop-color="#334155" />
+    <linearGradient id="textFillGrad" x1="500" y1="695" x2="500" y2="775" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC" />
+      <stop offset="55%" stop-color="#E2E8F0" />
+      <stop offset="100%" stop-color="#CBD5E1" />
     </linearGradient>
   </defs>
 
@@ -76,17 +77,17 @@
     <path d="M 536 566 Q 556 582 574 556 L 635 454 L 616 474 L 564 550 Q 552 568 536 566 Z" fill="#E0F2FE" opacity="0.85" />
   </g>
 
-  <g stroke="none" stroke-linejoin="round">
-    <path d="M 185 696 L 205 696 L 243 754 L 281 696 L 301 696 L 249 772 L 237 772 Z" fill="url(#textGrad)" />
+  <g stroke="#475569" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M 185 696 L 205 696 L 243 754 L 281 696 L 301 696 L 249 772 L 237 772 Z" fill="url(#textFillGrad)" />
 
     <path d="M 332 696 L 424 696 L 417 710 L 332 710 Z" fill="url(#eBlueGrad)" stroke="none" />
-    <path d="M 332 726 L 410 726 L 403 740 L 348 740 L 348 758 L 424 758 L 416 772 L 332 772 Z" fill="url(#textGrad)" />
+    <path d="M 332 726 L 410 726 L 403 740 L 348 740 L 348 758 L 424 758 L 416 772 L 332 772 Z" fill="url(#textFillGrad)" />
 
-    <path d="M 460 696 L 534 696 Q 556 696 556 719 Q 556 739 534 742 L 558 772 L 536 772 L 514 742 L 476 742 L 476 772 L 460 772 Z M 476 710 L 476 728 L 530 728 Q 540 728 540 719 Q 540 710 530 710 Z" fill="url(#textGrad)" fill-rule="evenodd" />
+    <path d="M 460 696 L 534 696 Q 556 696 556 719 Q 556 739 534 742 L 558 772 L 536 772 L 514 742 L 476 742 L 476 772 L 460 772 Z M 476 710 L 476 728 L 530 728 Q 540 728 540 719 Q 540 710 530 710 Z" fill="url(#textFillGrad)" fill-rule="evenodd" />
 
-    <path d="M 584 696 L 604 696 L 642 754 L 680 696 L 700 696 L 648 772 L 636 772 Z" fill="url(#textGrad)" />
+    <path d="M 584 696 L 604 696 L 642 754 L 680 696 L 700 696 L 648 772 L 636 772 Z" fill="url(#textFillGrad)" />
 
     <path d="M 724 696 L 816 696 L 809 710 L 724 710 Z" fill="url(#ePurpleGrad)" stroke="none" />
-    <path d="M 724 726 L 802 726 L 795 740 L 740 740 L 740 758 L 816 758 L 808 772 L 724 772 Z" fill="url(#textGrad)" />
+    <path d="M 724 726 L 802 726 L 795 740 L 740 740 L 740 758 L 816 758 L 808 772 L 724 772 Z" fill="url(#textFillGrad)" />
   </g>
 </svg>

@@ -1,622 +1,593 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Unified Login & MFA — VERVE</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Space Grotesk', 'Plus Jakarta Sans', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            emerald: {
-              DEFAULT: '#059669',
-              dark: '#047857',
-              light: '#10B981',
-              subtle: '#ECFDF5',
-            },
-            slate: {
-              ink: '#0F172A',
-              card: '#FFFFFF',
-              canvas: '#F8FAFC',
-              line: '#E2E8F0',
-              muted: '#64748B',
-              borderDark: '#0F172A',
-            }
-          },
-          boxShadow: {
-            'sharp': '4px 4px 0px #0F172A',
-            'sharp-sm': '2px 2px 0px #0F172A',
-            'sharp-lg': '8px 8px 0px #0F172A',
-            'sharp-emerald': '4px 4px 0px #047857',
-          }
-        }
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_blank" name="shell-type"/><title>VERVE Unified Access</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Public+Sans:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "primary-fixed": "#53ddfc",
+          "on-secondary": "#f8f0ff",
+          "outline-variant": "#abadaf",
+          "background": "#f5f7f9",
+          "tertiary-fixed": "#f189ff",
+          "primary-container": "#53ddfc",
+          "on-tertiary": "#ffeefb",
+          "secondary-container": "#dcc9ff",
+          "surface-bright": "#f5f7f9",
+          "error": "#b31b25",
+          "surface-container": "#e5e9eb",
+          "on-tertiary-fixed-variant": "#650078",
+          "on-secondary-container": "#5b00c7",
+          "tertiary-dim": "#85169a",
+          "error-dim": "#9f0519",
+          "on-error-container": "#570008",
+          "inverse-on-surface": "#9a9d9f",
+          "on-secondary-fixed": "#430097",
+          "tertiary-fixed-dim": "#e677f7",
+          "on-background": "#2c2f31",
+          "on-tertiary-fixed": "#2f0039",
+          "inverse-surface": "#0b0f10",
+          "on-primary": "#def7ff",
+          "error-container": "#fb5151",
+          "outline": "#747779",
+          "on-error": "#ffefee",
+          "surface-tint": "#006576",
+          "tertiary": "#9328a7",
+          "secondary-fixed": "#dcc9ff",
+          "secondary-fixed-dim": "#d0b8ff",
+          "primary-fixed-dim": "#40ceed",
+          "surface-container-low": "#eef1f3",
+          "surface-container-highest": "#d9dde0",
+          "primary": "#006576",
+          "on-secondary-fixed-variant": "#6514d6",
+          "surface-container-lowest": "#ffffff",
+          "on-tertiary-container": "#570067",
+          "secondary": "#702ae1",
+          "tertiary-container": "#f189ff",
+          "on-primary-fixed-variant": "#005564",
+          "surface-container-high": "#dfe3e6",
+          "secondary-dim": "#6411d5",
+          "on-surface-variant": "#595c5e",
+          "surface": "#f5f7f9",
+          "on-primary-container": "#004b58",
+          "surface-dim": "#d0d5d8",
+          "surface-variant": "#d9dde0",
+          "inverse-primary": "#53ddfc",
+          "on-primary-fixed": "#003640",
+          "on-surface": "#2c2f31",
+          "primary-dim": "#005867"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {},
+        "fontFamily": {
+          "headline": [
+            "Space Grotesk"
+          ],
+          "display": [
+            "Space Grotesk"
+          ],
+          "body": [
+            "Plus Jakarta Sans"
+          ],
+          "label": [
+            "Public Sans"
+          ]
+        },
+        "fontSize": {}
       }
     }
-  </script>
-  <style>
-    /* Sharp minimalist overrides */
-    * {
-      border-radius: 0px !important;
-    }
-    .sharp-box {
-      border: 2px solid #0F172A;
-      box-shadow: 4px 4px 0px #0F172A;
-    }
-    .sharp-box-sm {
-      border: 2px solid #0F172A;
-      box-shadow: 2px 2px 0px #0F172A;
-    }
-    .sharp-btn-emerald {
-      border: 2px solid #0F172A;
-      background-color: #059669;
-      color: #FFFFFF;
-      box-shadow: 3px 3px 0px #0F172A;
-      transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .sharp-btn-emerald:hover {
-      transform: translate(-1px, -1px);
-      box-shadow: 5px 5px 0px #0F172A;
-      background-color: #047857;
-    }
-    .sharp-btn-emerald:active {
-      transform: translate(2px, 2px);
-      box-shadow: 1px 1px 0px #0F172A;
-    }
-    .sharp-input {
-      border: 2px solid #0F172A;
-      outline: none;
-      transition: all 0.15s ease;
-    }
-    .sharp-input:focus {
-      box-shadow: 3px 3px 0px #059669;
-      border-color: #059669;
-    }
-    .role-pill {
-      border: 2px solid #0F172A;
-      background-color: #FFFFFF;
-      color: #0F172A;
-      box-shadow: 2px 2px 0px #0F172A;
-      transition: all 0.12s ease;
-      cursor: pointer;
-    }
-    .role-pill:hover {
-      background-color: #F1F5F9;
-      transform: translate(-1px, -1px);
-      box-shadow: 3px 3px 0px #0F172A;
-    }
-    .role-pill.active {
-      background-color: #0F172A;
-      color: #FFFFFF;
-      box-shadow: 3px 3px 0px #059669;
-      border-color: #0F172A;
-    }
-    .mfa-input-digit {
-      width: 44px;
-      height: 52px;
-      font-size: 24px;
-      text-align: center;
-      font-family: 'JetBrains Mono', monospace;
-      font-weight: 700;
-      border: 2px solid #0F172A;
-      outline: none;
-    }
-    .mfa-input-digit:focus {
-      border-color: #059669;
-      background-color: #ECFDF5;
-      box-shadow: 2px 2px 0px #059669;
-    }
-  </style>
-<style id="verve-sharp-override">*, *::before, *::after { border-radius: 2px !important; }html.dark body { background-color: #070a12 !important; color: #f8fafc !important; }</style></head>
-<body data-verve-logo="/verve-logo.svg" class="bg-[#F8FAFC] text-[#0F172A] font-sans antialiased min-h-screen flex flex-col selection:bg-[#059669] selection:text-white">
-
-  <!-- 1. Minimal Top Navigation Bar -->
-  <header class="w-full bg-white border-b-2 border-[#0F172A] sticky top-0 z-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      
-      <!-- Brand Logo / Badge -->
-      <div class="flex items-center space-x-3">
-        <a href="/" class="flex items-center space-x-3 group">
-          <!-- VERVE Logo SVG Badge -->
-          <div class="w-10 h-10 border-2 border-[#0F172A] bg-white flex items-center justify-center p-1 shadow-[2px_2px_0px_#0F172A] group-hover:translate-x-[-1px] group-hover:translate-y-[-1px] transition-transform">
-            <svg viewBox="0 0 100 86" class="w-full h-full" fill="none">
-              <path d="M 53 25 L 76 25 L 57 60 L 54 62 L 28 62 L 50 26 Z" stroke="#059669" stroke-width="4" fill="none"/>
-              <path d="M 56 34 L 73 31 L 57 57 L 46 49 Z" fill="#7C3AED"/>
-              <path d="M 21 31 L 36 31 L 56 56 L 21 31 Z" fill="#059669"/>
-              <path d="M 21 31 L 36 42 L 50 61 L 54 65 L 58 62 L 73 31 L 57 56 Z" fill="#2563EB"/>
-            </svg>
-          </div>
-          <div class="flex flex-col">
-            <div class="flex items-center gap-2">
-              <span class="text-xl font-bold tracking-tight text-[#0F172A]">VERVE</span>
-              <span class="text-[10px] font-mono uppercase bg-[#ECFDF5] text-[#059669] font-bold px-1.5 py-0.5 border border-[#059669]">AUTH v2.4</span>
-            </div>
-            <span class="text-[10px] font-mono text-[#64748B] tracking-wider uppercase">Verified Employability Engine</span>
-          </div>
-        </a>
-      </div>
-
-      <!-- Action Nav Links & Controls -->
-      <div class="flex items-center space-x-3 sm:space-x-4">
-        <a href="/" class="text-xs sm:text-sm font-mono font-medium text-[#0F172A] hover:text-[#059669] px-2 py-1 flex items-center gap-1 transition-colors">
-          <span>&larr;</span> Back to Home
-        </a>
-
-        <div class="h-5 w-[2px] bg-[#E2E8F0]"></div>
-
-        <button onclick="toggleTheme()" id="themeBtn" title="Toggle theme view" class="p-1.5 border-2 border-[#0F172A] bg-white text-[#0F172A] hover:bg-slate-100 shadow-[2px_2px_0px_#0F172A] active:translate-x-[1px] active:translate-y-[1px] text-xs font-mono font-bold flex items-center gap-1">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-linejoin="miter" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
-          <span class="hidden md:inline">LIGHT</span>
-        </button>
-
-        <a href="#register-roles" class="text-xs sm:text-sm font-bold border-2 border-[#0F172A] bg-white hover:bg-[#F1F5F9] text-[#0F172A] px-3 py-1.5 shadow-[2px_2px_0px_#0F172A] hover:shadow-[3px_3px_0px_#0F172A] transition-all">
-          Create an Account
-        </a>
-      </div>
-    </div>
-  </header>
-
-  <!-- Live Security Telemetry Marquee Bar -->
-  <div class="w-full bg-[#ECFDF5] border-b-2 border-[#0F172A] px-4 py-1.5 text-xs font-mono text-[#0F172A] flex items-center justify-between overflow-x-auto whitespace-nowrap">
-    <div class="flex items-center space-x-4">
-      <span class="inline-flex items-center gap-1.5 font-bold text-[#059669]">
-        <span class="w-2 h-2 bg-[#059669] inline-block animate-pulse"></span> SYSTEM STATUS: ONLINE
-      </span>
-      <span class="text-[#64748B]">|</span>
-      <span>Hermetic Tenant Isolation: <strong class="font-bold">ACTIVE</strong></span>
-      <span class="text-[#64748B]">|</span>
-      <span>India DPDPA 2023: <strong class="font-bold text-[#059669]">100% COMPLIANT</strong></span>
-      <span class="text-[#64748B]">|</span>
-      <span>Node: <strong class="font-bold">#TEN-8492 (NIT-DEMO)</strong></span>
-    </div>
-    <div class="hidden sm:flex items-center space-x-2 text-[#64748B]">
-      <span>SHA-256 Auth Handshake:</span>
-      <span class="text-[#0F172A] font-bold">8f2a...c81e</span>
-    </div>
-  </div>
-
-  <!-- Main Unified Login Worksurface -->
-  <main class="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-10">
-    <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      
-      <!-- LEFT CONTEXT PANEL (Minimal, Clear & Guiding) -->
-      <section class="lg:col-span-5 flex flex-col justify-between space-y-6">
-        <div>
-          <!-- Sub-badge -->
-          <div class="inline-flex items-center gap-2 border-2 border-[#0F172A] bg-white px-3 py-1 text-xs font-mono font-bold shadow-[2px_2px_0px_#0F172A] mb-4">
-            <span class="w-2 h-2 bg-[#059669]"></span>
-            <span>UNIFIED SINGLE SIGN-ON</span>
-          </div>
-
-          <!-- Headline -->
-          <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A] leading-[1.15] mb-3">
-            Sign in to your VERVE workspace.
-          </h1>
-
-          <p class="text-sm sm:text-base text-[#64748B] leading-relaxed mb-6 font-normal">
-            One secure login for students, college placement cells, faculty rubrics, and campus hiring teams. Select your workspace role below to configure login requirements.
-          </p>
-
-          <!-- 5-Role Selector Pills -->
-          <div class="space-y-2 mb-6">
-            <label class="block text-xs font-mono font-bold uppercase tracking-wider text-[#0F172A]">
-              1. Select Workspace Portal:
-            </label>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="roleSelectorGroup">
-              <button type="button" onclick="setRole('student', this)" class="role-pill active px-3 py-2 text-xs font-bold text-center">
-                Student
-              </button>
-              <button type="button" onclick="setRole('tpo', this)" class="role-pill px-3 py-2 text-xs font-bold text-center">
-                T&P Officer
-              </button>
-              <button type="button" onclick="setRole('faculty', this)" class="role-pill px-3 py-2 text-xs font-bold text-center">
-                Faculty Evaluator
-              </button>
-              <button type="button" onclick="setRole('recruiter', this)" class="role-pill px-3 py-2 text-xs font-bold text-center">
-                Recruiter
-              </button>
-              <button type="button" onclick="setRole('admin', this)" class="role-pill px-3 py-2 text-xs font-bold text-center col-span-2 sm:col-span-1">
-                Super Admin
-              </button>
-            </div>
-          </div>
-
-          <!-- Dynamic Role Guidance Banner (Plain everyday language) -->
-          <div id="roleGuidanceBox" class="border-2 border-[#0F172A] bg-white p-4 shadow-[3px_3px_0px_#0F172A] space-y-2">
-            <div class="flex items-center justify-between">
-              <span id="roleBadge" class="text-xs font-mono font-bold px-2 py-0.5 bg-[#ECFDF5] text-[#059669] border border-[#059669]">
-                PORTAL: STUDENT
+  };</script><style id="verve-prism-override">
+  html.dark body { background-color: #050814 !important; color: #f8fafc !important; }
+  html.dark section.bg-white, html.dark div.bg-white, html.dark .bg-slate-50, html.dark .bg-ice {
+    background-color: #0b1124 !important;
+    color: #f8fafc !important;
+  }
+  html.dark .bg-slate-50\/80, html.dark .bg-white\/90, html.dark .bg-white\/80 {
+    background-color: rgba(11, 17, 36, 0.92) !important;
+  }
+  html.dark .text-slate-900, html.dark .text-slate-800, html.dark .text-obsidian { color: #f8fafc !important; }
+  html.dark .text-slate-700, html.dark .text-slate-600 { color: #cbd5e1 !important; }
+  html.dark .border-slate-200, html.dark .border-slate-200\/80, html.dark .border-slate-300 {
+    border-color: #26345a !important;
+  }
+  html.dark .bg-slate-100 { background-color: #121b38 !important; }
+  html.dark .role-tab.bg-white { background-color: #121b38 !important; color: #e2e8f0 !important; }
+</style>
+</head><body data-verve-logo="/verve-logo.svg" class="bg-surface font-body text-on-surface min-h-screen flex flex-col justify-between selection:bg-primary-container selection:text-on-primary-container"><header class="w-full z-20 py-4 px-6 lg:px-12 flex items-center justify-between bg-surface/60 backdrop-blur-md"><div class="flex items-center gap-3"><div class="w-7 h-7 rounded bg-gradient-to-tr from-primary via-secondary to-tertiary flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-surface-container-lowest text-[18px]">change_history</span></div><span class="font-headline font-bold text-lg tracking-wider text-on-surface">VERVE</span><span class="hidden sm:inline-block text-xs font-label uppercase px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant tracking-widest">IdP Auth</span></div><div class="flex items-center gap-3 text-xs text-on-surface-variant font-label"><span class="flex items-center gap-1"><span class="material-symbols-outlined text-primary text-[16px]">verified_user</span> 256-bit SSL</span><span class="hidden md:inline-block w-1 h-1 rounded-full bg-outline-variant"></span><span class="hidden md:inline-block">FIPS 140-3 Compliant</span></div></header><main class="w-full flex-1 flex flex-col"><div class="flex flex-col w-full">
+<div class="w-full min-h-[calc(100vh-80px)] flex flex-col lg:flex-row relative overflow-hidden">
+<!-- LEFT PANEL: Deep Obsidian Prism Enclave (#070B19) -->
+<div class="w-full lg:w-1/2 bg-[#070B19] text-white flex flex-col justify-between p-8 sm:p-12 lg:p-16 relative overflow-hidden select-none">
+<!-- Ambient Glow & Cyber Grid Matrix -->
+<div class="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-gradient-to-br from-[#10B981]/20 via-[#00E5FF]/20 to-transparent blur-3xl pointer-events-none"></div>
+<div class="absolute -bottom-36 -right-28 w-[30rem] h-[30rem] rounded-full bg-gradient-to-tl from-[#7C3AED]/25 via-[#E879F9]/15 to-transparent blur-3xl pointer-events-none"></div>
+<div class="absolute inset-0 opacity-[0.03] pointer-events-none" style="background-image: linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px); background-size: 32px 32px;"></div>
+<!-- Top Branding & Status Pill -->
+<div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
+<div class="flex items-center gap-3.5">
+<!-- VERVE Folded Ribbon Brand Mark -->
+<div class="w-9 h-9 relative flex items-center justify-center">
+<svg class="w-full h-full drop-shadow-[0_0_12px_rgba(0,229,255,0.45)]" fill="none" viewbox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+<path d="M8 8L20 32L32 8L26 8L20 20L14 8H8Z" fill="url(#prismGradA)"></path>
+<path d="M14 8L20 20L23 14L18 4L14 8Z" fill="url(#prismGradB)" opacity="0.9"></path>
+<path d="M26 8L20 20L24.5 29L32 8H26Z" fill="url(#prismGradC)" opacity="0.85"></path>
+<defs>
+<lineargradient gradientunits="userSpaceOnUse" id="prismGradA" x1="8" x2="32" y1="8" y2="32">
+<stop stop-color="#10B981"></stop>
+<stop offset="0.3" stop-color="#00E5FF"></stop>
+<stop offset="0.65" stop-color="#2563EB"></stop>
+<stop offset="1" stop-color="#7C3AED"></stop>
+</lineargradient>
+<lineargradient gradientunits="userSpaceOnUse" id="prismGradB" x1="14" x2="23" y1="4" y2="20">
+<stop stop-color="#00E5FF"></stop>
+<stop offset="1" stop-color="#2563EB"></stop>
+</lineargradient>
+<lineargradient gradientunits="userSpaceOnUse" id="prismGradC" x1="20" x2="32" y1="8" y2="29">
+<stop stop-color="#7C3AED"></stop>
+<stop offset="1" stop-color="#E879F9"></stop>
+</lineargradient>
+</defs>
+</svg>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline font-bold text-xl tracking-tight text-white">VERVE</span>
+<span class="text-[10px] uppercase font-label tracking-widest px-2 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981] font-semibold border border-[#10B981]/30">Ledger v2.4</span>
+</div>
+<p class="text-[11px] text-slate-400 font-label tracking-wide -mt-0.5">Sovereign Identity Fabric</p>
+</div>
+</div>
+<div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-800">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00E5FF] opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-[#00E5FF]"></span>
+</span>
+<span class="text-[11px] font-mono text-cyan-300 font-medium">SHA-256 ENCLAVE ACTIVE</span>
+</div>
+</div>
+<!-- Center Hero: Tilted Parallelogram Glass Enclave -->
+<div class="relative z-10 my-8 lg:my-0 max-w-xl">
+<!-- Neon Parallelogram Aura Decorator -->
+<div class="relative group">
+<div class="absolute -inset-1.5 bg-gradient-to-r from-[#00E5FF] via-[#7C3AED] to-[#E879F9] rounded-2xl opacity-40 blur-xl group-hover:opacity-60 transition duration-700"></div>
+<div class="relative rounded-2xl bg-[#090E23]/90 border border-white/10 backdrop-blur-xl p-6 sm:p-8 shadow-2xl overflow-hidden">
+<!-- Prism Highlight Strip -->
+<div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#10B981] via-[#00E5FF] via-[#2563EB] to-[#E879F9]"></div>
+<div class="flex items-center justify-between gap-4 mb-4">
+<span class="text-xs font-label uppercase tracking-widest text-cyan-400 flex items-center gap-1.5 font-semibold">
+<span class="material-symbols-outlined text-sm">lock_open</span>
+                Zero-Knowledge Attestation
               </span>
-              <span id="roleMfaStatus" class="text-[11px] font-mono text-[#64748B]">MFA: Standard / Optional</span>
-            </div>
-            <p id="roleDescription" class="text-xs text-[#0F172A] leading-relaxed">
-              Access your verified skill graph, take 3-round practice mock drives, and share proof-backed profiles directly with visiting Tier-1 recruiters.
+<span class="text-[11px] font-mono text-slate-400 bg-white/5 px-2.5 py-1 rounded">AST-T1 Certified</span>
+</div>
+<h1 class="text-2xl sm:text-3xl font-headline font-bold text-white tracking-tight leading-snug">
+              Deterministic Identity Verification
+            </h1>
+<p class="text-xs sm:text-sm text-slate-300 font-body mt-2 mb-6 leading-relaxed">
+              Cryptographic zero-knowledge proof credentialing for the national engineering talent ledger. Select an authenticated persona to test sandbox claims.
             </p>
-          </div>
-        </div>
-
-        <!-- Security & Plain-language Guarantee Card -->
-        <div class="border-2 border-[#0F172A] bg-white p-4 shadow-[2px_2px_0px_#0F172A] text-xs space-y-2">
-          <div class="flex items-center gap-2 font-mono font-bold text-[#0F172A]">
-            <svg class="w-4 h-4 text-[#059669]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-linejoin="miter" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
-            <span>PRIVACY & SECURITY GUARANTEE</span>
-          </div>
-          <p class="text-[#64748B] leading-relaxed">
-            T&P Officers, College Admins, and Super Admins verify with an automated 6-digit MFA code for institutional compliance under the India DPDPA 2023.
-          </p>
-          <div class="pt-2 border-t border-[#E2E8F0] flex items-center justify-between font-mono text-[11px] text-[#64748B]">
-            <span>Audit-Logged: <strong class="text-[#0F172A]">Tamper-Evident</strong></span>
-            <span>Session SLA: <strong class="text-[#059669]">8 Hours</strong></span>
-          </div>
-        </div>
-      </section>
-
-      <!-- RIGHT SIGN-IN CARD (Clean, 2px Slate Border, Sharp Shadow) -->
-      <section class="lg:col-span-7">
-        <div class="bg-white border-2 border-[#0F172A] shadow-[6px_6px_0px_#0F172A] p-6 sm:p-8 relative">
-          
-          <!-- Card Header Indicator -->
-          <div class="flex items-center justify-between border-b-2 border-[#0F172A] pb-4 mb-6">
-            <div class="flex items-center space-x-2">
-              <span class="w-3 h-3 bg-[#059669] border border-[#0F172A]"></span>
-              <h2 class="text-xl font-bold tracking-tight text-[#0F172A]">Account Credentials</h2>
-            </div>
-            <span class="text-xs font-mono text-[#64748B] bg-slate-100 px-2 py-1 border border-[#0F172A]">STEP 1 OF 2</span>
-          </div>
-
-          <!-- Form Area -->
-          <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="space-y-5">
-            
-            <!-- Email Address Input -->
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between">
-                <label for="email" class="block text-xs font-mono font-bold uppercase text-[#0F172A]">
-                  Institutional or Work Email
-                </label>
-                <span class="text-[11px] font-mono text-[#64748B]">e.g. name@college.edu</span>
-              </div>
-              <div class="relative">
-                <input 
-                  type="email" 
-                  id="email" 
-                  name="email"
-                  required
-                  placeholder="aarav.sharma@nitdemo.ac.in"
-                  value="aarav.sharma@nitdemo.ac.in"
-                  class="sharp-input w-full px-3.5 py-2.5 text-sm font-medium bg-white text-[#0F172A] placeholder-[#94A3B8]"
-                />
-              </div>
-            </div>
-
-            <!-- Password Input + Forgot Password -->
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between">
-                <label for="password" class="block text-xs font-mono font-bold uppercase text-[#0F172A]">
-                  Password
-                </label>
-                <a href="#forgot" class="text-xs font-mono font-bold text-[#059669] hover:underline">
-                  Forgot password?
-                </a>
-              </div>
-              <div class="relative">
-                <input 
-                  type="password" 
-                  id="password" 
-                  name="password"
-                  required
-                  placeholder="••••••••••••"
-                  value="VerveStrong#2026!"
-                  class="sharp-input w-full px-3.5 py-2.5 text-sm font-medium bg-white text-[#0F172A] placeholder-[#94A3B8] pr-10"
-                />
-                <button type="button" onclick="togglePasswordVisibility()" class="absolute inset-y-0 right-0 px-3 flex items-center text-xs font-mono font-bold text-[#64748B] hover:text-[#0F172A]">
-                  SHOW
+<!-- 6-Role Selector Matrix -->
+<div class="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-6" id="role-selector-container">
+<button class="role-pill active group relative flex flex-col items-center justify-center p-2 rounded-lg bg-[#00E5FF]/15 border border-[#00E5FF] text-white transition-all cursor-pointer hover:scale-[1.03]" data-role="student" type="button">
+<span class="material-symbols-outlined text-base text-[#00E5FF]">school</span>
+<span class="text-[10px] font-medium tracking-tight mt-1">Student</span>
+</button>
+<button class="role-pill group relative flex flex-col items-center justify-center p-2 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:text-white hover:border-slate-500 transition-all cursor-pointer hover:scale-[1.03]" data-role="tpo" type="button">
+<span class="material-symbols-outlined text-base text-slate-400 group-hover:text-cyan-300">hub</span>
+<span class="text-[10px] font-medium tracking-tight mt-1">T&amp;P Lead</span>
+</button>
+<button class="role-pill group relative flex flex-col items-center justify-center p-2 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:text-white hover:border-slate-500 transition-all cursor-pointer hover:scale-[1.03]" data-role="admin" type="button">
+<span class="material-symbols-outlined text-base text-slate-400 group-hover:text-cyan-300">domain</span>
+<span class="text-[10px] font-medium tracking-tight mt-1">Admin</span>
+</button>
+<button class="role-pill group relative flex flex-col items-center justify-center p-2 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:text-white hover:border-slate-500 transition-all cursor-pointer hover:scale-[1.03]" data-role="faculty" type="button">
+<span class="material-symbols-outlined text-base text-slate-400 group-hover:text-cyan-300">fact_check</span>
+<span class="text-[10px] font-medium tracking-tight mt-1">Faculty</span>
+</button>
+<button class="role-pill group relative flex flex-col items-center justify-center p-2 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:text-white hover:border-slate-500 transition-all cursor-pointer hover:scale-[1.03]" data-role="recruiter" type="button">
+<span class="material-symbols-outlined text-base text-slate-400 group-hover:text-cyan-300">corporate_fare</span>
+<span class="text-[10px] font-medium tracking-tight mt-1">Recruiter</span>
+</button>
+<button class="role-pill group relative flex flex-col items-center justify-center p-2 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:text-white hover:border-slate-500 transition-all cursor-pointer hover:scale-[1.03]" data-role="superadmin" type="button">
+<span class="material-symbols-outlined text-base text-slate-400 group-hover:text-cyan-300">shield_lock</span>
+<span class="text-[10px] font-medium tracking-tight mt-1">S-Admin</span>
+</button>
+</div>
+<!-- Dynamic Mock Account Quick-fill Card -->
+<div class="rounded-xl bg-slate-950/70 border border-cyan-500/20 p-4 transition-all duration-300 relative overflow-hidden" id="role-preview-card">
+<div class="flex items-center justify-between gap-2 border-b border-white/10 pb-3 mb-3">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-gradient-to-tr from-[#00E5FF] to-[#7C3AED] flex items-center justify-center font-bold text-white shadow-lg text-sm" id="role-avatar-badge">
+                    AS
+                  </div>
+<div>
+<h4 class="font-headline font-bold text-sm text-white flex items-center gap-2" id="role-name">
+                      Arjun Sharma
+                      <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-[#10B981] border border-emerald-500/30" id="role-verified-badge">Tier-1 Verified</span>
+</h4>
+<p class="text-xs font-mono text-cyan-300" id="role-email-text">arjun.sharma@iitd.ac.in</p>
+</div>
+</div>
+<button class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 text-xs font-label text-cyan-300 hover:text-white flex items-center gap-1.5 transition-all border border-cyan-400/30" id="quick-fill-btn" type="button">
+<span class="material-symbols-outlined text-sm text-cyan-300">bolt</span>
+                  Auto-Fill
                 </button>
-              </div>
-            </div>
-
-            <!-- Remember This Browser Checkbox -->
-            <div class="flex items-center justify-between pt-1">
-              <label class="flex items-center space-x-2 cursor-pointer select-none">
-                <input type="checkbox" id="rememberMe" checked class="w-4 h-4 border-2 border-[#0F172A] text-[#059669] focus:ring-0 cursor-pointer accent-[#059669]">
-                <span class="text-xs font-mono text-[#0F172A]">Trust this browser for 30 days</span>
-              </label>
-              <span class="text-[11px] font-mono text-[#64748B]">Device: Firefox / macOS</span>
-            </div>
-
-            <!-- Step 2: 6-Digit Security Code (MFA) Box -->
-            <div id="mfaContainer" class="border-2 border-[#0F172A] bg-[#F8FAFC] p-4 space-y-3 transition-all duration-200">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-2">
-                  <span class="w-2.5 h-2.5 bg-[#059669]"></span>
-                  <span class="text-xs font-mono font-bold uppercase text-[#0F172A]">
-                    Step 2: 6-Digit Security Code (MFA)
-                  </span>
-                </div>
-                <span id="mfaBadge" class="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-white text-[#0F172A] border border-[#0F172A]">
-                  TOTP / AUTHENTICATOR APP
+</div>
+<!-- Metadata & Hash Bar -->
+<div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs mb-3">
+<div class="bg-white/5 rounded-lg p-2.5">
+<span class="text-[10px] text-slate-400 uppercase font-mono block">Attestation Metric</span>
+<span class="font-semibold font-headline text-slate-200" id="role-metric">AST Score: 98.4</span>
+</div>
+<div class="bg-white/5 rounded-lg p-2.5">
+<span class="text-[10px] text-slate-400 uppercase font-mono block">Audit Trajectory</span>
+<span class="font-semibold font-headline text-emerald-400" id="role-audit">42 Audited Commits</span>
+</div>
+<div class="col-span-2 sm:col-span-1 bg-white/5 rounded-lg p-2.5">
+<span class="text-[10px] text-slate-400 uppercase font-mono block">Hardware Signature</span>
+<span class="font-semibold font-mono text-cyan-300 text-[11px] truncate block">Ed25519-OKP</span>
+</div>
+</div>
+<!-- Public verification hash snippet -->
+<div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded bg-black/40 text-[11px] font-mono text-slate-400 border border-white/5">
+<span class="truncate">Hash: <span class="text-slate-300" id="role-hash">0x8a92f08c3491...31c4</span></span>
+<span class="text-[10px] text-emerald-400 flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">verified</span> Synchronized
                 </span>
-              </div>
-
-              <p class="text-xs text-[#64748B] leading-relaxed">
-                Enter the code generated by your Authenticator app (Google Authenticator, Microsoft Authenticator) or institutional hardware key.
-              </p>
-
-              <!-- 6 Digit Inputs -->
-              <div class="flex items-center justify-between gap-1 sm:gap-2 max-w-sm pt-1">
-                <input type="text" maxlength="1" class="mfa-input-digit" value="7" oninput="moveToNext(this, 1)"/>
-                <input type="text" maxlength="1" class="mfa-input-digit" value="4" oninput="moveToNext(this, 2)"/>
-                <input type="text" maxlength="1" class="mfa-input-digit" value="2" oninput="moveToNext(this, 3)"/>
-                <span class="text-[#0F172A] font-bold text-lg font-mono px-1">-</span>
-                <input type="text" maxlength="1" class="mfa-input-digit" value="9" oninput="moveToNext(this, 4)"/>
-                <input type="text" maxlength="1" class="mfa-input-digit" value="0" oninput="moveToNext(this, 5)"/>
-                <input type="text" maxlength="1" class="mfa-input-digit" value="8" oninput="moveToNext(this, 6)"/>
-              </div>
-
-              <div class="flex items-center justify-between text-[11px] font-mono text-[#64748B] pt-1">
-                <button type="button" class="hover:text-[#059669] hover:underline font-bold" onclick="alert('SMS backup code dispatched to +91 98*** ***41')">
-                  Send SMS Backup Code
-                </button>
-                <span>Code expires in: <strong class="text-[#059669]">04:42</strong></span>
-              </div>
-            </div>
-
-            <!-- Primary Emerald Sign-In Action Button -->
-            <button 
-              type="submit" 
-              id="submitBtn"
-              class="sharp-btn-emerald w-full py-3.5 text-sm sm:text-base font-bold uppercase tracking-wider flex items-center justify-center space-x-2 mt-4"
-            >
-              <span id="submitBtnText">Sign In as Student</span>
-              <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-linejoin="miter" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
-            </button>
-
-            <!-- SSO / Institutional SAML Quick Connect -->
-            <div class="relative py-2">
-              <div class="absolute inset-0 flex items-center">
-                <div class="w-full border-t-2 border-[#E2E8F0]"></div>
-              </div>
-              <div class="relative flex justify-center text-xs">
-                <span class="bg-white px-3 font-mono font-bold uppercase text-[#64748B]">Or authenticate via institutional SSO</span>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <button type="button" onclick="alert('Redirecting to Google Workspace SSO for institutional domain...')" class="border-2 border-[#0F172A] bg-white hover:bg-slate-50 py-2.5 px-3 text-xs font-mono font-bold text-[#0F172A] shadow-[2px_2px_0px_#0F172A] active:translate-x-[1px] active:translate-y-[1px] flex items-center justify-center gap-2">
-                <svg class="w-4 h-4" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                </svg>
-                <span>Google Campus</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom Trust Metrics -->
+<div class="relative z-10 pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs font-label text-slate-400">
+<span class="flex items-center gap-1.5 text-slate-300">
+<span class="material-symbols-outlined text-[#10B981] text-base">verified</span>
+          DPDP Act 2023 Compliant
+        </span>
+<span class="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+<span class="flex items-center gap-1.5 text-slate-300">
+<span class="material-symbols-outlined text-[#00E5FF] text-base">memory</span>
+          Hardware HSM Tier-4
+        </span>
+<span class="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+<span class="flex items-center gap-1.5 text-slate-300">
+<span class="material-symbols-outlined text-[#7C3AED] text-base">encrypted</span>
+          Zero Resume Inflation
+        </span>
+</div>
+</div>
+<!-- RIGHT PANEL: Crisp Ice Slate (#F8FAFC) Authentication Canvas -->
+<div class="w-full lg:w-1/2 bg-[#F8FAFC] text-slate-800 flex flex-col justify-center px-6 sm:px-12 lg:px-20 py-12 relative">
+<!-- Subtle top subtle gradient wash -->
+<div class="absolute top-0 right-0 w-80 h-80 bg-gradient-to-bl from-cyan-100/40 via-blue-50/20 to-transparent rounded-full blur-2xl pointer-events-none"></div>
+<div class="max-w-md w-full mx-auto relative z-10">
+<!-- Top Breadcrumb & Live Node Latency -->
+<div class="flex items-center justify-between mb-3 text-xs font-label">
+<span class="uppercase tracking-widest text-slate-600 font-bold text-[10px]">Unified Access Gateway</span>
+<span class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-200/80 text-slate-800 font-mono text-[11px]">
+<span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+            ap-south-1 (14ms)
+          </span>
+</div>
+<!-- Form Heading -->
+<h2 class="text-2xl sm:text-3xl font-headline font-bold text-slate-900 tracking-tight">
+          Sign in to VERVE Passport
+        </h2>
+<p class="text-xs sm:text-sm text-slate-600 font-body mt-1.5 mb-6">
+          Authenticate using your institutional credentials or federated hardware key.
+        </p>
+<!-- Current Persona Banner -->
+<div class="flex items-center justify-between px-3.5 py-2 mb-6 rounded-lg bg-slate-100 border border-slate-200 text-xs">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[#2563EB] text-base">badge</span>
+<span class="font-medium text-slate-700">Role: <strong class="text-slate-950 font-semibold" id="portal-role-label">Student (Autonomous Mode)</strong></span>
+</div>
+<span class="text-[11px] font-mono text-blue-700 font-medium bg-blue-50 px-2 py-0.5 rounded">ZKP Mode</span>
+</div>
+<!-- Quick SSO Integrations -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+<!-- DigiLocker / Institutional eID -->
+<button class="flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-cyan-500 hover:shadow-sm shadow-[0_2px_4px_rgba(0,0,0,0.02)] transition-all group cursor-pointer text-left" type="button">
+<div class="w-6 h-6 rounded-md bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-white text-xs">
+<span class="material-symbols-outlined text-sm">account_balance</span>
+</div>
+<div class="flex flex-col">
+<span class="text-xs font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">DigiLocker / eID</span>
+<span class="text-[10px] text-slate-600">State Verified Identity</span>
+</div>
+</button>
+<!-- GitHub Enterprise SSO -->
+<button class="flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-slate-400 hover:shadow-sm shadow-[0_2px_4px_rgba(0,0,0,0.02)] transition-all group cursor-pointer text-left" type="button">
+<div class="w-6 h-6 rounded-md bg-slate-900 flex items-center justify-center text-white text-xs">
+<svg class="w-3.5 h-3.5 fill-current" viewbox="0 0 24 24">
+<path clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" fill-rule="evenodd"></path>
+</svg>
+</div>
+<div class="flex flex-col">
+<span class="text-xs font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">GitHub SSO</span>
+<span class="text-[10px] text-emerald-600 font-medium">Verified Commits</span>
+</div>
+</button>
+</div>
+<!-- Section Divider -->
+<div class="relative flex items-center justify-center my-5">
+<div class="w-full border-t border-slate-200"></div>
+<span class="bg-[#F8FAFC] px-3 text-[11px] font-label uppercase tracking-wider text-slate-600">or authenticate with credentials</span>
+</div>
+<!-- Login Form -->
+<form class="space-y-4" id="auth-form" onsubmit="event.preventDefault(); triggerAuthSuccess();">
+<!-- Institutional Email -->
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1" for="email-input">
+              Institutional Email / UID
+            </label>
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+<span class="material-symbols-outlined text-lg">alternate_email</span>
+</div>
+<input class="w-full pl-10 pr-24 py-2.5 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/20 text-slate-900 transition-all font-mono placeholder-slate-400" id="email-input" placeholder="name@institution.edu" required="" type="email" value="arjun.sharma@iitd.ac.in"/>
+<span class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-[10px] font-mono text-emerald-600 font-semibold">
+                Domain OK
+              </span>
+</div>
+</div>
+<!-- Password -->
+<div>
+<div class="flex items-center justify-between mb-1">
+<label class="text-xs font-semibold text-slate-700" for="password-input">
+                Institutional Access Key
+              </label>
+<a class="text-[11px] text-[#2563EB] hover:text-[#7C3AED] transition-colors font-medium" href="#">Forgot key?</a>
+</div>
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+<span class="material-symbols-outlined text-lg">key</span>
+</div>
+<input class="w-full pl-10 pr-10 py-2.5 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/20 text-slate-900 transition-all font-mono" id="password-input" placeholder="Enter password or key" required="" type="password" value="••••••••••••••••"/>
+<button class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 transition-colors" id="toggle-password" type="button">
+<span class="material-symbols-outlined text-lg">visibility</span>
+</button>
+</div>
+</div>
+<!-- Step 2: 6-Digit MFA Verification Module -->
+<div class="pt-3 pb-1 border-t border-slate-200/80">
+<div class="flex items-center justify-between mb-2">
+<span class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm text-[#2563EB]">fingerprint</span>
+                Step 2: Hardware / TOTP Verification
+              </span>
+<span class="text-[10px] text-cyan-600 font-mono font-medium">FIPS 140-3</span>
+</div>
+<!-- 6 Digit Input Matrix -->
+<div class="grid grid-cols-6 gap-2 sm:gap-2.5 my-2">
+<input class="mfa-digit text-center py-2.5 bg-white border border-slate-200 rounded-lg text-sm sm:text-base font-mono font-bold text-slate-800 focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30 transition-all shadow-sm" maxlength="1" type="text" value="7"/>
+<input class="mfa-digit text-center py-2.5 bg-white border border-slate-200 rounded-lg text-sm sm:text-base font-mono font-bold text-slate-800 focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30 transition-all shadow-sm" maxlength="1" type="text" value="4"/>
+<input class="mfa-digit text-center py-2.5 bg-white border border-slate-200 rounded-lg text-sm sm:text-base font-mono font-bold text-slate-800 focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30 transition-all shadow-sm" maxlength="1" type="text" value="2"/>
+<input class="mfa-digit text-center py-2.5 bg-white border border-slate-200 rounded-lg text-sm sm:text-base font-mono font-bold text-slate-800 focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30 transition-all shadow-sm" maxlength="1" type="text" value="9"/>
+<input class="mfa-digit text-center py-2.5 bg-white border border-slate-200 rounded-lg text-sm sm:text-base font-mono font-bold text-slate-800 focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30 transition-all shadow-sm" maxlength="1" type="text" value="0"/>
+<input class="mfa-digit text-center py-2.5 bg-white border border-slate-200 rounded-lg text-sm sm:text-base font-mono font-bold text-slate-800 focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30 transition-all shadow-sm" maxlength="1" type="text" value="8"/>
+</div>
+<div class="flex items-center justify-between text-[11px] text-slate-600 font-label mt-2">
+<span class="truncate">TOTP / YubiKey Hardware prompt</span>
+<button class="text-blue-700 hover:text-blue-800 font-medium font-mono hover:underline whitespace-nowrap ml-2" type="button">
+                Resend Push (42s)
               </button>
+</div>
+</div>
+<!-- Primary CTA Button -->
+<div class="pt-2">
+<button class="w-full py-3 px-6 rounded-xl font-headline font-bold text-sm tracking-wide text-white bg-gradient-to-r from-[#06B6D4] via-[#2563EB] to-[#7C3AED] hover:opacity-95 active:scale-[0.99] shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2 cursor-pointer transition-all" id="submit-auth-btn" type="submit">
+<span id="btn-text">Verify &amp; Enter Portal</span>
+<span class="material-symbols-outlined text-lg">arrow_forward</span>
+</button>
+</div>
+<!-- Security Signature -->
+<div class="flex items-center justify-center gap-1.5 text-[11px] text-slate-600 font-label text-center pt-1">
+<span class="material-symbols-outlined text-xs text-emerald-600">lock</span>
+<span>Protected by Verve Sovereign Key Enclave (256-bit AES + Ed25519)</span>
+</div>
+</form>
+<!-- Secondary Register Campus & Help -->
+<div class="mt-8 pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs font-label text-slate-600">
+<a class="text-blue-700 hover:text-blue-900 font-semibold transition-colors flex items-center gap-1" href="#">
+<span class="material-symbols-outlined text-sm">domain_add</span>
+            Register Campus Node
+          </a>
+<div class="flex items-center gap-3">
+<a class="hover:text-slate-800 transition-colors" href="#">Security Enclave</a>
+<span class="w-1 h-1 rounded-full bg-slate-300"></span>
+<a class="hover:text-slate-800 transition-colors" href="#">DPDP Protocol</a>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Interactive Logic Script -->
+<script>
+    (function initAuthGateway() {
+      const personas = {
+        student: {
+          label: "Student (Autonomous Mode)",
+          name: "Arjun Sharma",
+          email: "arjun.sharma@iitd.ac.in",
+          metric: "AST Score: 98.4",
+          audit: "42 Audited Commits",
+          hash: "0x8a92f08c3491...31c4",
+          badge: "Tier-1 Verified",
+          avatar: "AS"
+        },
+        tpo: {
+          label: "Training & Placement Officer",
+          name: "Prof. Vikram N.",
+          email: "tpo.lead@bits-pilani.ac.in",
+          metric: "Batch: 1,240 Verified",
+          audit: "Multi-Offer Safe Enclave",
+          hash: "0x3f721a91bb44...99ea",
+          badge: "TPO Enclave Master",
+          avatar: "VN"
+        },
+        admin: {
+          label: "College Dean / Institution Admin",
+          name: "Dr. K. Swaminathan",
+          email: "dean.acad@nitk.edu.in",
+          metric: "Institutional Key eID",
+          audit: "Accredited Ledger Node",
+          hash: "0xcc2990aa4821...65b1",
+          badge: "Govt AISHE Synced",
+          avatar: "KS"
+        },
+        faculty: {
+          label: "Faculty Evaluator",
+          name: "Dr. Radhika Sen",
+          email: "eval.sharma@dtu.ac.in",
+          metric: "14 Capstones Calibrated",
+          audit: "Blind Peer Rubric v4",
+          hash: "0x19a0bc4ef711...88d2",
+          badge: "Evaluator Level 3",
+          avatar: "RS"
+        },
+        recruiter: {
+          label: "Enterprise Recruiter",
+          name: "Stripe Talent Acquisition",
+          email: "talent.partner@stripe-india.com",
+          metric: "Blind Audit Quota: Active",
+          audit: "Cryptographic Skill Fit",
+          hash: "0x54ec091177ba...04f2",
+          badge: "Sovereign Partner",
+          avatar: "ST"
+        },
+        superadmin: {
+          label: "Super Admin (Sovereign Root)",
+          name: "Root Enclave Sentinel",
+          email: "root@verve.network",
+          metric: "Consensus Weight: 100%",
+          audit: "Multi-Sig HSM Quorum",
+          hash: "0x0000001a7bf2...0001",
+          badge: "Consensus Authority",
+          avatar: "RT"
+        }
+      };
 
-              <button type="button" onclick="alert('Connecting to College SAML 2.0 / Shibboleth gateway...')" class="border-2 border-[#0F172A] bg-white hover:bg-slate-50 py-2.5 px-3 text-xs font-mono font-bold text-[#0F172A] shadow-[2px_2px_0px_#0F172A] active:translate-x-[1px] active:translate-y-[1px] flex items-center justify-center gap-2">
-                <svg class="w-4 h-4 text-[#0F172A]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-linejoin="miter" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                <span>Institutional SAML</span>
-              </button>
-            </div>
-          </form>
-
-          <!-- BOTTOM REGISTRATION ROW: Clear user paths for ALL roles -->
-          <div id="register-roles" class="mt-8 pt-6 border-t-2 border-[#0F172A] space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-mono font-bold uppercase text-[#0F172A]">New to VERVE? Get Started:</span>
-              <span class="text-[11px] font-mono text-[#059669] font-bold">Free Institutional Onboarding</span>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-              <a href="#register-college" class="p-2.5 border-2 border-[#0F172A] bg-[#F8FAFC] hover:bg-white text-left shadow-[2px_2px_0px_#0F172A] hover:shadow-[3px_3px_0px_#0F172A] transition-all group">
-                <span class="block text-[10px] font-mono font-bold text-[#059669] uppercase">Institutions</span>
-                <span class="block text-xs font-bold text-[#0F172A] group-hover:underline">Register College &rarr;</span>
-              </a>
-
-              <a href="#join-student" class="p-2.5 border-2 border-[#0F172A] bg-[#F8FAFC] hover:bg-white text-left shadow-[2px_2px_0px_#0F172A] hover:shadow-[3px_3px_0px_#0F172A] transition-all group">
-                <span class="block text-[10px] font-mono font-bold text-[#2563EB] uppercase">Candidates</span>
-                <span class="block text-xs font-bold text-[#0F172A] group-hover:underline">Student Join &rarr;</span>
-              </a>
-
-              <a href="#join-staff" class="p-2.5 border-2 border-[#0F172A] bg-[#F8FAFC] hover:bg-white text-left shadow-[2px_2px_0px_#0F172A] hover:shadow-[3px_3px_0px_#0F172A] transition-all group">
-                <span class="block text-[10px] font-mono font-bold text-[#7C3AED] uppercase">Faculty & T&P</span>
-                <span class="block text-xs font-bold text-[#0F172A] group-hover:underline">Staff / Evaluator &rarr;</span>
-              </a>
-
-              <a href="#recruiter-signup" class="p-2.5 border-2 border-[#0F172A] bg-[#F8FAFC] hover:bg-white text-left shadow-[2px_2px_0px_#0F172A] hover:shadow-[3px_3px_0px_#0F172A] transition-all group">
-                <span class="block text-[10px] font-mono font-bold text-[#0F172A] uppercase">Corporates</span>
-                <span class="block text-xs font-bold text-[#0F172A] group-hover:underline">Recruiter Sign Up &rarr;</span>
-              </a>
-            </div>
-          </div>
-
-        </div>
-      </section>
-
-    </div>
-  </main>
-
-  <!-- Minimal Footer -->
-  <footer class="w-full bg-white border-t-2 border-[#0F172A] py-4 px-4 sm:px-8 text-xs font-mono text-[#64748B]">
-    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-      <div class="flex items-center space-x-3">
-        <span class="font-bold text-[#0F172A]">VERVE Engine</span>
-        <span>•</span>
-        <span>Node: #TEN-8492</span>
-        <span>•</span>
-        <span class="text-[#059669] font-bold">DPDPA 2023 Compliant</span>
-        <span>•</span>
-        <span>ISO 27001 Certified</span>
-      </div>
-      <div class="flex items-center space-x-4">
-        <a href="#privacy" class="hover:text-[#0F172A] hover:underline">Privacy Policy</a>
-        <a href="#terms" class="hover:text-[#0F172A] hover:underline">Terms of Service</a>
-        <a href="#security" class="hover:text-[#0F172A] hover:underline">Security Architecture</a>
-        <a href="#contact" class="hover:text-[#0F172A] hover:underline">Help & TPO Support</a>
-      </div>
-    </div>
-  </footer>
-
-  <!-- Role Switching & Interactive Demo Script -->
-  <script>
-    const roleConfig = {
-      student: {
-        title: 'PORTAL: STUDENT',
-        mfaStatus: 'MFA: Standard / Optional',
-        mfaBadge: 'OPTIONAL FOR STUDENTS',
-        description: 'Access your verified skill graph, take 3-round practice mock drives, and share proof-backed profiles directly with visiting Tier-1 recruiters.',
-        submitText: 'Sign In as Student',
-        emailPlaceholder: 'aarav.sharma@nitdemo.ac.in',
-        emailVal: 'aarav.sharma@nitdemo.ac.in',
-        mfaRequired: false
-      },
-      tpo: {
-        title: 'PORTAL: T&P OFFICER',
-        mfaStatus: 'MFA: MANDATORY (Hardware/TOTP)',
-        mfaBadge: 'MANDATORY GOVERNANCE MFA',
-        description: 'Coordinate clash-free campus placement schedules, approve supportive faculty mentoring interventions, and export NAAC/NIRF proof reports.',
-        submitText: 'Sign In as Placement Officer',
-        emailPlaceholder: 'rajesh.rao@nitdemo.ac.in',
-        emailVal: 'rajesh.rao@nitdemo.ac.in',
-        mfaRequired: true
-      },
-      faculty: {
-        title: 'PORTAL: FACULTY EVALUATOR',
-        mfaStatus: 'MFA: MANDATORY (ECDSA Sign-off)',
-        mfaBadge: 'CRYPTO-SIGNATURE MFA',
-        description: 'Review sandboxed code submissions, grade automated telemetry benchmarks against standardized rubrics, and sign student skill attestations.',
-        submitText: 'Sign In as Faculty Evaluator',
-        emailPlaceholder: 'priya.nair@nitdemo.ac.in',
-        emailVal: 'priya.nair@nitdemo.ac.in',
-        mfaRequired: true
-      },
-      recruiter: {
-        title: 'PORTAL: CORPORATE RECRUITER',
-        mfaStatus: 'MFA: MANDATORY (Corporate SSO/TOTP)',
-        mfaBadge: 'VERIFIED RECRUITER MFA',
-        description: 'Query student candidate pools using deterministic skill-graph cutoffs, review verified GitHub/lab evidence, and issue clash-free interview slots.',
-        submitText: 'Sign In as Corporate Recruiter',
-        emailPlaceholder: 'talent@acmecloud.com',
-        emailVal: 'talent@acmecloud.com',
-        mfaRequired: true
-      },
-      admin: {
-        title: 'PORTAL: SUPER ADMIN / REGISTRAR',
-        mfaStatus: 'MFA: HARDWARE TOKEN REQUIRED (FIDO2)',
-        mfaBadge: 'ROOT AUDIT KEY REQUIRED',
-        description: 'Manage inter-institutional accreditation records, supervise AISHE demographic fairness audits, and inspect continuous SHA-256 Merkle ledger blocks.',
-        submitText: 'Sign In as Super Admin',
-        emailPlaceholder: 'registrar@nitdemo.ac.in',
-        emailVal: 'registrar@nitdemo.ac.in',
-        mfaRequired: true
-      }
-    };
-
-    let currentRole = 'student';
-
-    function setRole(roleKey, btnElement) {
-      currentRole = roleKey;
-      
-      // Update Pills styling
       const pills = document.querySelectorAll('.role-pill');
-      pills.forEach(p => p.classList.remove('active'));
-      btnElement.classList.add('active');
+      const roleName = document.getElementById('role-name');
+      const roleEmail = document.getElementById('role-email-text');
+      const roleMetric = document.getElementById('role-metric');
+      const roleAudit = document.getElementById('role-audit');
+      const roleHash = document.getElementById('role-hash');
+      const roleBadge = document.getElementById('role-verified-badge');
+      const roleAvatar = document.getElementById('role-avatar-badge');
+      const portalLabel = document.getElementById('portal-role-label');
+      const emailInput = document.getElementById('email-input');
+      const quickFillBtn = document.getElementById('quick-fill-btn');
+      let currentActiveRole = 'student';
 
-      const config = roleConfig[roleKey];
-      
-      // Update context box
-      document.getElementById('roleBadge').textContent = config.title;
-      document.getElementById('roleMfaStatus').textContent = config.mfaStatus;
-      document.getElementById('roleDescription').textContent = config.description;
-      document.getElementById('submitBtnText').textContent = config.submitText;
-      document.getElementById('mfaBadge').textContent = config.mfaBadge;
-      
-      const emailInput = document.getElementById('email');
-      emailInput.placeholder = config.emailPlaceholder;
-      emailInput.value = config.emailVal;
+      function applyRole(roleKey) {
+        currentActiveRole = roleKey;
+        const data = personas[roleKey];
+        if (!data) return;
 
-      // Visual feedback on MFA box
-      const mfaContainer = document.getElementById('mfaContainer');
-      if (config.mfaRequired) {
-        mfaContainer.classList.remove('opacity-75');
-        mfaContainer.classList.add('border-[#059669]', 'bg-[#F0FDF4]');
-      } else {
-        mfaContainer.classList.remove('border-[#059669]', 'bg-[#F0FDF4]');
-        mfaContainer.classList.add('opacity-90');
+        // Update Pill Visual States
+        pills.forEach(pill => {
+          if (pill.dataset.role === roleKey) {
+            pill.className = "role-pill active group relative flex flex-col items-center justify-center p-2 rounded-lg bg-[#00E5FF]/20 border border-[#00E5FF] text-white transition-all cursor-pointer hover:scale-[1.03]";
+            const icon = pill.querySelector('.material-symbols-outlined');
+            if (icon) icon.className = "material-symbols-outlined text-base text-[#00E5FF]";
+          } else {
+            pill.className = "role-pill group relative flex flex-col items-center justify-center p-2 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:text-white hover:border-slate-500 transition-all cursor-pointer hover:scale-[1.03]";
+            const icon = pill.querySelector('.material-symbols-outlined');
+            if (icon) icon.className = "material-symbols-outlined text-base text-slate-400 group-hover:text-cyan-300";
+          }
+        });
+
+        // Update Preview Card Text
+        if (roleName) roleName.childNodes[0].textContent = data.name + ' ';
+        if (roleEmail) roleEmail.textContent = data.email;
+        if (roleMetric) roleMetric.textContent = data.metric;
+        if (roleAudit) roleAudit.textContent = data.audit;
+        if (roleHash) roleHash.textContent = data.hash;
+        if (roleBadge) roleBadge.textContent = data.badge;
+        if (roleAvatar) roleAvatar.textContent = data.avatar;
+        if (portalLabel) portalLabel.textContent = data.label;
       }
-    }
 
-    function moveToNext(el, nextIdx) {
-      if (el.value.length >= 1) {
-        const nextInput = el.parentElement.querySelector(`input:nth-of-type(${nextIdx + 1})`);
-        if (nextInput) {
-          nextInput.focus();
+      function fillInputs(roleKey) {
+        const data = personas[roleKey];
+        if (emailInput && data) {
+          emailInput.value = data.email;
+          emailInput.classList.add('ring-2', 'ring-[#00E5FF]');
+          setTimeout(() => emailInput.classList.remove('ring-2', 'ring-[#00E5FF]'), 600);
         }
       }
-    }
 
-    function togglePasswordVisibility() {
-      const pass = document.getElementById('password');
-      if (pass.type === 'password') {
-        pass.type = 'text';
-      } else {
-        pass.type = 'password';
+      pills.forEach(pill => {
+        pill.addEventListener('click', () => {
+          const role = pill.dataset.role;
+          applyRole(role);
+          fillInputs(role);
+        });
+      });
+
+      if (quickFillBtn) {
+        quickFillBtn.addEventListener('click', () => {
+          fillInputs(currentActiveRole);
+        });
       }
-    }
 
-    function handleLoginSubmit(e) {
-      e.preventDefault();
-      const email = document.getElementById('email').value;
-      const roleText = roleConfig[currentRole].submitText;
-      const button = document.getElementById('submitBtn');
-      
-      button.disabled = true;
-      button.innerHTML = `
-        <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-        </svg>
-        Verifying Cryptographic Handshake...
-      `;
+      // MFA Digits Auto Tab
+      const mfaInputs = document.querySelectorAll('.mfa-digit');
+      mfaInputs.forEach((input, index) => {
+        input.addEventListener('keyup', (e) => {
+          if (e.key >= '0' && e.key <= '9') {
+            if (index < mfaInputs.length - 1) {
+              mfaInputs[index + 1].focus();
+              mfaInputs[index + 1].select();
+            }
+          } else if (e.key === 'Backspace' && index > 0) {
+            mfaInputs[index - 1].focus();
+          }
+        });
+      });
 
-      setTimeout(() => {
-        button.innerHTML = `
-          <svg class="w-4 h-4 mr-1 text-white inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-linejoin="miter" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
-          Authenticated! Redirecting to Workspace...
-        `;
-        button.classList.remove('bg-[#059669]');
-        button.classList.add('bg-[#047857]');
-        
+      // Password Toggle
+      const togglePassBtn = document.getElementById('toggle-password');
+      const passInput = document.getElementById('password-input');
+      if (togglePassBtn && passInput) {
+        togglePassBtn.addEventListener('click', () => {
+          const isPassword = passInput.type === 'password';
+          passInput.type = isPassword ? 'text' : 'password';
+          togglePassBtn.innerHTML = isPassword 
+            ? '<span class="material-symbols-outlined text-lg text-cyan-600">visibility_off</span>' 
+            : '<span class="material-symbols-outlined text-lg">visibility</span>';
+        });
+      }
+
+      // Form Submit Feedback State
+      window.triggerAuthSuccess = function() {
+        const btn = document.getElementById('submit-auth-btn');
+        const btnText = document.getElementById('btn-text');
+        if (!btn || !btnText) return;
+
+        btnText.innerHTML = '<span class="inline-block animate-spin mr-2">⟳</span> Attesting ZK Proof...';
+        btn.classList.add('opacity-80', 'pointer-events-none');
+
         setTimeout(() => {
-          alert(`Success! Handshake verified for ${email} with role: ${currentRole.toUpperCase()}. Redirecting to active dashboard.`);
-          button.disabled = false;
-          button.innerHTML = `
-            <span>${roleConfig[currentRole].submitText}</span>
-            <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-linejoin="miter" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
-          `;
-        }, 800);
-      }, 1000);
-    }
+          btnText.innerHTML = 'Identity Ledger Verified ✓';
+          btn.classList.remove('from-[#06B6D4]', 'via-[#2563EB]', 'to-[#7C3AED]');
+          btn.classList.add('bg-emerald-600');
+          setTimeout(() => {
+            btnText.innerHTML = 'Verify & Enter Portal →';
+            btn.classList.remove('bg-emerald-600', 'opacity-80', 'pointer-events-none');
+            btn.classList.add('from-[#06B6D4]', 'via-[#2563EB]', 'to-[#7C3AED]');
+          }, 2000);
+        }, 1200);
+      };
 
-    function toggleTheme() {
-      const btn = document.getElementById('themeBtn');
-      if (document.body.classList.contains('dark-preview')) {
-        document.body.classList.remove('dark-preview');
-        document.body.style.backgroundColor = '#F8FAFC';
-        btn.querySelector('span').textContent = 'LIGHT';
-      } else {
-        document.body.classList.add('dark-preview');
-        document.body.style.backgroundColor = '#EEF2F6';
-        btn.querySelector('span').textContent = 'WARM SLATE';
-      }
-    }
+    })();
   </script>
-</body>
-</html>
+</div></main><footer class="w-full py-4 px-6 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-on-surface-variant font-label bg-surface/60 backdrop-blur-md"><div class="flex items-center gap-4"><span>© 2025 VERVE Identity Systems</span><span class="w-1 h-1 rounded-full bg-outline-variant"></span><span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">gavel</span> SOC2 Type II Certified</span></div><div class="flex items-center gap-6"><a class="hover:text-on-surface transition-colors" data-path="privacy-policy" href="#">Privacy Policy</a><a class="hover:text-on-surface transition-colors" data-path="terms-of-service" href="#">Terms of Service</a><a class="hover:text-on-surface transition-colors" data-path="security-protocols" href="#">System Status</a></div></footer></body></html>

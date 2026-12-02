@@ -1,475 +1,712 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><title>VERVE — Registration Hub</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Public+Sans:wght@500;600&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"on-tertiary-fixed":"#250059","tertiary":"#712edd","on-primary-fixed-variant":"#005137","surface":"#f7f9fb","tertiary-fixed":"#ebddff","on-tertiary-fixed-variant":"#5b00c5","secondary":"#006398","primary-container":"#00855d","surface-container":"#eceef0","surface-dim":"#d8dadc","tertiary-container":"#8b4ef7","on-error":"#ffffff","surface-container-low":"#f2f4f6","error-container":"#ffdad6","on-primary-container":"#f5fff7","on-primary":"#ffffff","primary-fixed":"#85f8c4","tertiary-fixed-dim":"#d3bbff","inverse-surface":"#2d3133","on-tertiary-container":"#fffbff","on-primary-fixed":"#002114","surface-variant":"#e0e3e5","secondary-container":"#5bb8fe","on-error-container":"#93000a","on-surface-variant":"#3d4a42","on-secondary-fixed":"#001d31","background":"#f7f9fb","surface-container-high":"#e6e8ea","inverse-primary":"#68dba9","outline-variant":"#bccac0","primary":"#006948","inverse-on-surface":"#eff1f3","primary-fixed-dim":"#68dba9","surface-tint":"#006c4a","outline":"#6d7a72","secondary-fixed":"#cce5ff","on-secondary-fixed-variant":"#004b73","error":"#ba1a1a","on-surface":"#191c1e","surface-bright":"#f7f9fb","on-secondary":"#ffffff","surface-container-highest":"#e0e3e5","surface-container-lowest":"#ffffff","on-secondary-container":"#00476e","on-background":"#191c1e","on-tertiary":"#ffffff","secondary-fixed-dim":"#93ccff"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{},"fontFamily":{"headline":["Space Grotesk"],"display":["Space Grotesk"],"body":["Plus Jakarta Sans"],"label":["Public Sans"]},"fontSize":{}}}}</script><style id="verve-sharp-override">*, *::before, *::after { border-radius: 2px !important; }html.dark body { background-color: #070a12 !important; color: #f8fafc !important; }</style></head><body class="bg-surface font-body text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 z-50 bg-surface-container-lowest border-b-2 border-[#0F172A]"><div class="h-16 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-6"><div class="flex items-center gap-3"><a class="flex items-center gap-2 group" data-path="registration-hub" href="#"><span class="text-2xl font-headline font-bold tracking-tight text-on-surface group-hover:text-primary transition-colors">VERVE</span></a><span class="px-2 py-0.5 text-[11px] font-headline font-bold uppercase tracking-wider bg-surface-container-high text-[#0F172A] border-2 border-[#0F172A] rounded">REGISTRATION HUB</span></div><nav class="hidden md:flex items-center gap-8" data-active-classes="text-on-surface font-semibold underline decoration-2 underline-offset-8 decoration-primary"><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors font-medium" data-path="colleges" href="#">Colleges</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors font-medium" data-path="security-and-dpdp" href="#">Security &amp; DPDP</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors font-medium" data-path="sign-in" href="#">Already have an account? Sign In</a></nav><div class="flex items-center gap-4"><button aria-label="Toggle color mode" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-semibold text-[#0F172A] bg-surface-container-low border-2 border-[#0F172A] rounded hover:bg-surface-container-high transition-colors" type="button"><span>LIGHT</span><span class="text-outline">/</span><span>DARK</span></button><a class="inline-flex items-center justify-center px-4 py-1.5 text-sm font-headline font-bold text-on-primary bg-primary border-2 border-[#0F172A] rounded shadow-[2px_2px_0_0_#0F172A] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0_0_#0F172A] transition-all" data-path="sign-in" href="#">Sign In</a><img src="/verve-logo.svg" alt="VERVE Logo" class="h-9 w-9 object-contain bg-slate-950 p-1 border-2 border-[#0F172A] shrink-0" /></div></div></header><main class="w-full pt-16 bg-surface min-h-[calc(100vh-80px)]"><div class="flex flex-col w-full">
-<!-- Top Meta Ribbon -->
-<section class="w-full bg-surface-container-low border-b-2 border-[#0F172A]">
-<div class="max-w-7xl mx-auto px-6 lg:px-12 py-3 flex flex-wrap items-center justify-between gap-4">
-<div class="flex items-center gap-2">
-<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-mono font-bold uppercase tracking-wider bg-surface-container-lowest text-on-surface border-2 border-[#0F172A] rounded">
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Public+Sans:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "background": "#f5f7f9",
+          "on-secondary-container": "#5b00c7",
+          "surface-container": "#e5e9eb",
+          "surface-container-high": "#dfe3e6",
+          "secondary-fixed-dim": "#d0b8ff",
+          "surface-container-low": "#eef1f3",
+          "on-secondary": "#f8f0ff",
+          "surface-tint": "#006576",
+          "secondary": "#702ae1",
+          "on-primary": "#def7ff",
+          "primary-dim": "#005867",
+          "error-container": "#fb5151",
+          "error": "#b31b25",
+          "surface-dim": "#d0d5d8",
+          "inverse-primary": "#53ddfc",
+          "on-primary-container": "#004b58",
+          "secondary-dim": "#6411d5",
+          "surface-bright": "#f5f7f9",
+          "tertiary-fixed": "#f189ff",
+          "surface-container-highest": "#d9dde0",
+          "error-dim": "#9f0519",
+          "primary-fixed-dim": "#40ceed",
+          "on-tertiary-fixed": "#2f0039",
+          "on-error-container": "#570008",
+          "on-secondary-fixed-variant": "#6514d6",
+          "surface-container-lowest": "#ffffff",
+          "on-error": "#ffefee",
+          "primary-container": "#53ddfc",
+          "on-tertiary-fixed-variant": "#650078",
+          "inverse-on-surface": "#9a9d9f",
+          "on-surface": "#2c2f31",
+          "tertiary-container": "#f189ff",
+          "secondary-fixed": "#dcc9ff",
+          "on-surface-variant": "#595c5e",
+          "on-primary-fixed-variant": "#005564",
+          "tertiary-fixed-dim": "#e677f7",
+          "outline": "#747779",
+          "secondary-container": "#dcc9ff",
+          "tertiary": "#9328a7",
+          "surface": "#f5f7f9",
+          "on-tertiary": "#ffeefb",
+          "surface-variant": "#d9dde0",
+          "outline-variant": "#abadaf",
+          "on-primary-fixed": "#003640",
+          "tertiary-dim": "#85169a",
+          "inverse-surface": "#0b0f10",
+          "primary-fixed": "#53ddfc",
+          "on-tertiary-container": "#570067",
+          "on-background": "#2c2f31",
+          "on-secondary-fixed": "#430097",
+          "primary": "#006576"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {},
+        "fontFamily": {
+          "headline": [
+            "Space Grotesk"
+          ],
+          "display": [
+            "Space Grotesk"
+          ],
+          "body": [
+            "Plus Jakarta Sans"
+          ],
+          "label": [
+            "Public Sans"
+          ]
+        },
+        "fontSize": {}
+      }
+    }
+  }</script><style id="verve-prism-override">
+  html.dark body { background-color: #050814 !important; color: #f8fafc !important; }
+  html.dark section.bg-white, html.dark div.bg-white, html.dark .bg-slate-50, html.dark .bg-ice {
+    background-color: #0b1124 !important;
+    color: #f8fafc !important;
+  }
+  html.dark .bg-slate-50\/80, html.dark .bg-white\/90, html.dark .bg-white\/80 {
+    background-color: rgba(11, 17, 36, 0.92) !important;
+  }
+  html.dark .text-slate-900, html.dark .text-slate-800, html.dark .text-obsidian { color: #f8fafc !important; }
+  html.dark .text-slate-700, html.dark .text-slate-600 { color: #cbd5e1 !important; }
+  html.dark .border-slate-200, html.dark .border-slate-200\/80, html.dark .border-slate-300 {
+    border-color: #26345a !important;
+  }
+  html.dark .bg-slate-100 { background-color: #121b38 !important; }
+  html.dark .role-tab.bg-white { background-color: #121b38 !important; color: #e2e8f0 !important; }
+</style>
+</head><body data-verve-logo="/verve-logo.svg" class="bg-background font-body text-on-surface min-h-screen flex flex-col antialiased selection:bg-primary-container selection:text-on-primary-container"><header class="fixed top-0 left-0 right-0 z-50 bg-inverse-surface/95 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.06)]"><div class="h-16 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between"><div class="flex items-center gap-4"><div class="flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-surface-container-lowest/10 flex items-center justify-center p-1.5 ring-1 ring-white/10"><svg class="w-full h-full" fill="none" viewbox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><path d="M4 7L16 27L28 7H21L16 17L11 7H4Z" fill="url(#verve-ribbon-grad)"></path><defs><lineargradient gradientunits="userSpaceOnUse" id="verve-ribbon-grad" x1="4" x2="28" y1="7" y2="27"><stop stop-color="#10B981"></stop><stop offset="0.35" stop-color="#00E5FF"></stop><stop offset="0.7" stop-color="#2563EB"></stop><stop offset="1" stop-color="#E879F9"></stop></lineargradient></defs></svg></div><div class="flex flex-col"><span class="font-headline text-xs font-bold tracking-wider text-surface uppercase">VERVE Sovereign Identity Fabric</span><span class="font-label text-[10px] tracking-widest text-inverse-on-surface uppercase">Registration Gateway // v4.2</span></div></div><div class="hidden xl:flex items-center gap-2 pl-4 py-1 border-l border-white/10"><span class="flex h-2 w-2 relative"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-container opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-primary-container"></span></span><span class="font-label text-[10px] uppercase tracking-wider text-primary-container font-semibold">FIPS 140-3 Validated</span><span class="text-[10px] text-inverse-on-surface font-mono px-1.5 py-0.5 rounded bg-white/5">TLS 1.3 / E2EE</span></div></div><nav class="hidden md:flex items-center gap-6" data-active-classes="bg-surface-container text-on-surface font-semibold"><a aria-current="page" class="uppercase tracking-wider transition-colors bg-surface-container text-on-surface font-semibold" data-path="registration-wizard" href="#">Enrollment</a><a class="font-label text-xs uppercase tracking-wider text-inverse-on-surface hover:text-surface transition-colors" data-path="credential-issuer" href="#">Credential Proofs</a><a class="font-label text-xs uppercase tracking-wider text-inverse-on-surface hover:text-surface transition-colors" data-path="compliance-attestation" href="#">Attestation</a><a class="font-label text-xs uppercase tracking-wider text-inverse-on-surface hover:text-surface transition-colors" data-path="fabric-nodes" href="#">Node Registry</a></nav><div class="flex items-center gap-4"><a class="inline-flex items-center gap-1.5 text-xs font-label uppercase tracking-wider text-primary-fixed hover:text-white transition-colors" data-path="passport-login" href="#"><span>Sign in to Passport</span><span class="material-symbols-outlined text-[16px]">north_east</span></a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full flex-1 pt-16 bg-background"><div class="flex flex-col w-full">
+<!-- Top Technical Protocol Band -->
+<section class="relative w-full bg-surface-container-low px-6 lg:px-12 py-10 overflow-hidden">
+<!-- Subtle Ambient Prism Flares (Contained) -->
+<div class="absolute -top-24 -left-20 w-96 h-96 rounded-full bg-primary-container/20 blur-3xl pointer-events-none"></div>
+<div class="absolute top-1/2 -right-32 w-96 h-96 rounded-full bg-secondary-container/25 blur-3xl pointer-events-none"></div>
+<div class="max-w-7xl mx-auto relative z-10 flex flex-col gap-6">
+<!-- Breadcrumb & Hardware Enclave Badges -->
+<div class="flex flex-wrap items-center justify-between gap-4">
+<div class="flex items-center gap-2 text-xs font-mono tracking-wider">
+<span class="px-2 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-medium">ENROLLMENT PROTOCOL V2.4</span>
+<span class="text-outline">/</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-surface-container-lowest text-primary font-semibold shadow-sm">
 <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
-          VERVE UNIFIED ONBOARDING · V2.4 DPDP READY
-        </span>
+            SHA-256 ISOLATED ONBOARDING
+          </span>
+<span class="text-outline">/</span>
+<span class="text-on-surface-variant uppercase font-label">DID:VERVE:GENESIS</span>
 </div>
-<div class="flex items-center gap-4 text-xs font-mono">
-<span class="text-on-surface-variant hidden sm:inline">CAMPUS ENROLMENT MESH</span>
-<span class="px-2.5 py-0.5 bg-primary-fixed text-on-primary-fixed border-2 border-[#0F172A] rounded font-bold">
-          ACTIVE INSTITUTIONAL NODES: 428 · LIVE SYNC
-        </span>
+<div class="flex items-center gap-3">
+<div class="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded bg-surface-container-lowest text-[11px] font-mono text-on-surface-variant shadow-sm">
+<span class="material-symbols-outlined text-sm text-primary">dns</span>
+<span>NODE: AP-SOUTH-1 (MUMBAI)</span>
+</div>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-secondary-container text-on-secondary-container font-label text-[11px] font-bold tracking-wide">
+<span class="material-symbols-outlined text-xs">verified_user</span>
+            DPDP 2023 COMPLIANT
+          </span>
 </div>
 </div>
-</section>
-<!-- Hero Header Section -->
-<section class="w-full bg-surface py-10 lg:py-14 border-b-2 border-[#0F172A]">
-<div class="max-w-7xl mx-auto px-6 lg:px-12">
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-<div class="lg:col-span-8 flex flex-col gap-4">
-<h1 class="text-3xl sm:text-4xl lg:text-5xl font-headline font-bold text-on-surface tracking-tight uppercase">
-            CREATE YOUR VERVE ACCOUNT.
+<!-- Main Section Header -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-2">
+<div class="max-w-3xl">
+<p class="font-label text-xs uppercase tracking-widest text-primary font-bold mb-2">Cryptographic Stakeholder Provisioning</p>
+<h1 class="font-headline text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-on-surface leading-tight">
+            Initialize Sovereign <br class="hidden sm:inline"/>Ledger Identity.
           </h1>
-<p class="text-base sm:text-lg text-on-surface-variant font-body leading-relaxed max-w-3xl">
-            One verified platform connecting students, college placement cells, faculty evaluators, and campus hiring teams. Choose your registration path below to begin cryptographic skill provenance.
+<p class="mt-3 text-sm md:text-base text-on-surface-variant max-w-2xl leading-relaxed">
+            Multi-stakeholder zero-knowledge cryptographic enrollment bridging India’s top tier academic institutions, engineering candidates, faculty evaluators, and blind-audited enterprise recruiters.
           </p>
 </div>
-<div class="lg:col-span-4 flex flex-col gap-3 lg:items-end">
-<div class="bg-surface-container-lowest border-2 border-[#0F172A] p-4 rounded shadow-[3px_3px_0_0_#0F172A] w-full max-w-xs">
-<div class="flex items-center justify-between mb-2">
-<span class="text-xs font-mono font-bold text-on-surface">SECURITY LEVEL</span>
-<span class="text-[11px] font-mono px-1.5 py-0.5 bg-surface-container-high border border-[#0F172A] rounded text-[#065F46] font-bold">EAL 6+</span>
+<!-- Quick Track Status Counter -->
+<div class="flex items-center gap-4 bg-surface-container-lowest p-3 rounded-xl shadow-sm self-start md:self-auto">
+<div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">hub</span>
 </div>
-<div class="text-xs text-on-surface-variant leading-snug">
-              Direct integration with AICTE, AISHE &amp; National Academic Depository (NAD) frameworks.
-            </div>
-</div>
+<div class="flex flex-col">
+<span class="text-[10px] font-label font-bold uppercase tracking-wider text-on-surface-variant">Active Fabric Nodes</span>
+<span class="font-mono text-base font-bold text-on-surface">1,482 Enclaves Live</span>
 </div>
 </div>
-<!-- Registration Type 4-Card Selector Grid -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
-<!-- Card 1: Active Student Card -->
-<div class="bg-surface-container-lowest border-2 border-primary rounded p-5 shadow-[4px_4px_0_0_#006948] flex flex-col justify-between transition-transform relative">
-<span class="absolute -top-3 right-4 px-2 py-0.5 text-[10px] font-mono font-bold uppercase bg-primary text-on-primary border border-[#0F172A] rounded">
-            CURRENT SELECTION
-          </span>
-<div>
-<div class="flex items-center justify-between mb-3">
-<div class="w-10 h-10 bg-primary-fixed border-2 border-[#0F172A] rounded flex items-center justify-center text-on-primary-fixed">
-<span class="material-symbols-outlined text-2xl">school</span>
-</div>
-<span class="text-[11px] font-mono font-bold px-2 py-0.5 bg-[#ECFDF5] text-[#065F46] border border-[#065F46] rounded">
-                INSTANT VERIFY
-              </span>
-</div>
-<h3 class="text-lg font-headline font-bold text-on-surface leading-tight mb-1">
-              1. Student Registration
-            </h3>
-<p class="text-xs text-on-surface-variant leading-normal">
-              Join via T&amp;P Invite Code or institutional college email domain.
-            </p>
-</div>
-<div class="mt-4 pt-3 border-t-2 border-surface-container-high flex items-center justify-between">
-<span class="text-xs font-headline font-bold text-primary flex items-center gap-1">
-              ACTIVE PATH <span class="material-symbols-outlined text-sm">arrow_forward</span>
-</span>
-<span class="w-2 h-2 rounded-full bg-primary"></span>
-</div>
-</div>
-<!-- Card 2: College / T&P -->
-<a class="group bg-surface-container-lowest hover:bg-surface-container-low border-2 border-[#0F172A] rounded p-5 shadow-[3px_3px_0_0_#0F172A] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_#0F172A] transition-all flex flex-col justify-between" href="#college-path">
-<div>
-<div class="flex items-center justify-between mb-3">
-<div class="w-10 h-10 bg-surface-container border-2 border-[#0F172A] rounded flex items-center justify-center text-on-surface">
-<span class="material-symbols-outlined text-2xl">account_balance</span>
-</div>
-<span class="text-[11px] font-mono font-bold px-2 py-0.5 bg-surface-container-high text-on-surface-variant border border-[#0F172A] rounded">
-                ADMIN APPROVAL
-              </span>
-</div>
-<h3 class="text-lg font-headline font-bold text-on-surface leading-tight mb-1">
-              2. College / T&amp;P Cell
-            </h3>
-<p class="text-xs text-on-surface-variant leading-normal">
-              Register institution with verified AISHE code &amp; institutional portal keys.
-            </p>
-</div>
-<div class="mt-4 pt-3 border-t-2 border-surface-container-high flex items-center justify-between text-xs font-headline font-bold text-on-surface-variant group-hover:text-on-surface">
-<span>SELECT ROUTE</span>
-<span class="material-symbols-outlined text-sm group-hover:translate-x-1 transition-transform">arrow_forward</span>
-</div>
-</a>
-<!-- Card 3: Faculty / Staff -->
-<a class="group bg-surface-container-lowest hover:bg-surface-container-low border-2 border-[#0F172A] rounded p-5 shadow-[3px_3px_0_0_#0F172A] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_#0F172A] transition-all flex flex-col justify-between" href="#faculty-path">
-<div>
-<div class="flex items-center justify-between mb-3">
-<div class="w-10 h-10 bg-surface-container border-2 border-[#0F172A] rounded flex items-center justify-center text-on-surface">
-<span class="material-symbols-outlined text-2xl">verified_user</span>
-</div>
-<span class="text-[11px] font-mono font-bold px-2 py-0.5 bg-[#FFFBEB] text-[#92400E] border border-[#92400E] rounded">
-                INVITE ONLY
-              </span>
-</div>
-<h3 class="text-lg font-headline font-bold text-on-surface leading-tight mb-1">
-              3. Faculty / Staff
-            </h3>
-<p class="text-xs text-on-surface-variant leading-normal">
-              Join your department rubric sign-off bench with an authorized staff token.
-            </p>
-</div>
-<div class="mt-4 pt-3 border-t-2 border-surface-container-high flex items-center justify-between text-xs font-headline font-bold text-on-surface-variant group-hover:text-on-surface">
-<span>SELECT ROUTE</span>
-<span class="material-symbols-outlined text-sm group-hover:translate-x-1 transition-transform">arrow_forward</span>
-</div>
-</a>
-<!-- Card 4: Recruiter -->
-<a class="group bg-surface-container-lowest hover:bg-surface-container-low border-2 border-[#0F172A] rounded p-5 shadow-[3px_3px_0_0_#0F172A] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_#0F172A] transition-all flex flex-col justify-between" href="#recruiter-path">
-<div>
-<div class="flex items-center justify-between mb-3">
-<div class="w-10 h-10 bg-secondary-fixed border-2 border-[#0F172A] rounded flex items-center justify-center text-secondary">
-<span class="material-symbols-outlined text-2xl">business_center</span>
-</div>
-<span class="text-[11px] font-mono font-bold px-2 py-0.5 bg-[#EFF6FF] text-[#1E40AF] border border-[#1E40AF] rounded">
-                CIN &amp; DOMAIN
-              </span>
-</div>
-<h3 class="text-lg font-headline font-bold text-on-surface leading-tight mb-1">
-              4. Recruiter / Firm
-            </h3>
-<p class="text-xs text-on-surface-variant leading-normal">
-              Corporate hiring setup, placement drive requesting, and rubric shortlists.
-            </p>
-</div>
-<div class="mt-4 pt-3 border-t-2 border-surface-container-high flex items-center justify-between text-xs font-headline font-bold text-on-surface-variant group-hover:text-on-surface">
-<span>SELECT ROUTE</span>
-<span class="material-symbols-outlined text-sm group-hover:translate-x-1 transition-transform">arrow_forward</span>
-</div>
-</a>
 </div>
 </div>
 </section>
-<!-- Main Split Workspace -->
-<section class="w-full bg-surface-container-low py-10 lg:py-16">
-<div class="max-w-7xl mx-auto px-6 lg:px-12">
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-<!-- LEFT COLUMN: Primary Registration Form -->
-<div class="lg:col-span-7 bg-surface-container-lowest border-2 border-[#0F172A] rounded p-6 sm:p-8 shadow-[6px_6px_0_0_#0F172A]">
-<!-- Card Header & Toggle -->
-<div class="border-b-2 border-[#0F172A] pb-6 mb-6">
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<!-- Prism Multi-Track Selector Ribbon (4 Spectrum Corners) -->
+<section class="w-full max-w-7xl mx-auto px-6 lg:px-12 -mt-4 z-20">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="track-selector">
+<!-- Track 1: Student / Candidate (Mint Spectrum) -->
+<div class="track-card cursor-pointer group relative bg-surface-container-lowest p-5 rounded-xl shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl bg-gradient-to-b from-transparent to-surface-container-low/40" data-track="student">
+<div class="absolute top-0 left-0 right-0 h-1 rounded-t-xl bg-[#10B981]"></div>
+<div class="flex items-start justify-between mb-4">
+<div class="w-11 h-11 rounded-lg bg-[#10B981]/15 text-[#059669] flex items-center justify-center transition-transform group-hover:scale-110">
+<span class="material-symbols-outlined text-2xl">school</span>
+</div>
+<span class="text-[10px] font-mono font-bold tracking-wider px-2 py-0.5 rounded bg-[#10B981]/15 text-[#047857] uppercase">Auto-ZKP Enclave</span>
+</div>
+<div class="flex flex-col">
+<span class="text-[11px] font-label font-semibold text-[#059669] uppercase tracking-wider">Decentralized Proofs</span>
+<h3 class="font-headline text-lg font-bold text-on-surface mt-0.5">Student / Candidate</h3>
+<p class="text-xs text-on-surface-variant mt-2 line-clamp-3 leading-relaxed">
+            Bind GitHub commits, live IDE benchmarks, AST verified skills &amp; DigiLocker eID with full cryptographic sovereignty.
+          </p>
+</div>
+<div class="mt-4 pt-3 flex items-center justify-between text-xs font-label font-semibold text-[#059669]">
+<span class="flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+<span>Select Track</span>
+<span class="material-symbols-outlined text-sm">arrow_forward</span>
+</span>
+<span class="text-[10px] font-mono text-outline">ED25519-ZKP</span>
+</div>
+</div>
+<!-- Track 2: College / T&P Cell (Cyan Spectrum - ACTIVE DEFAULT) -->
+<div class="track-card cursor-pointer group relative bg-surface-container-lowest p-5 rounded-xl shadow-xl transition-all duration-300 ring-2 ring-primary -translate-y-1 bg-gradient-to-b from-primary/5 to-surface-container-low/40" data-track="college">
+<div class="absolute top-0 left-0 right-0 h-1 rounded-t-xl bg-[#00E5FF]"></div>
+<div class="flex items-start justify-between mb-4">
+<div class="w-11 h-11 rounded-lg bg-primary/15 text-primary flex items-center justify-center transition-transform group-hover:scale-110">
+<span class="material-symbols-outlined text-2xl">apartment</span>
+</div>
+<span class="text-[10px] font-mono font-bold tracking-wider px-2 py-0.5 rounded bg-primary text-on-primary uppercase">Institutional Master</span>
+</div>
+<div class="flex flex-col">
+<span class="text-[11px] font-label font-semibold text-primary uppercase tracking-wider">Campus Node Authority</span>
+<h3 class="font-headline text-lg font-bold text-on-surface mt-0.5">College / T&amp;P Cell</h3>
+<p class="text-xs text-on-surface-variant mt-2 line-clamp-3 leading-relaxed">
+            Provision accredited student batches, manage campus placement drives, and issue cryptographic certificates.
+          </p>
+</div>
+<div class="mt-4 pt-3 flex items-center justify-between text-xs font-label font-bold text-primary">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">check_circle</span>
+<span id="active-track-label">Active Enrollment Track</span>
+</span>
+<span class="text-[10px] font-mono text-on-surface-variant">AISHE-ANCHOR</span>
+</div>
+</div>
+<!-- Track 3: Faculty Evaluator (Cobalt Spectrum) -->
+<div class="track-card cursor-pointer group relative bg-surface-container-lowest p-5 rounded-xl shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl bg-gradient-to-b from-transparent to-surface-container-low/40" data-track="faculty">
+<div class="absolute top-0 left-0 right-0 h-1 rounded-t-xl bg-[#2563EB]"></div>
+<div class="flex items-start justify-between mb-4">
+<div class="w-11 h-11 rounded-lg bg-[#2563EB]/15 text-[#1D4ED8] flex items-center justify-center transition-transform group-hover:scale-110">
+<span class="material-symbols-outlined text-2xl">history_edu</span>
+</div>
+<span class="text-[10px] font-mono font-bold tracking-wider px-2 py-0.5 rounded bg-[#2563EB]/15 text-[#1E40AF] uppercase">FIPS-Signer</span>
+</div>
+<div class="flex flex-col">
+<span class="text-[11px] font-label font-semibold text-[#2563EB] uppercase tracking-wider">Rubric Attestation</span>
+<h3 class="font-headline text-lg font-bold text-on-surface mt-0.5">Faculty Evaluator</h3>
+<p class="text-xs text-on-surface-variant mt-2 line-clamp-3 leading-relaxed">
+            Deterministic project grading, lab evaluation rubrics, and tamper-evident viva/oral defense verification.
+          </p>
+</div>
+<div class="mt-4 pt-3 flex items-center justify-between text-xs font-label font-semibold text-[#2563EB]">
+<span class="flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+<span>Select Track</span>
+<span class="material-symbols-outlined text-sm">arrow_forward</span>
+</span>
+<span class="text-[10px] font-mono text-outline">BLS12-381</span>
+</div>
+</div>
+<!-- Track 4: Enterprise Recruiter (Violet/Magenta Spectrum) -->
+<div class="track-card cursor-pointer group relative bg-surface-container-lowest p-5 rounded-xl shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl bg-gradient-to-b from-transparent to-surface-container-low/40" data-track="recruiter">
+<div class="absolute top-0 left-0 right-0 h-1 rounded-t-xl bg-gradient-to-r from-secondary to-tertiary"></div>
+<div class="flex items-start justify-between mb-4">
+<div class="w-11 h-11 rounded-lg bg-secondary/15 text-secondary flex items-center justify-center transition-transform group-hover:scale-110">
+<span class="material-symbols-outlined text-2xl">cases</span>
+</div>
+<span class="text-[10px] font-mono font-bold tracking-wider px-2 py-0.5 rounded bg-tertiary-container text-on-tertiary-container uppercase">Blind-Talent Pool</span>
+</div>
+<div class="flex flex-col">
+<span class="text-[11px] font-label font-semibold text-secondary uppercase tracking-wider">Zero-Bias Screening</span>
+<h3 class="font-headline text-lg font-bold text-on-surface mt-0.5">Enterprise Recruiter</h3>
+<p class="text-xs text-on-surface-variant mt-2 line-clamp-3 leading-relaxed">
+            Direct AST pipeline access, bias-masked candidate shortlisting, and verified skill lock for instant hires.
+          </p>
+</div>
+<div class="mt-4 pt-3 flex items-center justify-between text-xs font-label font-semibold text-secondary">
+<span class="flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+<span>Select Track</span>
+<span class="material-symbols-outlined text-sm">arrow_forward</span>
+</span>
+<span class="text-[10px] font-mono text-outline">DPDP-CIN</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Technical Blueprint 2-Column Body Layout -->
+<section class="w-full max-w-7xl mx-auto px-6 lg:px-12 py-12">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+<!-- LEFT COLUMN: Blueprint Execution Timeline (4 Cols) -->
+<aside class="lg:col-span-4 flex flex-col gap-6">
+<div class="bg-surface-container-lowest p-6 rounded-2xl shadow-sm flex flex-col gap-6">
+<div class="flex items-center justify-between border-b border-surface-container pb-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl">account_tree</span>
+<h2 class="font-headline text-base font-bold text-on-surface">Execution Blueprint</h2>
+</div>
+<span class="text-[11px] font-mono text-on-surface-variant font-semibold">STAGE 1 / 3</span>
+</div>
+<!-- Vertical Timeline Steps -->
+<div class="relative flex flex-col gap-8 pl-4">
+<!-- Connecting Trace Line -->
+<div class="absolute left-7 top-4 bottom-4 w-0.5 bg-surface-container"></div>
+<!-- Step 1: Active -->
+<div class="relative flex items-start gap-4">
+<div class="w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center text-xs font-bold font-mono z-10 shadow-sm ring-4 ring-primary/20">
+                1
+              </div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2">
+<span class="font-headline text-sm font-bold text-on-surface">Domain &amp; Authority Proof</span>
+<span class="w-2 h-2 rounded-full bg-primary animate-ping"></span>
+</div>
+<p class="text-xs text-on-surface-variant mt-1 leading-relaxed">
+                  Whitelisted academic domains (<code class="font-mono text-primary font-bold">.edu</code>, <code class="font-mono text-primary font-bold">.ac.in</code>) or cryptographic enterprise invite tokens are verified against the enclave node.
+                </p>
+<div class="mt-2.5 inline-flex items-center gap-1.5 px-2 py-1 rounded bg-surface-container-low text-[10px] font-mono text-primary font-semibold">
+<span class="material-symbols-outlined text-xs">lock_clock</span>
+<span>ENCLAVE DISPATCH: READY</span>
+</div>
+</div>
+</div>
+<!-- Step 2: Next -->
+<div class="relative flex items-start gap-4">
+<div class="w-6 h-6 rounded-full bg-surface-container text-on-surface-variant flex items-center justify-center text-xs font-bold font-mono z-10">
+                2
+              </div>
+<div class="flex flex-col min-w-0">
+<span class="font-headline text-sm font-bold text-on-surface-variant">Isolated Tenant &amp; Key Provisioning</span>
+<p class="text-xs text-on-surface-variant/80 mt-1 leading-relaxed">
+                  Dedicated Ed25519 identity keypair generated strictly in localized Tier-4 Indian sovereign HSM enclaves.
+                </p>
+<span class="mt-2 text-[10px] font-mono text-outline uppercase">Queue: Awaiting Step 1 Complete</span>
+</div>
+</div>
+<!-- Step 3: Pending -->
+<div class="relative flex items-start gap-4">
+<div class="w-6 h-6 rounded-full bg-surface-container text-on-surface-variant flex items-center justify-center text-xs font-bold font-mono z-10">
+                3
+              </div>
+<div class="flex flex-col min-w-0">
+<span class="font-headline text-sm font-bold text-on-surface-variant">Plain-English Attestation Rubric</span>
+<p class="text-xs text-on-surface-variant/80 mt-1 leading-relaxed">
+                  Zero hidden algorithms. Placement rules, weightings, and peer validation hashes are published to your institution portal.
+                </p>
+</div>
+</div>
+</div>
+</div>
+<!-- Technical DPDP Callout Card -->
+<div class="bg-surface-container-lowest p-6 rounded-2xl shadow-sm relative overflow-hidden">
+<div class="absolute -right-8 -bottom-8 w-32 h-32 rounded-full bg-secondary-container/30 blur-2xl pointer-events-none"></div>
+<div class="flex items-center gap-2 mb-3">
+<span class="material-symbols-outlined text-secondary text-xl">gavel</span>
+<h3 class="font-headline text-sm font-bold text-on-surface">DPDP Act 2023 Guarantee</h3>
+</div>
+<p class="text-xs text-on-surface-variant leading-relaxed">
+            Data Principal rights preserved at the hardware layer. Zero third-party LLM scraping, full data sovereignty within Indian geography, and cryptographic deletion receipts.
+          </p>
+<div class="mt-4 flex flex-col gap-2 pt-3 border-t border-surface-container text-xs font-mono">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span>Geographic Residency:</span>
+<span class="font-bold text-on-surface">100% IN-COUNTRY</span>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant">
+<span>Consent Revocation:</span>
+<span class="font-bold text-[#059669]">IMMEDIATE ZKP NULLIFY</span>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant">
+<span>Telemetry Masking:</span>
+<span class="font-bold text-primary">ENCRYPTED AT REST</span>
+</div>
+</div>
+</div>
+<!-- Node Latency & Verification Hash Card -->
+<div class="bg-inverse-surface text-surface p-5 rounded-2xl shadow-md font-mono text-xs flex flex-col gap-3">
+<div class="flex items-center justify-between text-inverse-on-surface text-[10px] tracking-widest uppercase">
+<span>Enclave Telemetry</span>
+<span class="text-[#00E5FF]">SYNC 0.04s</span>
+</div>
+<div class="bg-white/5 p-3 rounded-lg overflow-x-auto text-[11px] leading-relaxed text-inverse-on-surface">
+<span class="text-[#10B981]">➜</span> <span class="text-surface font-semibold">PUBKEY_INIT:</span> 0x8f2d...93b1<br/>
+<span class="text-[#00E5FF]">➜</span> <span class="text-surface font-semibold">SIG_ALGO:</span> ED25519-DILITHIUM-V3<br/>
+<span class="text-[#E879F9]">➜</span> <span class="text-surface font-semibold">SOVEREIGN_POD:</span> IN-BOM-ENCLAVE-04
+          </div>
+<div class="flex items-center gap-2 text-[10px] text-inverse-on-surface">
+<span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+<span>Quantum-Resistant Hash Handshake Ready</span>
+</div>
+</div>
+</aside>
+<!-- RIGHT COLUMN: Registration Blueprint Form (8 Cols) -->
+<main class="lg:col-span-8 flex flex-col gap-6">
+<div class="bg-surface-container-lowest p-6 sm:p-8 lg:p-10 rounded-2xl shadow-lg relative">
+<!-- Chamfered Prism Decorative Top Bar -->
+<div class="absolute top-0 left-8 right-8 h-1 bg-gradient-to-r from-[#10B981] via-[#00E5FF] via-[#2563EB] to-[#E879F9] rounded-full"></div>
+<!-- Form Header -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-surface-container">
 <div>
-<span class="text-[11px] font-mono uppercase tracking-wider text-primary font-bold">MODULE 01 · CANDIDATE ENROLMENT</span>
-<h2 class="text-2xl font-headline font-bold text-on-surface mt-1">Student Registration</h2>
+<span class="font-mono text-xs font-bold text-primary uppercase tracking-widest">Phase 01 // Credentials</span>
+<h2 class="font-headline text-2xl font-bold text-on-surface mt-1" id="form-heading">
+                College &amp; Placement Authority Setup
+              </h2>
+<p class="text-xs sm:text-sm text-on-surface-variant mt-1" id="form-subheading">
+                Register verified campus placement cells, institute anchors, or departmental dean offices.
+              </p>
 </div>
-<div class="inline-flex p-1 bg-surface-container border-2 border-[#0F172A] rounded text-xs font-mono">
-<button class="px-3 py-1 bg-on-surface text-surface rounded font-bold" type="button">USE INVITE CODE</button>
-<button class="px-3 py-1 text-on-surface-variant hover:text-on-surface font-medium" type="button">COLLEGE EMAIL</button>
+<div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container text-xs font-mono font-medium text-on-surface self-start sm:self-auto">
+<span class="material-symbols-outlined text-sm text-primary">shield</span>
+<span>VERVE-HSM-STAMP</span>
+</div>
+</div>
+<!-- Form Fields Grid -->
+<form class="mt-8 flex flex-col gap-6" id="registration-form" onsubmit="event.preventDefault();">
+<!-- Row 1: Name & Official Institutional Email -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<div class="flex flex-col gap-2">
+<label class="font-label text-xs uppercase font-bold tracking-wider text-on-surface-variant flex items-center justify-between" for="reg-officer-name">
+<span>Full Name of Officer / Lead</span>
+<span class="text-[10px] font-mono text-primary font-normal">REQUIRED</span>
+</label>
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-on-surface-variant">
+<span class="material-symbols-outlined text-lg">badge</span>
+</div>
+<input class="w-full pl-10 pr-4 py-3 bg-surface-container-low rounded-xl text-sm text-on-surface font-body placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary focus:bg-surface-container-lowest transition-all" id="reg-officer-name" placeholder="Prof. Rajesh K. Varma" required="" type="text"/>
+</div>
+</div>
+<div class="flex flex-col gap-2">
+<label class="font-label text-xs uppercase font-bold tracking-wider text-on-surface-variant flex items-center justify-between" for="reg-email">
+<span>Institutional Work Email</span>
+<span class="text-[10px] font-mono text-primary font-semibold">.edu / .ac.in / org</span>
+</label>
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-on-surface-variant">
+<span class="material-symbols-outlined text-lg">alternate_email</span>
+</div>
+<input class="w-full pl-10 pr-24 py-3 bg-surface-container-low rounded-xl text-sm text-on-surface font-body placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary focus:bg-surface-container-lowest transition-all" id="reg-email" placeholder="tpo@iitd.ac.in" required="" type="email"/>
+<div class="absolute inset-y-0 right-2 flex items-center">
+<span class="text-[10px] font-mono font-bold bg-[#10B981]/20 text-[#047857] px-2 py-1 rounded">DOMAIN OK</span>
 </div>
 </div>
 </div>
-<form action="#" class="space-y-8" method="POST" onsubmit="event.preventDefault();">
-<!-- SECTION 1: Institutional Association -->
-<div class="space-y-3">
-<div class="flex items-center justify-between">
-<span class="text-xs font-mono font-bold tracking-wider text-on-surface uppercase flex items-center gap-1.5">
-<span class="w-4 h-4 bg-primary text-on-primary flex items-center justify-center text-[10px] font-bold rounded">1</span>
-                  Institutional Association
-                </span>
-<span class="text-[11px] font-mono text-on-surface-variant">REQUIRED STEP</span>
 </div>
-<div>
-<label class="block text-xs font-headline font-bold text-on-surface uppercase mb-1" for="tnp-code">
-                  T&amp;P Code provided by College Training &amp; Placement Cell
+<!-- Row 2: Organization Name & Academic Code -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<div class="flex flex-col gap-2">
+<label class="font-label text-xs uppercase font-bold tracking-wider text-on-surface-variant flex items-center justify-between" for="reg-org-name">
+<span id="label-org-name">Institution / University Name</span>
+<span class="text-[10px] font-mono text-on-surface-variant">NIRF / AICTE</span>
+</label>
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-on-surface-variant">
+<span class="material-symbols-outlined text-lg">account_balance</span>
+</div>
+<input class="w-full pl-10 pr-4 py-3 bg-surface-container-low rounded-xl text-sm text-on-surface font-body placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary focus:bg-surface-container-lowest transition-all" id="reg-org-name" placeholder="Indian Institute of Technology Delhi" required="" type="text"/>
+</div>
+</div>
+<div class="flex flex-col gap-2">
+<label class="font-label text-xs uppercase font-bold tracking-wider text-on-surface-variant flex items-center justify-between" for="reg-code">
+<span id="label-org-code">AISHE Code / CIN Ident</span>
+<span class="text-[10px] font-mono text-primary font-bold">VERIFIABLE</span>
+</label>
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-on-surface-variant">
+<span class="material-symbols-outlined text-lg">numbers</span>
+</div>
+<input class="w-full pl-10 pr-4 py-3 bg-surface-container-low rounded-xl text-sm font-mono text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary focus:bg-surface-container-lowest transition-all uppercase" id="reg-code" placeholder="C-22441 (AISHE) or U72900DL202..." required="" type="text"/>
+</div>
+</div>
+</div>
+<!-- Row 3: Role Authorization Designation & Authenticated Mobile -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<div class="flex flex-col gap-2">
+<label class="font-label text-xs uppercase font-bold tracking-wider text-on-surface-variant" for="reg-role-designation">
+                  Authorization Authority Role
                 </label>
-<div class="flex gap-2">
-<div class="relative flex-1">
-<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg">vpn_key</span>
-<input class="w-full pl-9 pr-3 py-2 text-sm font-mono font-bold text-on-surface bg-surface border-2 border-[#0F172A] rounded focus:outline-none focus:ring-0 focus:border-primary" id="tnp-code" type="text" value="NIT-2026-CSE-VERVE"/>
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-on-surface-variant">
+<span class="material-symbols-outlined text-lg">manage_accounts</span>
 </div>
-<button class="px-4 py-2 text-xs font-headline font-bold text-on-primary bg-[#0F172A] border-2 border-[#0F172A] rounded hover:bg-surface-container-highest hover:text-on-surface transition-colors whitespace-nowrap" type="button">
-                    VERIFY CODE
+<select class="w-full pl-10 pr-10 py-3 bg-surface-container-low rounded-xl text-sm text-on-surface font-body focus:outline-none focus:ring-2 focus:ring-primary focus:bg-surface-container-lowest appearance-none cursor-pointer" id="reg-role-designation">
+<option value="tpo_head">Head of Training &amp; Placement (TPO)</option>
+<option value="placement_chair">Placement Chairperson / Dean Academic</option>
+<option value="faculty_coord">Departmental Placement Coordinator</option>
+<option value="director">Director / Principal Authority</option>
+<option value="recruiter_talent">Enterprise VP of Talent Acquisition</option>
+<option value="student_candidate">Individual Engineering Candidate</option>
+</select>
+<div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-on-surface-variant">
+<span class="material-symbols-outlined text-lg">expand_more</span>
+</div>
+</div>
+</div>
+<div class="flex flex-col gap-2">
+<label class="font-label text-xs uppercase font-bold tracking-wider text-on-surface-variant flex items-center justify-between" for="reg-phone">
+<span>Authorized Primary Mobile</span>
+<span class="text-[10px] font-mono text-primary font-semibold">+91 DLT VALIDATED</span>
+</label>
+<div class="relative flex">
+<div class="inline-flex items-center px-3 bg-surface-container text-xs font-mono text-on-surface font-bold rounded-l-xl border-r border-surface-container-highest">
+                    +91
+                  </div>
+<input class="w-full px-4 py-3 bg-surface-container-low rounded-r-xl text-sm font-mono text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary focus:bg-surface-container-lowest transition-all" id="reg-phone" placeholder="98101 23456" required="" type="tel"/>
+<button class="absolute right-2 top-2 bottom-2 px-3 bg-primary text-on-primary rounded-lg text-xs font-label font-semibold hover:bg-primary-dim transition-colors" type="button">
+                    Send OTP
                   </button>
 </div>
 </div>
-<!-- Verification Strip -->
-<div class="p-3 bg-[#ECFDF5] border-2 border-[#065F46] rounded flex items-center justify-between">
-<div class="flex items-center gap-2 text-xs font-mono font-bold text-[#065F46]">
-<span class="material-symbols-outlined text-base">check_circle</span>
-<span>MATCH FOUND: NIT Demo • Dept of Computer Science (Batch 2026)</span>
 </div>
-<span class="text-[10px] font-mono uppercase bg-[#065F46] text-surface-lowest px-1.5 py-0.5 rounded text-white font-bold">TIER 1 DEPT</span>
+<!-- Row 4: Hardware Enclave & Authenticator Selection -->
+<div class="flex flex-col gap-3 pt-2">
+<label class="font-label text-xs uppercase font-bold tracking-wider text-on-surface-variant flex items-center justify-between">
+<span>Cryptographic Key Authenticator Method</span>
+<span class="text-[10px] font-mono text-secondary font-bold">FIPS 140-3 LEVEL 3</span>
+</label>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+<label class="relative flex items-center p-3 rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-all group">
+<input checked="" class="peer sr-only" name="auth-method" type="radio" value="fido"/>
+<div class="w-4 h-4 rounded-full border-2 border-outline peer-checked:border-primary peer-checked:bg-primary mr-3 flex items-center justify-center transition-all">
+<span class="w-1.5 h-1.5 rounded-full bg-on-primary"></span>
+</div>
+<div class="flex flex-col">
+<span class="text-xs font-bold text-on-surface group-hover:text-primary transition-colors">FIDO2 / WebAuthn</span>
+<span class="text-[10px] text-on-surface-variant">YubiKey / Passkey biometric</span>
+</div>
+</label>
+<label class="relative flex items-center p-3 rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-all group">
+<input class="peer sr-only" name="auth-method" type="radio" value="totp"/>
+<div class="w-4 h-4 rounded-full border-2 border-outline peer-checked:border-primary peer-checked:bg-primary mr-3 flex items-center justify-center transition-all">
+<span class="w-1.5 h-1.5 rounded-full bg-on-primary"></span>
+</div>
+<div class="flex flex-col">
+<span class="text-xs font-bold text-on-surface group-hover:text-primary transition-colors">Hardware TOTP</span>
+<span class="text-[10px] text-on-surface-variant">Time-based RFC 6238 token</span>
+</div>
+</label>
+<label class="relative flex items-center p-3 rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-all group">
+<input class="peer sr-only" name="auth-method" type="radio" value="digilocker"/>
+<div class="w-4 h-4 rounded-full border-2 border-outline peer-checked:border-primary peer-checked:bg-primary mr-3 flex items-center justify-center transition-all">
+<span class="w-1.5 h-1.5 rounded-full bg-on-primary"></span>
+</div>
+<div class="flex flex-col">
+<span class="text-xs font-bold text-on-surface group-hover:text-primary transition-colors">DigiLocker Anchor</span>
+<span class="text-[10px] text-on-surface-variant">Govt of India eSign Aadhaar</span>
+</div>
+</label>
 </div>
 </div>
-<!-- SECTION 2: Personal & Academic Credentials -->
-<div class="space-y-4 pt-4 border-t-2 border-surface-container-high">
+<!-- DPDP 2023 Explicit Consent & Governance Toggles -->
+<div class="flex flex-col gap-4 mt-4 pt-6 border-t border-surface-container">
 <div class="flex items-center justify-between">
-<span class="text-xs font-mono font-bold tracking-wider text-on-surface uppercase flex items-center gap-1.5">
-<span class="w-4 h-4 bg-primary text-on-primary flex items-center justify-center text-[10px] font-bold rounded">2</span>
-                  Personal &amp; Academic Credentials
-                </span>
-<span class="text-[11px] font-mono text-[#065F46] font-bold">CRYPTOGRAPHICALLY STAMPED</span>
+<span class="font-headline text-xs font-bold uppercase tracking-wider text-on-surface">DPDP Act 2023 Statutory Consent Architecture</span>
+<span class="text-[10px] font-mono text-outline">SEC. 6 SUB-SEC. (1)</span>
 </div>
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-<div>
-<label class="block text-xs font-headline font-bold text-on-surface uppercase mb-1" for="full-name">
-                    Full Legal Name
-                  </label>
-<input class="w-full px-3 py-2 text-sm font-body text-on-surface bg-surface border-2 border-[#0F172A] rounded focus:outline-none focus:border-primary" id="full-name" type="text" value="Aarav Sharma"/>
+<!-- Toggle 1 -->
+<label class="flex items-start gap-3.5 p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer">
+<input checked="" class="mt-1 w-4 h-4 rounded accent-primary cursor-pointer" required="" type="checkbox"/>
+<div class="flex flex-col">
+<span class="text-xs font-bold text-on-surface">Consent to Deterministic Skill &amp; Rubric Computation</span>
+<p class="text-[11px] text-on-surface-variant mt-0.5 leading-relaxed">
+                    Student performance, lab scores, and code AST benchmarks are processed under Zero-Knowledge Proof protocols without external third-party neural training.
+                  </p>
 </div>
-<div>
-<label class="block text-xs font-headline font-bold text-on-surface uppercase mb-1" for="roll-no">
-                    Roll / Registration Number
-                  </label>
-<input class="w-full px-3 py-2 text-sm font-mono font-bold text-on-surface bg-surface border-2 border-[#0F172A] rounded focus:outline-none focus:border-primary" id="roll-no" type="text" value="#22CS041"/>
+</label>
+<!-- Toggle 2 -->
+<label class="flex items-start gap-3.5 p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer">
+<input checked="" class="mt-1 w-4 h-4 rounded accent-primary cursor-pointer" required="" type="checkbox"/>
+<div class="flex flex-col">
+<span class="text-xs font-bold text-on-surface">In-Country Ledger Residency Agreement</span>
+<p class="text-[11px] text-on-surface-variant mt-0.5 leading-relaxed">
+                    Enclave identity master keys are quarantined within ISO 27001 sovereign data centers in Mumbai (ap-south-1) and Bengaluru (ap-south-2). No cross-border telemetry.
+                  </p>
 </div>
+</label>
+<!-- Toggle 3 -->
+<label class="flex items-start gap-3.5 p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer">
+<input checked="" class="mt-1 w-4 h-4 rounded accent-primary cursor-pointer" type="checkbox"/>
+<div class="flex flex-col">
+<span class="text-xs font-bold text-on-surface">Plain-English Audit Trail Notification</span>
+<p class="text-[11px] text-on-surface-variant mt-0.5 leading-relaxed">
+                    Receive signed cryptographic receipts and readable audit diffs whenever batch certificates, placement offers, or evaluation seals are recorded.
+                  </p>
 </div>
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-<div>
-<label class="block text-xs font-headline font-bold text-on-surface uppercase mb-1" for="email">
-                    Institutional Email (.edu / .ac.in)
-                  </label>
-<input class="w-full px-3 py-2 text-sm font-body text-on-surface bg-surface border-2 border-[#0F172A] rounded focus:outline-none focus:border-primary" id="email" type="email" value="aarav.sharma@nitdemo.ac.in"/>
+</label>
 </div>
-<div>
-<label class="block text-xs font-headline font-bold text-on-surface uppercase mb-1" for="dept">
-                    Department / Branch
-                  </label>
-<input class="w-full px-3 py-2 text-sm font-body text-on-surface bg-surface border-2 border-[#0F172A] rounded focus:outline-none focus:border-primary" id="dept" type="text" value="Computer Science &amp; Engineering"/>
-</div>
-</div>
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-<div>
-<label class="block text-xs font-headline font-bold text-on-surface uppercase mb-1" for="grad-batch">
-                    Graduation Batch
-                  </label>
-<select class="w-full px-3 py-2 text-sm font-body text-on-surface bg-surface border-2 border-[#0F172A] rounded focus:outline-none focus:border-primary" id="grad-batch">
-<option selected="">2026 (Semester VI)</option>
-<option>2025 (Semester VIII)</option>
-<option>2027 (Semester IV)</option>
-<option>2028 (Semester II)</option>
-</select>
-</div>
-<div>
-<div class="flex items-center justify-between mb-1">
-<label class="block text-xs font-headline font-bold text-on-surface uppercase" for="cgpa">
-                      Current CGPA (Scale 10.0)
-                    </label>
-<span class="text-[10px] font-mono px-1.5 py-0.2 bg-[#ECFDF5] text-[#065F46] border border-[#065F46] rounded font-bold">VERIFIABLE</span>
-</div>
-<input class="w-full px-3 py-2 text-sm font-mono font-bold text-on-surface bg-surface border-2 border-[#0F172A] rounded focus:outline-none focus:border-primary" id="cgpa" type="text" value="8.84"/>
-</div>
-</div>
-<div>
-<label class="block text-xs font-headline font-bold text-on-surface uppercase mb-1" for="passphrase">
-                  Account Security Passphrase
-                </label>
-<div class="relative">
-<input class="w-full pl-3 pr-10 py-2 text-sm font-mono text-on-surface bg-surface border-2 border-[#0F172A] rounded focus:outline-none focus:border-primary" id="passphrase" type="password" value="SovereignCode#2026"/>
-<button class="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface" type="button">
-<span class="material-symbols-outlined text-lg">visibility</span>
+<!-- Action Bar -->
+<div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-surface-container mt-2">
+<button class="w-full sm:w-auto px-6 py-3 rounded-xl bg-surface-container hover:bg-surface-container-high text-xs font-label font-bold text-on-surface flex items-center justify-center gap-2 transition-all" type="button">
+<span class="material-symbols-outlined text-base">usb</span>
+<span>Authenticate Hardware Token</span>
 </button>
-</div>
-<div class="flex items-center gap-2 mt-1.5">
-<div class="h-1.5 flex-1 bg-surface-container-highest rounded overflow-hidden">
-<div class="h-full bg-primary w-4/5"></div>
-</div>
-<span class="text-[11px] font-mono text-[#065F46] font-semibold">Strong passphrase · 8+ chars &amp; 1 symbol verified</span>
-</div>
-</div>
-</div>
-<!-- SECTION 3: DPDP Consent & Governance -->
-<div class="space-y-3 pt-4 border-t-2 border-surface-container-high">
-<div class="flex items-center justify-between">
-<span class="text-xs font-mono font-bold tracking-wider text-on-surface uppercase flex items-center gap-1.5">
-<span class="w-4 h-4 bg-primary text-on-primary flex items-center justify-center text-[10px] font-bold rounded">3</span>
-                  Data Sovereignty &amp; Permissions (India DPDP 2023)
-                </span>
-<span class="text-[11px] font-mono text-primary font-bold">ZERO AD NETWORKS</span>
-</div>
-<div class="p-3.5 bg-surface-container-low border-2 border-[#0F172A] rounded flex items-start gap-3">
-<input checked="" class="mt-1 w-4 h-4 accent-primary border-2 border-[#0F172A] rounded" id="dpdp-agree" type="checkbox"/>
-<label class="text-xs text-on-surface leading-relaxed" for="dpdp-agree">
-                  I agree to read-only skill checks from institutional Git/LMS and can revoke access anytime under India DPDP Act 2023. I consent to algorithmic verification of committed artifacts.
-                </label>
-</div>
-<div class="p-3 bg-surface-container-high rounded flex items-center gap-2.5 text-xs text-on-surface-variant">
-<span class="material-symbols-outlined text-base text-primary">shield_lock</span>
-<span>No spam, no selling your profile. Only recruiters approved by your college placement cell can view your verified work.</span>
-</div>
-</div>
-<!-- Action CTAs -->
-<div class="pt-2 flex flex-col gap-3">
-<button class="w-full py-3.5 px-6 bg-primary hover:bg-[#047857] text-on-primary font-headline font-bold text-sm tracking-wide uppercase border-2 border-[#0F172A] rounded shadow-[4px_4px_0_0_#0F172A] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[3px_3px_0_0_#0F172A] transition-all flex items-center justify-center gap-2" type="submit">
-<span>CREATE STUDENT ACCOUNT</span>
+<button class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-primary via-[#00E5FF] to-secondary text-white font-headline text-sm font-bold tracking-wide shadow-md hover:shadow-xl hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2 transition-all" id="submit-identity-btn" type="submit">
+<span>Generate Sovereign Enclave Identity</span>
 <span class="material-symbols-outlined text-base">arrow_forward</span>
 </button>
-<div class="text-center pt-2">
-<a class="text-xs font-mono font-bold text-on-surface hover:text-primary transition-colors uppercase inline-flex items-center gap-1 border-b border-[#0F172A]" href="#">
-<span>ALREADY ENROLLED BY YOUR T&amp;P ADMIN? CLAIM PRE-GENERATED NODE</span>
-<span class="material-symbols-outlined text-sm">open_in_new</span>
-</a>
 </div>
+<!-- Security Footprint Microcopy -->
+<div class="flex flex-wrap items-center justify-between gap-2 pt-2 text-[10px] font-mono text-outline">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-primary">lock</span>
+                Protected by VERVE Sovereign Key Enclave (256-bit AES + Ed25519)
+              </span>
+<span>ISO 27001 &amp; SOC-2 TYPE II ENCLAVE</span>
 </div>
 </form>
 </div>
-<!-- RIGHT COLUMN: Workflow Sequence & Isolation Architecture -->
-<div class="lg:col-span-5 flex flex-col gap-6">
-<!-- Box 1: What Happens After You Join -->
-<div class="bg-surface-container-lowest border-2 border-[#0F172A] rounded p-6 shadow-[4px_4px_0_0_#0F172A]">
-<div class="flex items-center justify-between border-b-2 border-surface-container-high pb-3 mb-4">
-<h3 class="text-xs font-mono font-bold uppercase tracking-wider text-on-surface flex items-center gap-1.5">
-<span class="material-symbols-outlined text-base text-primary">dynamic_form</span>
-                WHAT HAPPENS AFTER YOU JOIN (3-STEP SEQUENCE)
-              </h3>
-<span class="text-[10px] font-mono bg-surface-container px-2 py-0.5 rounded font-bold">AUTOMATED</span>
+<!-- Ecosystem Stakeholder Proof Mosaic / Preview -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="p-4 rounded-xl bg-surface-container-low flex items-center gap-4">
+<div class="w-12 h-12 rounded-lg bg-surface-container-lowest flex items-center justify-center text-primary shadow-sm shrink-0">
+<span class="material-symbols-outlined text-2xl">verified</span>
 </div>
-<div class="space-y-4">
-<!-- Step 01 -->
-<div class="flex gap-3">
-<div class="w-7 h-7 bg-surface-container-high border-2 border-[#0F172A] rounded flex-shrink-0 flex items-center justify-center font-mono font-bold text-xs text-on-surface">
-                  01
-                </div>
-<div class="flex-1">
-<h4 class="text-sm font-headline font-bold text-on-surface">CONNECT YOUR CODE &amp; COURSEWORK</h4>
-<p class="text-xs text-on-surface-variant mt-0.5 leading-relaxed">
-                    Auto-sync commits and assignments from GitHub or College LMS without manual entry.
-                  </p>
-<div class="flex gap-1.5 mt-2">
-<span class="px-2 py-0.5 text-[10px] font-mono font-bold bg-surface-container border border-[#0F172A] rounded">GIT SYNC</span>
-<span class="px-2 py-0.5 text-[10px] font-mono font-bold bg-surface-container border border-[#0F172A] rounded">LAB SPRINT</span>
+<div class="flex flex-col min-w-0">
+<span class="text-xs font-bold text-on-surface truncate">DigiLocker &amp; NAD Sync Active</span>
+<span class="text-[11px] text-on-surface-variant">Automated roll-number deduplication with National Academic Depository</span>
+</div>
+</div>
+<div class="p-4 rounded-xl bg-surface-container-low flex items-center gap-4">
+<div class="w-12 h-12 rounded-lg bg-surface-container-lowest flex items-center justify-center text-secondary shadow-sm shrink-0">
+<span class="material-symbols-outlined text-2xl">policy</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-xs font-bold text-on-surface truncate">Zero Bias Candidate Routing</span>
+<span class="text-[11px] text-on-surface-variant">Enterprise recruiters screen AST skills with name/gender/caste masked</span>
 </div>
 </div>
 </div>
-<!-- Step 02 -->
-<div class="flex gap-3">
-<div class="w-7 h-7 bg-surface-container-high border-2 border-[#0F172A] rounded flex-shrink-0 flex items-center justify-center font-mono font-bold text-xs text-on-surface">
-                  02
-                </div>
-<div class="flex-1">
-<h4 class="text-sm font-headline font-bold text-on-surface">FACULTY VERIFICATION</h4>
-<p class="text-xs text-on-surface-variant mt-0.5 leading-relaxed">
-                    Professors sign off code rubrics and lab milestones cryptographically. Zero self-claimed fluff.
-                  </p>
-<div class="mt-2 inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono font-bold bg-[#ECFDF5] text-[#065F46] border border-[#065F46] rounded">
-<span class="material-symbols-outlined text-xs">verified</span>
-<span>Institutional Dean Stamp Applied</span>
-</div>
-</div>
-</div>
-<!-- Step 03 -->
-<div class="flex gap-3">
-<div class="w-7 h-7 bg-surface-container-high border-2 border-[#0F172A] rounded flex-shrink-0 flex items-center justify-center font-mono font-bold text-xs text-on-surface">
-                  03
-                </div>
-<div class="flex-1">
-<h4 class="text-sm font-headline font-bold text-on-surface">DIRECT PLACEMENT MATCH</h4>
-<p class="text-xs text-on-surface-variant mt-0.5 leading-relaxed">
-                    Receive clash-free campus drive invitations strictly matching your validated skills and T&amp;P policy.
-                  </p>
-<div class="mt-2 inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono font-bold bg-[#EFF6FF] text-[#1E40AF] border border-[#1E40AF] rounded">
-<span>98.4% Match Precision</span>
-</div>
-</div>
-</div>
-</div>
-</div>
-<!-- Box 2: Node Routing Alternate Pathways -->
-<div class="bg-surface-container-lowest border-2 border-[#0F172A] rounded p-6 shadow-[4px_4px_0_0_#0F172A]">
-<div class="flex items-center justify-between border-b-2 border-surface-container-high pb-3 mb-4">
-<h3 class="text-xs font-mono font-bold uppercase tracking-wider text-on-surface flex items-center gap-1.5">
-<span class="material-symbols-outlined text-base text-secondary">hub</span>
-                OTHER REGISTRATION PATHWAYS (NODE ROUTING)
-              </h3>
-<span class="text-[10px] font-mono text-on-surface-variant">428 HUBS ONLINE</span>
-</div>
-<div class="space-y-3">
-<!-- Route A -->
-<div class="p-3 bg-surface rounded flex flex-col sm:flex-row sm:items-center justify-between gap-2 border border-surface-container-high">
-<div>
-<div class="text-xs font-headline font-bold text-on-surface">College AISHE Setup</div>
-<div class="text-[11px] text-on-surface-variant font-mono">Institutional T&amp;P Onboarding</div>
-</div>
-<div class="flex items-center gap-2">
-<span class="text-[10px] font-mono px-2 py-0.5 bg-[#ECFDF5] text-[#065F46] border border-[#065F46] rounded font-bold">ACTIVE · ROUTE</span>
-<a class="text-xs font-headline font-bold text-primary hover:underline" href="#college">Start →</a>
-</div>
-</div>
-<!-- Route B -->
-<div class="p-3 bg-surface rounded flex flex-col sm:flex-row sm:items-center justify-between gap-2 border border-surface-container-high">
-<div>
-<div class="text-xs font-headline font-bold text-on-surface">Evaluator &amp; Staff Invite</div>
-<div class="text-[11px] text-on-surface-variant font-mono">Department Rubric Sign-off</div>
-</div>
-<div class="flex items-center gap-2">
-<span class="text-[10px] font-mono px-2 py-0.5 bg-[#FFFBEB] text-[#92400E] border border-[#92400E] rounded font-bold">DEAN SIGN-OFF</span>
-<a class="text-xs font-headline font-bold text-[#92400E] hover:underline" href="#faculty">Redeem Key →</a>
-</div>
-</div>
-<!-- Route C -->
-<div class="p-3 bg-surface rounded flex flex-col sm:flex-row sm:items-center justify-between gap-2 border border-surface-container-high">
-<div>
-<div class="text-xs font-headline font-bold text-on-surface">Recruiter Company Verification</div>
-<div class="text-[11px] text-on-surface-variant font-mono">Direct Tier 1 &amp; Tier 2 Access</div>
-</div>
-<div class="flex items-center gap-2">
-<span class="text-[10px] font-mono px-2 py-0.5 bg-[#EFF6FF] text-[#1E40AF] border border-[#1E40AF] rounded font-bold">CIN STAKED</span>
-<a class="text-xs font-headline font-bold text-secondary hover:underline" href="#recruiter">Apply →</a>
-</div>
-</div>
-</div>
-</div>
-<!-- Box 3: Hermetic Isolation Architecture -->
-<div class="bg-surface-container-lowest border-2 border-[#0F172A] rounded p-5 shadow-[4px_4px_0_0_#0F172A]">
-<div class="flex items-start gap-3">
-<span class="material-symbols-outlined text-2xl text-primary flex-shrink-0">lock</span>
-<div>
-<h4 class="text-xs font-headline font-bold uppercase tracking-wider text-on-surface">
-                  HERMETIC ISOLATION GUARANTEE (DPDP 2023)
-                </h4>
-<p class="text-xs text-on-surface-variant mt-1 leading-relaxed">
-                  Row-level database tenancy prevents cross-college data leaks. Your campus records never blend with outside institutions. Student transcripts remain cryptographically sealed.
-                </p>
-<div class="mt-3 flex flex-wrap items-center gap-2">
-<span class="text-[10px] font-mono bg-surface-container px-2 py-0.5 border border-[#0F172A] rounded font-bold">
-                    AUDIT REF: #IN-DPDP-892
-                  </span>
-<span class="text-[10px] font-mono bg-[#ECFDF5] text-[#065F46] px-2 py-0.5 border border-[#065F46] rounded font-bold">
-                    100% AIR-GAPPED TENANCY
-                  </span>
-</div>
-</div>
-</div>
-</div>
-</div>
-</div>
+</main>
 </div>
 </section>
-<!-- Bottom Real-Time Status Ticker -->
-<section class="w-full bg-surface-container-lowest border-t-2 border-[#0F172A] py-3">
-<div class="max-w-7xl mx-auto px-6 lg:px-12 flex flex-wrap items-center justify-between gap-4 font-mono text-xs">
-<div class="flex items-center gap-3">
-<span class="w-2 h-2 rounded-full bg-primary animate-ping"></span>
-<span class="text-on-surface font-semibold">
-          LIVE ADMISSIONS TICKER: Last verified student enrolled 2 minutes ago from IIT Kharagpur (Batch '25)
-        </span>
-</div>
-<div class="flex items-center gap-4 text-on-surface-variant text-[11px]">
-<span>ENCRYPT: TLS 1.3 / ED25519</span>
-<span class="text-outline">•</span>
-<span>SYSTEM LATENCY: 24ms</span>
-<span class="text-outline">•</span>
-<span class="font-bold text-[#065F46] bg-[#ECFDF5] px-2 py-0.5 border border-[#065F46] rounded">ALL SERVICES GREEN</span>
-</div>
-</div>
-</section>
-</div>
+<!-- Interactive JavaScript for Dynamic Track Selection & Form Swapping -->
 <script>
-  // Simple interactive toggle between Registration Modes
-  document.querySelectorAll('[data-route-toggle]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('[data-route-toggle]').forEach(b => {
-        b.classList.remove('bg-on-surface', 'text-surface');
-        b.classList.add('text-on-surface-variant');
+    (function initTrackSelector() {
+      const cards = document.querySelectorAll('.track-card');
+      const formHeading = document.getElementById('form-heading');
+      const formSubheading = document.getElementById('form-subheading');
+      const labelOrgName = document.getElementById('label-org-name');
+      const labelOrgCode = document.getElementById('label-org-code');
+      const emailInput = document.getElementById('reg-email');
+      const roleSelect = document.getElementById('reg-role-designation');
+      const submitBtn = document.getElementById('submit-identity-btn');
+
+      const trackConfigs = {
+        student: {
+          heading: "Student & Engineering Candidate Registration",
+          subheading: "Bind your verified GitHub telemetry, DigiLocker credentials, and live coding performance to your sovereign DID.",
+          orgLabel: "College / Affiliated Institute Name",
+          codeLabel: "Roll / Enrollment Number or APAAR ID",
+          emailPlaceholder: "student@campus.edu",
+          roles: [
+            { text: "Final Year Engineering Undergraduate (B.Tech / BE)", val: "ug_final" },
+            { text: "Pre-Final Year Engineering Student", val: "ug_prefinal" },
+            { text: "Postgraduate Scholar (M.Tech / MS / PhD)", val: "pg_scholar" },
+            { text: "Self-Taught / Open Source Contributor", val: "independent_dev" }
+          ],
+          accentColor: "#10B981"
+        },
+        college: {
+          heading: "College & Placement Authority Setup",
+          subheading: "Register verified campus placement cells, institute anchors, or departmental dean offices.",
+          orgLabel: "Institution / University Name",
+          codeLabel: "AISHE Code / Affiliation Ident",
+          emailPlaceholder: "tpo@iitd.ac.in",
+          roles: [
+            { text: "Head of Training & Placement (TPO)", val: "tpo_head" },
+            { text: "Placement Chairperson / Dean Academic", val: "placement_chair" },
+            { text: "Departmental Placement Coordinator", val: "faculty_coord" },
+            { text: "Director / Principal Authority", val: "director" }
+          ],
+          accentColor: "#00E5FF"
+        },
+        faculty: {
+          heading: "Faculty Evaluator & Project Signer Setup",
+          subheading: "Anchor deterministic grading rubrics, laboratory evaluations, and capstone oral defense seals.",
+          orgLabel: "Academic Department & University",
+          codeLabel: "Faculty Employee ID / Vidwan Ident",
+          emailPlaceholder: "faculty.evaluator@nitk.edu.in",
+          roles: [
+            { text: "Principal Capstone Evaluator", val: "eval_capstone" },
+            { text: "Head of Computer Science & Engineering", val: "hod_cse" },
+            { text: "Laboratory In-Charge & External Examiner", val: "lab_examiner" },
+            { text: "Research Lab Lead / PI", val: "pi_lead" }
+          ],
+          accentColor: "#2563EB"
+        },
+        recruiter: {
+          heading: "Enterprise Recruiter & Talent Access Gateway",
+          subheading: "Gain zero-bias blind access to AST verified engineering talent with immediate sovereign offer attestation.",
+          orgLabel: "Enterprise / Company Name",
+          codeLabel: "Corporate Identification Number (CIN)",
+          emailPlaceholder: "talent@microsoft.com",
+          roles: [
+            { text: "Head of University Relations / Campus Hiring", val: "campus_lead" },
+            { text: "Senior Technical Talent Partner", val: "tech_recruiter" },
+            { text: "VP of Engineering / Hiring Manager", val: "vp_eng" },
+            { text: "Specialized Deep-Tech Scout", val: "talent_scout" }
+          ],
+          accentColor: "#7C3AED"
+        }
+      };
+
+      cards.forEach(card => {
+        card.addEventListener('click', () => {
+          const trackKey = card.getAttribute('data-track');
+          const config = trackConfigs[trackKey];
+          if (!config) return;
+
+          // Remove active ring from all cards
+          cards.forEach(c => {
+            c.classList.remove('ring-2', 'ring-primary', '-translate-y-1', 'shadow-xl');
+            c.classList.add('shadow-md');
+          });
+
+          // Set active ring on clicked card
+          card.classList.add('ring-2', 'ring-primary', '-translate-y-1', 'shadow-xl');
+          card.classList.remove('shadow-md');
+
+          // Dynamically update form content
+          formHeading.textContent = config.heading;
+          formSubheading.textContent = config.subheading;
+          labelOrgName.textContent = config.orgLabel;
+          labelOrgCode.textContent = config.codeLabel;
+          emailInput.placeholder = config.emailPlaceholder;
+
+          // Rebuild select options
+          roleSelect.innerHTML = '';
+          config.roles.forEach(role => {
+            const opt = document.createElement('option');
+            opt.value = role.val;
+            opt.textContent = role.text;
+            roleSelect.appendChild(opt);
+          });
+
+          // Trigger button glow feedback
+          submitBtn.classList.add('scale-[1.02]');
+          setTimeout(() => submitBtn.classList.remove('scale-[1.02]'), 200);
+        });
       });
-      btn.classList.add('bg-on-surface', 'text-surface');
-      btn.classList.remove('text-on-surface-variant');
-    });
-  });
-</script></main><footer class="w-full bg-surface-container-lowest border-t-2 border-[#0F172A] py-8"><div class="max-w-7xl mx-auto px-6 lg:px-12 flex flex-col md:flex-row items-center justify-between gap-6"><div class="flex flex-wrap items-center gap-3 text-xs"><span class="font-headline font-bold uppercase tracking-wider text-on-surface">VERVE Engine</span><span class="text-outline">•</span><span class="inline-flex items-center px-2 py-0.5 font-mono text-[11px] font-semibold bg-[#ECFDF5] text-[#065F46] border border-[#065F46] rounded">India DPDP Act 2023 Compliant</span><span class="text-outline">•</span><span class="inline-flex items-center px-2 py-0.5 font-mono text-[11px] font-medium bg-surface-container-low text-on-surface border border-[#0F172A] rounded">Hermetic Campus Isolation</span></div><div class="flex items-center gap-6 text-xs text-on-surface-variant font-medium"><a class="hover:text-on-surface transition-colors" data-path="privacy-policy" href="#">Privacy Policy</a><a class="hover:text-on-surface transition-colors" data-path="data-charter" href="#">Data Charter</a><a class="hover:text-on-surface transition-colors" data-path="terms-of-service" href="#">Terms of Service</a><span class="text-outline">© 2025 VERVE</span></div></div></footer></body></html>
+    })();
+  </script>
+</div></main><footer class="w-full bg-surface-container-low shadow-[0_1px_8px_rgba(0,0,0,0.04)] py-8 mt-auto"><div class="max-w-7xl mx-auto px-6 lg:px-12 flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-label text-on-surface-variant"><div><span class="font-semibold text-on-surface">VERVE Foundation Architecture</span> • Protected under DPDP Act 2023 (Digital Personal Data Protection) • SOC 2 Type II Certified Enclave</div><div class="flex items-center gap-6"><span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-sm text-primary">lock</span>Zero-Knowledge Proof Runtime</span><span>Decentralized DID:VERVE</span></div></div></footer></body></html>

@@ -1,530 +1,679 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>T&P Officer Dashboard — VERVE</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Space Grotesk"', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace'],
-          },
-          colors: {
-            brand: {
-              emerald: '#059669',
-              'emerald-dark': '#047857',
-              'emerald-light': '#D1FAE5',
-              dark: '#0F172A',
-              slate: '#334155',
-              border: '#0F172A',
-              bg: '#F8FAFC',
-              amber: '#D97706',
-              'amber-light': '#FEF3C7',
-              'amber-bg': '#FFFBEB',
-            }
-          },
-          boxShadow: {
-            'brutal': '3px 3px 0px #0F172A',
-            'brutal-lg': '4px 4px 0px #0F172A',
-            'brutal-sm': '2px 2px 0px #0F172A',
-          }
-        }
-      }
-    }
-  </script>
-  <style>
-    body {
-      font-family: 'Space Grotesk', sans-serif;
-      background-color: #F8FAFC;
-      color: #0F172A;
-      -webkit-font-smoothing: antialiased;
-    }
-    .border-hard {
-      border: 2px solid #0F172A;
-    }
-    .border-hard-t {
-      border-top: 2px solid #0F172A;
-    }
-    .border-hard-b {
-      border-bottom: 2px solid #0F172A;
-    }
-    .border-hard-r {
-      border-right: 2px solid #0F172A;
-    }
-    .border-hard-l {
-      border-left: 2px solid #0F172A;
-    }
-    .sharp-badge {
-      border-radius: 2px;
-    }
-  </style>
-<style id="verve-sharp-override">*, *::before, *::after { border-radius: 2px !important; }html.dark body { background-color: #070a12 !important; color: #f8fafc !important; }</style></head>
-<body data-verve-logo="/verve-logo.svg" class="min-h-screen bg-slate-50 flex flex-col antialiased">
 
-  <!-- Top System Bar -->
-  <header class="bg-white border-hard-b sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <!-- Left: Logo & Portal Identifier -->
-      <div class="flex items-center space-x-4">
-        <a href="/tp/dashboard" class="flex items-center space-x-3 group">
-          <div class="w-9 h-9 border-hard bg-emerald-600 flex items-center justify-center shadow-brutal-sm group-hover:translate-x-0.5 group-hover:translate-y-0.5 transition-transform">
-            <!-- Geometric sharp SVG mark mimicking VERVE V -->
-            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M4 3h4.5l3.5 12 3.5-12H20l-6.5 18h-3L4 3z" />
-            </svg>
-          </div>
-          <div>
-            <div class="flex items-center space-x-2">
-              <span class="text-xl font-bold tracking-tight text-slate-900 leading-none">VERVE</span>
-              <span class="text-[10px] font-mono uppercase bg-slate-100 text-slate-700 px-1.5 py-0.5 border border-slate-900 font-semibold">T&amp;P Desk</span>
-            </div>
-            <p class="text-[11px] font-mono text-slate-500 uppercase tracking-wider mt-0.5">Verified Placement Engine</p>
-          </div>
-        </a>
-
-        <div class="hidden md:block h-6 w-px bg-slate-900 mx-1"></div>
-
-        <nav class="hidden md:flex items-center space-x-1">
-          <a href="/tp/dashboard" class="px-3 py-1.5 text-xs font-bold bg-slate-900 text-white border-hard shadow-brutal-sm">Dashboard</a>
-          <a href="/tp/students" class="px-3 py-1.5 text-xs font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100 border border-transparent hover:border-slate-900 transition-colors">Students &amp; Proofs</a>
-          <a href="/tp/drives" class="px-3 py-1.5 text-xs font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100 border border-transparent hover:border-slate-900 transition-colors">Campus Drives</a>
-          <a href="/tp/audit" class="px-3 py-1.5 text-xs font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100 border border-transparent hover:border-slate-900 transition-colors">Audit Ledger</a>
-        </nav>
-      </div>
-
-      <!-- Right: User & Status Badge -->
-      <div class="flex items-center space-x-3">
-        <div class="hidden sm:flex items-center space-x-2 bg-emerald-50 border border-emerald-800 px-2.5 py-1 text-xs font-mono text-emerald-900">
-          <span class="w-2 h-2 rounded-none bg-emerald-600 animate-pulse"></span>
-          <span class="font-semibold">NIT-DEMO · LIVE LEDGER</span>
-        </div>
-        
-        <div class="flex items-center space-x-2 border-hard bg-white px-2.5 py-1 text-xs font-medium shadow-brutal-sm">
-          <div class="w-6 h-6 bg-slate-900 text-white font-mono text-xs font-bold flex items-center justify-center">RP</div>
-          <span class="text-slate-900 font-bold hidden sm:inline">Dr. Rajesh Rao</span>
-          <span class="text-[10px] text-slate-500 font-mono hidden md:inline">(Head, T&amp;P)</span>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- Main Content Container -->
-  <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-8">
-
-    <!-- 1. Clean Header Section -->
-    <div class="bg-white border-hard p-6 md:p-7 shadow-brutal flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <div>
-        <div class="flex items-center gap-2 mb-1.5">
-          <span class="font-mono text-xs font-bold text-slate-500 uppercase tracking-widest">Placement Season 2024-2025</span>
-          <span class="text-slate-300">/</span>
-          <span class="inline-flex items-center px-2 py-0.5 text-[11px] font-mono font-medium bg-slate-100 text-slate-800 border border-slate-900">784 Candidates Enrolled</span>
-        </div>
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-          NIT Demo Institute · Placement Overview
-        </h1>
-        <p class="text-sm text-slate-600 mt-1 max-w-2xl">
-          Plain-English campus readiness, verifiable cryptographic skill proofs, and fast human-in-the-loop decisions.
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Public+Sans:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={"darkMode":"class","theme":{"extend":{"colors":{"on-secondary-container":"#5b00c7","secondary-fixed":"#dcc9ff","error-dim":"#9f0519","on-error":"#ffefee","secondary-dim":"#6411d5","surface-container-highest":"#d9dde0","surface-bright":"#f5f7f9","primary-container":"#53ddfc","on-secondary":"#f8f0ff","primary-fixed":"#53ddfc","error":"#b31b25","surface-tint":"#006576","error-container":"#fb5151","outline":"#747779","inverse-primary":"#53ddfc","on-tertiary":"#ffeefb","on-tertiary-fixed-variant":"#650078","on-surface-variant":"#595c5e","inverse-on-surface":"#9a9d9f","surface-container-lowest":"#ffffff","tertiary-container":"#f189ff","on-primary":"#def7ff","on-primary-fixed-variant":"#005564","surface-container":"#e5e9eb","tertiary-fixed-dim":"#e677f7","surface-variant":"#d9dde0","primary":"#006576","on-surface":"#2c2f31","on-tertiary-container":"#570067","surface":"#f5f7f9","secondary":"#702ae1","surface-dim":"#d0d5d8","on-tertiary-fixed":"#2f0039","tertiary":"#9328a7","secondary-fixed-dim":"#d0b8ff","primary-fixed-dim":"#40ceed","tertiary-dim":"#85169a","on-primary-fixed":"#003640","on-secondary-fixed":"#430097","on-primary-container":"#004b58","on-secondary-fixed-variant":"#6514d6","primary-dim":"#005867","inverse-surface":"#0b0f10","secondary-container":"#dcc9ff","surface-container-low":"#eef1f3","surface-container-high":"#dfe3e6","background":"#f5f7f9","on-background":"#2c2f31","on-error-container":"#570008","tertiary-fixed":"#f189ff","outline-variant":"#abadaf"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{},"fontFamily":{"headline":["Space Grotesk"],"display":["Space Grotesk"],"body":["Plus Jakarta Sans"],"label":["Public Sans"]},"fontSize":{}}}}</script><style id="verve-prism-override">
+  html.dark body { background-color: #050814 !important; color: #f8fafc !important; }
+  html.dark section.bg-white, html.dark div.bg-white, html.dark .bg-slate-50, html.dark .bg-ice {
+    background-color: #0b1124 !important;
+    color: #f8fafc !important;
+  }
+  html.dark .bg-slate-50\/80, html.dark .bg-white\/90, html.dark .bg-white\/80 {
+    background-color: rgba(11, 17, 36, 0.92) !important;
+  }
+  html.dark .text-slate-900, html.dark .text-slate-800, html.dark .text-obsidian { color: #f8fafc !important; }
+  html.dark .text-slate-700, html.dark .text-slate-600 { color: #cbd5e1 !important; }
+  html.dark .border-slate-200, html.dark .border-slate-200\/80, html.dark .border-slate-300 {
+    border-color: #26345a !important;
+  }
+  html.dark .bg-slate-100 { background-color: #121b38 !important; }
+  html.dark .role-tab.bg-white { background-color: #121b38 !important; color: #e2e8f0 !important; }
+</style>
+</head><body data-verve-logo="/verve-logo.svg" class="bg-surface font-body text-on-surface antialiased"><header class="fixed top-0 w-full z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="bg-surface-container-low px-6 lg:px-12 py-1.5 flex items-center justify-between text-xs"><div class="flex items-center gap-3"><span class="flex items-center gap-1.5 font-medium text-on-surface-variant"><span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>IIT Delhi — Central T&amp;P Enclave <span class="text-[11px] font-mono text-outline">(Node: IN-DEL-01)</span></span><span class="text-outline-variant">•</span><span class="flex items-center gap-1 bg-surface-container-highest px-2 py-0.5 rounded text-on-surface-variant font-label text-[11px]"><span class="material-symbols-outlined text-[13px] text-primary">verified_user</span>FIPS 140-3 Compliant</span><span class="flex items-center gap-1 bg-surface-container-highest px-2 py-0.5 rounded text-on-surface-variant font-label text-[11px]"><span class="material-symbols-outlined text-[13px] text-secondary">sync_saved_locally</span>NIRF/NAAC Sovereign Sync Active</span></div><div class="flex items-center gap-2"><span class="text-[11px] text-on-surface-variant font-medium">Session: AY 2024-25</span></div></div><div class="h-16 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-6"><div class="flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center relative overflow-hidden"><div class="w-4 h-4 bg-primary rotate-45 transform origin-center shadow-sm"></div><div class="w-2.5 h-2.5 bg-secondary-container rounded-sm absolute"></div></div><div class="flex flex-col"><span class="font-headline font-bold text-lg tracking-tight uppercase text-on-surface leading-none">VERVE</span><span class="font-label text-[10px] tracking-wider text-outline uppercase">Placement Command</span></div></div><nav class="hidden xl:flex items-center gap-1 p-1 bg-surface-container-low rounded-xl" data-active-classes="bg-primary-container text-on-primary-container font-semibold rounded-lg"><a aria-current="page" class="px-3.5 py-1.5 transition-colors bg-primary-container text-on-primary-container font-semibold rounded-lg" data-path="command-center" href="#">Command Center</a><a class="px-3.5 py-1.5 text-xs text-on-surface-variant hover:text-on-surface transition-colors font-medium" data-path="drive-manager" href="#">Drive Manager</a><a class="px-3.5 py-1.5 text-xs text-on-surface-variant hover:text-on-surface transition-colors font-medium" data-path="candidate-registry" href="#">Candidate Registry</a><a class="px-3.5 py-1.5 text-xs text-on-surface-variant hover:text-on-surface transition-colors font-medium" data-path="audit-ledger-nirf" href="#">Audit Ledger &amp; NIRF</a><a class="px-3.5 py-1.5 text-xs text-on-surface-variant hover:text-on-surface transition-colors font-medium flex items-center gap-1.5" data-path="appeals-queue" href="#">Appeals Queue <span class="bg-error-container text-on-error-container px-1.5 py-0.2 rounded-full text-[10px] font-bold">3</span></a></nav><div class="flex items-center gap-3"><div class="hidden md:flex items-center bg-surface-container px-3 py-1.5 rounded-lg text-xs text-on-surface-variant gap-2 w-48"><span class="material-symbols-outlined text-[16px] text-outline">search</span><span class="flex-1">Search student, drive...</span><kbd class="bg-surface-container-high px-1.5 py-0.5 rounded text-[10px] font-mono text-outline">⌘K</kbd></div><button class="flex items-center gap-1 bg-error text-on-error px-2.5 py-1.5 rounded-lg text-xs font-semibold hover:bg-error-dim transition-colors shadow-sm" type="button"><span class="material-symbols-outlined text-[15px]">lock_reset</span><span class="hidden sm:inline">Emergency Freeze</span></button><div class="relative flex items-center justify-center p-2 rounded-lg bg-surface-container-low text-on-surface-variant hover:text-on-surface"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-error"></span></div><div class="flex items-center gap-2.5 pl-2"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="hidden 2xl:flex flex-col text-left"><span class="text-xs font-semibold text-on-surface leading-tight">Prof. Rajesh K. Varma</span><span class="text-[10px] text-outline font-label leading-tight">Head T&amp;P Cell</span></div><span class="material-symbols-outlined text-outline text-[16px] hidden 2xl:block">expand_more</span></div></div></div></header><main class="w-full pt-24 bg-surface max-w-7xl mx-auto px-6 lg:px-12 min-h-screen"><div class="flex flex-col w-full">
+<!-- Dynamic Ribbon Bar (Top subtle accent) -->
+<div class="w-full h-1 bg-gradient-to-r from-primary via-secondary to-tertiary"></div>
+<!-- Breadcrumbs & Command Operational Strip -->
+<section class="py-5">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+<div>
+<div class="flex items-center gap-2 text-xs font-label uppercase tracking-widest text-on-surface-variant">
+<span class="flex items-center gap-1 text-primary font-semibold">
+<span class="material-symbols-outlined text-[15px]">corporate_fare</span>
+            T&amp;P Enclave Node
+          </span>
+<span>/</span>
+<span>Institutional Operations</span>
+<span>/</span>
+<span class="text-on-surface font-semibold">Placement Command Center</span>
+</div>
+<div class="flex flex-wrap items-center gap-3 mt-1.5">
+<h1 class="font-headline font-bold text-2xl lg:text-3xl tracking-tight text-on-surface flex items-center gap-2.5">
+            T&amp;P Sovereign Command Center
+          </h1>
+<div class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
+<span class="w-2 h-2 rounded-full bg-primary animate-ping"></span>
+<span>Placement Season 2025-26 — Phase 1 Active</span>
+</div>
+<span class="px-2 py-0.5 rounded text-[11px] font-mono bg-surface-container-high text-on-surface-variant font-medium">
+            SHA-256: 9f8a...c02b
+          </span>
+</div>
+</div>
+<!-- Action Group -->
+<div class="flex flex-wrap items-center gap-2.5">
+<button class="group relative flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface-container-high text-on-surface text-xs font-semibold hover:bg-surface-container-highest transition-all shadow-sm" type="button">
+<span class="material-symbols-outlined text-primary text-[18px]">verified_user</span>
+<span>Policy Ruleset <span class="font-mono text-[11px] text-primary font-bold">[v2.4]</span></span>
+</button>
+<button class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface-container-high text-on-surface text-xs font-semibold hover:bg-surface-container-highest transition-all shadow-sm" type="button">
+<span class="material-symbols-outlined text-secondary text-[18px]">cloud_sync</span>
+<span>Batch Sync DigiLocker</span>
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+</button>
+<button class="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary text-xs font-bold shadow-md hover:shadow-lg hover:opacity-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]">file_download</span>
+<span>Export NAAC / NIRF Summary</span>
+<span class="px-1.5 py-0.2 rounded text-[10px] bg-surface-container-lowest/25 font-mono">SEALED</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Executive KPI Ribbon (4 Metric Bento Blocks) -->
+<section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-2">
+<!-- Metric 1: Total Enrolled -->
+<div class="relative overflow-hidden bg-surface-container-lowest p-5 rounded-2xl shadow-sm flex flex-col justify-between group hover:shadow-md transition-shadow">
+<div class="absolute top-0 right-0 w-24 h-24 bg-primary/5 rounded-full blur-2xl pointer-events-none"></div>
+<div class="flex items-start justify-between">
+<div>
+<span class="text-xs font-label uppercase tracking-wider text-outline font-semibold">Total Enrolled Candidates</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="font-headline font-bold text-3xl lg:text-4xl text-on-surface tracking-tight">1,420</span>
+<span class="text-xs font-semibold text-primary flex items-center">
+<span class="material-symbols-outlined text-[14px]">trending_up</span>+142 this wk
+            </span>
+</div>
+</div>
+<div class="w-10 h-10 rounded-xl bg-primary-container/30 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">groups</span>
+</div>
+</div>
+<div class="mt-4 pt-3 border-t-0 bg-surface-container-low/50 p-2.5 rounded-xl">
+<div class="flex items-center justify-between text-[11px] text-on-surface-variant font-medium mb-1.5">
+<span>98.4% Sovereign Identity Bound</span>
+<span class="font-mono text-outline">UG 68% • PG 32%</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden flex">
+<div class="bg-primary h-full" style="width: 58%"></div>
+<div class="bg-secondary h-full" style="width: 26%"></div>
+<div class="bg-tertiary h-full" style="width: 16%"></div>
+</div>
+<div class="flex items-center justify-between text-[10px] text-outline font-mono mt-1.5">
+<span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-primary"></span>B.Tech (824)</span>
+<span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>M.Tech (369)</span>
+<span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>Dual (227)</span>
+</div>
+</div>
+</div>
+<!-- Metric 2: Published Drives -->
+<div class="relative overflow-hidden bg-surface-container-lowest p-5 rounded-2xl shadow-sm flex flex-col justify-between group hover:shadow-md transition-shadow">
+<div class="absolute top-0 right-0 w-24 h-24 bg-secondary/5 rounded-full blur-2xl pointer-events-none"></div>
+<div class="flex items-start justify-between">
+<div>
+<span class="text-xs font-label uppercase tracking-wider text-outline font-semibold">Published Drives</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="font-headline font-bold text-3xl lg:text-4xl text-on-surface tracking-tight">48</span>
+<span class="text-xs font-medium text-on-surface-variant">Active Drives</span>
+</div>
+</div>
+<div class="w-10 h-10 rounded-xl bg-secondary-container/40 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[20px]">hub</span>
+</div>
+</div>
+<div class="mt-4 pt-3 bg-surface-container-low/50 p-2.5 rounded-xl">
+<div class="flex items-center justify-between text-[11px] font-medium text-on-surface-variant">
+<span class="text-on-surface font-semibold">12 Super Dream (&gt;₹30 LPA)</span>
+<span class="px-1.5 py-0.5 rounded text-[10px] bg-error-container text-on-error-container font-bold flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[11px]">alarm</span> 6 Close ≤48h
+          </span>
+</div>
+<div class="grid grid-cols-3 gap-1 mt-2 text-center text-[10px] font-mono">
+<div class="bg-surface-container py-1 rounded">24 Core Tech</div>
+<div class="bg-surface-container py-1 rounded">12 FinTech/Quant</div>
+<div class="bg-surface-container py-1 rounded">12 Analytics</div>
+</div>
+</div>
+</div>
+<!-- Metric 3: Verified Skill Coverage -->
+<div class="relative overflow-hidden bg-surface-container-lowest p-5 rounded-2xl shadow-sm flex flex-col justify-between group hover:shadow-md transition-shadow">
+<div class="absolute top-0 right-0 w-24 h-24 bg-tertiary/5 rounded-full blur-2xl pointer-events-none"></div>
+<div class="flex items-start justify-between">
+<div>
+<span class="text-xs font-label uppercase tracking-wider text-outline font-semibold">Verified Skill Coverage</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="font-headline font-bold text-3xl lg:text-4xl text-on-surface tracking-tight">92.8%</span>
+<span class="text-xs font-semibold text-primary">+5.2% vs '24</span>
+</div>
+</div>
+<div class="w-10 h-10 rounded-xl bg-tertiary-container/30 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[20px]">fact_check</span>
+</div>
+</div>
+<div class="mt-4 pt-3 bg-surface-container-low/50 p-2.5 rounded-xl">
+<div class="flex items-center justify-between text-[11px] font-medium text-on-surface-variant">
+<span>AST Sandbox Proofs Passed</span>
+<span class="font-mono text-tertiary font-bold">1,318 / 1,420</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-container-highest mt-2 overflow-hidden">
+<div class="bg-gradient-to-r from-primary to-tertiary h-full rounded-full" style="width: 92.8%"></div>
+</div>
+<div class="flex items-center justify-between text-[10px] text-outline mt-1.5">
+<span>NIRF Target: 96.1%</span>
+<span class="text-primary font-semibold font-mono">Delta: -3.3%</span>
+</div>
+</div>
+</div>
+<!-- Metric 4: Pending HITL Approvals -->
+<div class="relative overflow-hidden bg-surface-container-lowest p-5 rounded-2xl shadow-sm flex flex-col justify-between group hover:shadow-md transition-shadow">
+<div class="absolute top-0 right-0 w-28 h-28 bg-error/5 rounded-full blur-2xl pointer-events-none"></div>
+<div class="flex items-start justify-between">
+<div>
+<span class="text-xs font-label uppercase tracking-wider text-error font-bold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-error animate-ping"></span>
+            Pending HITL Approvals
+          </span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="font-headline font-bold text-3xl lg:text-4xl text-on-surface tracking-tight">7</span>
+<span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container text-[11px] font-bold">Urgent Action</span>
+</div>
+</div>
+<div class="w-10 h-10 rounded-xl bg-error/10 flex items-center justify-center text-error">
+<span class="material-symbols-outlined text-[20px]">gavel</span>
+</div>
+</div>
+<div class="mt-4 pt-3 bg-surface-container-low/50 p-2.5 rounded-xl">
+<div class="flex items-center justify-between text-[11px] font-medium text-on-surface-variant">
+<span>Escalation SLA Horizon</span>
+<span class="font-mono text-error font-bold">&lt; 3h 40m remaining</span>
+</div>
+<div class="grid grid-cols-2 gap-1.5 mt-2">
+<div class="bg-surface-container-lowest px-2 py-1 rounded text-[11px] flex items-center justify-between">
+<span class="text-outline">AST Appeals</span>
+<span class="font-bold text-on-surface">3</span>
+</div>
+<div class="bg-surface-container-lowest px-2 py-1 rounded text-[11px] flex items-center justify-between">
+<span class="text-outline">Waivers</span>
+<span class="font-bold text-on-surface">4</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Middle Section: Full-Width Priority HITL Appeals & Mentoring Approval Strip -->
+<section class="mt-8 bg-surface-container-lowest rounded-2xl p-6 shadow-sm relative overflow-hidden">
+<!-- Ambient Prism Gradient Accent Bar -->
+<div class="absolute -top-12 -right-12 w-64 h-64 bg-gradient-to-bl from-primary/10 via-secondary/10 to-transparent rounded-full blur-3xl pointer-events-none"></div>
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4">
+<div>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-sm bg-gradient-to-r from-primary to-secondary rotate-45"></span>
+<h2 class="font-headline font-bold text-lg text-on-surface tracking-tight">
+            Priority HITL Action Queue (Human-In-The-Loop Governance)
+          </h2>
+<span class="hidden md:inline-flex px-2 py-0.5 rounded text-[10px] font-bold bg-secondary-container text-on-secondary-container">
+            Enclave Rule 4.1 Attestation
+          </span>
+</div>
+<p class="text-xs text-on-surface-variant mt-0.5">
+          Decisions committed to sovereign audit ledger with cryptographic placement officer signature.
         </p>
-      </div>
-
-      <div class="flex items-center gap-3">
-        <button onclick="alert('Exporting NAAC / NIRF accreditation package with cryptographic proof signatures...')" class="inline-flex items-center justify-center px-4 py-2.5 bg-emerald-600 text-white text-sm font-bold border-hard shadow-brutal hover:bg-emerald-700 active:translate-x-0.5 active:translate-y-0.5 transition-all">
-          <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-          </svg>
-          Export NAAC / NIRF Report
-        </button>
-      </div>
-    </div>
-
-    <!-- 2. Four Crisp Stat Boxes (Scannable in 5 Seconds) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-      <!-- Stat 1: Placed -->
-      <div class="bg-white border-hard p-5 shadow-brutal flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-mono font-bold uppercase tracking-wider text-slate-500">Placement Rate</span>
-            <span class="w-2.5 h-2.5 bg-emerald-600"></span>
-          </div>
-          <div class="mt-3 flex items-baseline space-x-2">
-            <span class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">68.4%</span>
-            <span class="text-xs font-mono font-semibold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 border border-emerald-800">+8.2% YoY</span>
-          </div>
-        </div>
-        <div class="mt-4 pt-3 border-hard-t border-dashed">
-          <p class="text-xs text-slate-600 font-medium">536 of 784 placed (Target: 85% by Term End)</p>
-          <div class="w-full bg-slate-100 border border-slate-900 h-2 mt-2">
-            <div class="bg-emerald-600 h-full" style="width: 68.4%"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Stat 2: Verified Skills -->
-      <div class="bg-white border-hard p-5 shadow-brutal flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-mono font-bold uppercase tracking-wider text-slate-500">Verified Skills</span>
-            <span class="w-2.5 h-2.5 bg-emerald-600"></span>
-          </div>
-          <div class="mt-3 flex items-baseline space-x-2">
-            <span class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">74.2%</span>
-            <span class="text-xs font-mono font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 border border-slate-900">ESCO DAG</span>
-          </div>
-        </div>
-        <div class="mt-4 pt-3 border-hard-t border-dashed">
-          <p class="text-xs text-slate-600 font-medium">582 students backed by real code &amp; lab telemetry</p>
-          <div class="w-full bg-slate-100 border border-slate-900 h-2 mt-2">
-            <div class="bg-slate-900 h-full" style="width: 74.2%"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Stat 3: Gaps Closed -->
-      <div class="bg-white border-hard p-5 shadow-brutal flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-mono font-bold uppercase tracking-wider text-slate-500">Gaps Closed</span>
-            <span class="w-2.5 h-2.5 bg-blue-600"></span>
-          </div>
-          <div class="mt-3 flex items-baseline space-x-2">
-            <span class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">+21%</span>
-            <span class="text-xs font-mono font-semibold text-blue-700 bg-blue-100 px-1.5 py-0.5 border border-blue-800">45-min tasks</span>
-          </div>
-        </div>
-        <div class="mt-4 pt-3 border-hard-t border-dashed">
-          <p class="text-xs text-slate-600 font-medium">294 students fixed Docker/FastAPI cutoffs this month</p>
-          <div class="w-full bg-slate-100 border border-slate-900 h-2 mt-2">
-            <div class="bg-blue-600 h-full" style="width: 58%"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Stat 4: Waiting for Approval (Amber) -->
-      <div class="bg-amber-50 border-hard p-5 shadow-brutal flex flex-col justify-between border-amber-900">
-        <div>
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-mono font-bold uppercase tracking-wider text-amber-900">Waiting for Approval</span>
-            <span class="w-2.5 h-2.5 bg-amber-600 animate-ping"></span>
-          </div>
-          <div class="mt-3 flex items-baseline space-x-2">
-            <span class="text-3xl sm:text-4xl font-bold tracking-tight text-amber-950">3</span>
-            <span class="text-xs font-mono font-bold text-amber-900 bg-amber-200 px-2 py-0.5 border border-amber-900">Immediate Action</span>
-          </div>
-        </div>
-        <div class="mt-4 pt-3 border-hard-t border-dashed border-amber-900/40">
-          <p class="text-xs text-amber-900 font-semibold">2 student decisions &amp; 1 company schedule clash</p>
-          <a href="#approval-queue" class="text-xs font-bold text-amber-950 hover:underline inline-flex items-center mt-1">
-            Review below &darr;
-          </a>
-        </div>
-      </div>
-    </div>
-
-    <!-- 3. 'Needs Your Approval' Queue (Warm Amber Border, Plain Language) -->
-    <section id="approval-queue" class="bg-white border-hard shadow-brutal p-6 md:p-7">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-hard-b gap-2">
-        <div class="flex items-center space-x-3">
-          <div class="w-4 h-4 bg-amber-500 border border-slate-900"></div>
-          <h2 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">Needs Your Approval</h2>
-          <span class="font-mono text-xs font-bold px-2 py-0.5 bg-amber-100 border border-slate-900 text-amber-900">3 Pending</span>
-        </div>
-        <p class="text-xs text-slate-500 font-mono">Decisions are logged to institutional audit ledger instantly.</p>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
-        
-        <!-- Card 1: Suggested Mentoring for Rohan Verma -->
-        <div class="bg-amber-50/40 border-2 border-amber-700 p-5 flex flex-col justify-between shadow-brutal-sm">
-          <div>
-            <div class="flex items-center justify-between text-xs font-mono mb-2">
-              <span class="font-bold text-amber-900 bg-amber-200/80 px-2 py-0.5 border border-amber-800">Supportive Mentoring</span>
-              <span class="text-slate-500">Roll #22CS089</span>
+</div>
+<div class="flex items-center gap-2 text-xs font-label">
+<span class="text-outline">Queue Filter:</span>
+<button class="px-2.5 py-1 rounded-lg bg-surface-container font-semibold text-on-surface">All (7)</button>
+<button class="px-2.5 py-1 rounded-lg hover:bg-surface-container text-outline transition-colors">AST Appeals (3)</button>
+<button class="px-2.5 py-1 rounded-lg hover:bg-surface-container text-outline transition-colors">Waivers (4)</button>
+</div>
+</div>
+<!-- 3 Actionable HITL Cards Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-2">
+<!-- Item A -->
+<div class="flex flex-col justify-between p-4 rounded-xl bg-surface-container-low hover:bg-surface-container/60 transition-colors relative">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-2.5">
+<div class="w-9 h-9 rounded-lg bg-primary/15 text-primary flex items-center justify-center font-headline font-bold text-xs">
+              AS
             </div>
-            <h3 class="text-base font-bold text-slate-900 mt-1">
-              Suggested Mentoring for Rohan Verma (No stigma labels)
-            </h3>
-            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
-              Targeted Gap: <strong>System Design &amp; Docker</strong>. Closing this 4-day mini lab lifts student eligibility for upcoming Razorpay &amp; Atlassian drives by <strong>+28%</strong>.
+<div>
+<div class="flex items-center gap-1.5">
+<span class="text-sm font-bold text-on-surface">Arjun Sharma</span>
+<span class="text-[11px] font-mono text-outline">2021CS10492</span>
+</div>
+<span class="text-[11px] text-primary font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">code_blocks</span>
+                Databricks • Systems Eng.
+              </span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-primary-container/40 text-on-primary-container">
+            AST APPEAL
+          </span>
+</div>
+<div class="my-3 p-2.5 rounded-lg bg-surface-container-lowest text-xs text-on-surface-variant space-y-1.5">
+<div class="flex justify-between items-center text-[11px]">
+<span class="text-outline">Score Differential:</span>
+<span class="font-mono font-bold text-error">Scored 86 <span class="text-outline font-normal">vs</span> Cutoff 94</span>
+</div>
+<div class="text-[11px] leading-relaxed text-on-surface">
+<span class="font-semibold text-secondary">Student Justification:</span>
+            "Valgrind proof submitted: zero-leak custom arena allocator in Rust; timeout caused by platform network socket drop."
+          </div>
+<div class="flex items-center justify-between text-[10px] font-mono text-outline pt-1">
+<span>Proof Hash: 0x8b3...a12c</span>
+<span class="text-primary font-semibold">Sandbox Validated</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 pt-1">
+<button class="flex-1 py-1.5 px-2 rounded-lg bg-gradient-to-r from-primary to-secondary text-on-primary text-xs font-bold hover:opacity-90 shadow-sm transition-all text-center" type="button">
+            Approve Override
+          </button>
+<button class="py-1.5 px-2.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-xs font-semibold transition-colors" type="button">
+            Adjust Rubric
+          </button>
+<button class="py-1.5 px-2 rounded-lg hover:bg-error/10 text-error text-xs font-semibold transition-colors" type="button">
+            Dismiss
+          </button>
+</div>
+</div>
+<!-- Item B -->
+<div class="flex flex-col justify-between p-4 rounded-xl bg-surface-container-low hover:bg-surface-container/60 transition-colors relative">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-2.5">
+<div class="w-9 h-9 rounded-lg bg-secondary/15 text-secondary flex items-center justify-center font-headline font-bold text-xs">
+              PN
+            </div>
+<div>
+<div class="flex items-center gap-1.5">
+<span class="text-sm font-bold text-on-surface">Priya Nair</span>
+<span class="text-[11px] font-mono text-outline">2021EE10214</span>
+</div>
+<span class="text-[11px] text-secondary font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">monitoring</span>
+                Morgan Stanley • Quant Analyst
+              </span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-secondary-container text-on-secondary-container">
+            MENTOR WAIVER
+          </span>
+</div>
+<div class="my-3 p-2.5 rounded-lg bg-surface-container-lowest text-xs text-on-surface-variant space-y-1.5">
+<div class="flex justify-between items-center text-[11px]">
+<span class="text-outline">CGPA Variance:</span>
+<span class="font-mono font-bold text-secondary">7.89 CGPA <span class="text-outline font-normal">vs</span> 8.00 Gate</span>
+</div>
+<div class="text-[11px] leading-relaxed text-on-surface">
+<span class="font-semibold text-primary">Departmental Note:</span>
+            "99.2% AST Concurrency Proof + HFT Research paper accepted at ACM SIGMETRICS '25. Top 1% algorithmic percentile."
+          </div>
+<div class="flex items-center justify-between text-[10px] font-mono text-outline pt-1">
+<span>Faculty ID: FAC-EE-409</span>
+<span class="text-secondary font-semibold">Endorsed</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 pt-1">
+<button class="flex-1 py-1.5 px-2 rounded-lg bg-gradient-to-r from-secondary to-primary text-on-primary text-xs font-bold hover:opacity-90 shadow-sm transition-all text-center" type="button">
+            Approve Waiver
+          </button>
+<button class="py-1.5 px-2.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-xs font-semibold transition-colors" type="button">
+            Request Viva
+          </button>
+<button class="py-1.5 px-2 rounded-lg hover:bg-error/10 text-error text-xs font-semibold transition-colors" type="button">
+            Decline
+          </button>
+</div>
+</div>
+<!-- Item C -->
+<div class="flex flex-col justify-between p-4 rounded-xl bg-surface-container-low hover:bg-surface-container/60 transition-colors relative">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-2.5">
+<div class="w-9 h-9 rounded-lg bg-tertiary/15 text-tertiary flex items-center justify-center font-headline font-bold text-xs">
+              RD
+            </div>
+<div>
+<div class="flex items-center gap-1.5">
+<span class="text-sm font-bold text-on-surface">Rohan Deshmukh</span>
+<span class="text-[11px] font-mono text-outline">2021ME10340</span>
+</div>
+<span class="text-[11px] text-tertiary font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">precision_manufacturing</span>
+                Nvidia • Autonomous Robotics
+              </span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-tertiary-container/30 text-on-tertiary-container">
+            FACULTY SEAL
+          </span>
+</div>
+<div class="my-3 p-2.5 rounded-lg bg-surface-container-lowest text-xs text-on-surface-variant space-y-1.5">
+<div class="flex justify-between items-center text-[11px]">
+<span class="text-outline">Seal Status:</span>
+<span class="font-mono font-bold text-error">Missing Dean Signature</span>
+</div>
+<div class="text-[11px] leading-relaxed text-on-surface">
+<span class="font-semibold text-tertiary">Portfolio Status:</span>
+            "Autonomous Robotics Capstone verified in hardware sandbox, pending mechanical department digital stamp."
+          </div>
+<div class="flex items-center justify-between text-[10px] font-mono text-outline pt-1">
+<span>Doc Token: 0x99e...54aa</span>
+<span class="text-error font-semibold">Stalled 48h</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 pt-1">
+<button class="flex-1 py-1.5 px-2 rounded-lg bg-gradient-to-r from-tertiary to-secondary text-on-primary text-xs font-bold hover:opacity-90 shadow-sm transition-all text-center" type="button">
+            Fast-Track Dean Sign
+          </button>
+<button class="py-1.5 px-2.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-xs font-semibold transition-colors" type="button">
+            Audit Dossier
+          </button>
+<button class="py-1.5 px-2 rounded-lg hover:bg-error/10 text-error text-xs font-semibold transition-colors" type="button">
+            Dismiss
+          </button>
+</div>
+</div>
+</div>
+</section>
+<!-- Bottom Section: Asymmetric 2-Column Grid (Left: 7-col, Right: 5-col) -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-8">
+<!-- Left Column (7 cols): Clash-Free Drive Schedule Timeline -->
+<div class="lg:col-span-7 flex flex-col justify-between bg-surface-container-lowest p-6 rounded-2xl shadow-sm">
+<div>
+<!-- Timeline Header -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4">
+<div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">calendar_month</span>
+<h2 class="font-headline font-bold text-lg text-on-surface tracking-tight">
+                Clash-Free Drive Schedule Timeline
+              </h2>
+</div>
+<p class="text-xs text-on-surface-variant mt-0.5">
+              Deterministic timetable backed by cryptographic room slot locks.
             </p>
-            <div class="mt-3 p-2.5 bg-white border border-slate-900 text-xs font-mono text-slate-700">
-              <span class="font-bold text-slate-900">Assigned:</span> Prof. K. Menon (Cloud Lab)
-            </div>
-          </div>
-
-          <div class="mt-5 pt-4 border-t border-amber-900/30 flex items-center gap-2">
-            <button onclick="this.closest('.border-2').classList.add('opacity-40'); this.innerText='Approved';" class="flex-1 px-3 py-2 bg-emerald-600 text-white text-xs font-bold border border-slate-900 shadow-brutal-sm hover:bg-emerald-700 transition-all text-center">
-              Approve
-            </button>
-            <button onclick="alert('Adjusting mentoring plan for Rohan Verma...')" class="px-3 py-2 bg-white text-slate-900 text-xs font-bold border border-slate-900 hover:bg-slate-50 transition-all">
-              Adjust
-            </button>
-            <button onclick="this.closest('.border-2').remove();" class="px-2.5 py-2 text-xs font-mono text-slate-600 hover:text-slate-900 border border-transparent hover:border-slate-900">
-              Dismiss
-            </button>
-          </div>
+</div>
+<!-- Date Selector -->
+<div class="flex items-center gap-1 p-1 bg-surface-container rounded-xl text-xs font-medium">
+<button class="px-2.5 py-1 rounded-lg bg-surface-container-lowest text-on-surface font-semibold shadow-xs">Today, Oct 24</button>
+<button class="px-2.5 py-1 rounded-lg text-outline hover:text-on-surface transition-colors">Oct 25</button>
+<button class="px-2.5 py-1 rounded-lg text-outline hover:text-on-surface transition-colors">Oct 26</button>
+<button class="px-2 py-1 rounded-lg text-outline hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined text-[15px]">date_range</span>
+</button>
+</div>
+</div>
+<!-- Conflict Engine Live Banner -->
+<div class="flex items-center justify-between p-3 rounded-xl bg-primary/10 text-xs text-primary font-medium mt-1">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+<span>Conflict Engine Status: <strong class="font-semibold">0 Scheduling Clashes Detected</strong> across 8 Enclave Halls</span>
+</div>
+<span class="font-mono text-[11px] text-primary/80">LATENCY: 14ms</span>
+</div>
+<!-- Visual Chronological Track -->
+<div class="mt-6 space-y-4 relative">
+<!-- Continuous timeline spine -->
+<div class="absolute left-6 top-3 bottom-3 w-0.5 bg-surface-container-high -z-0"></div>
+<!-- Slot 1: 09:00 - 11:30 -->
+<div class="relative flex items-start gap-4 z-10">
+<div class="w-12 pt-1 text-right flex flex-col items-end">
+<span class="font-mono font-bold text-xs text-on-surface">09:00</span>
+<span class="font-mono text-[10px] text-outline">11:30</span>
+</div>
+<div class="w-3.5 h-3.5 rounded-full bg-primary ring-4 ring-surface-container-lowest mt-1.5 shrink-0"></div>
+<div class="flex-1 p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container/70 transition-colors">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<span class="font-headline font-bold text-sm text-on-surface">Databricks</span>
+<span class="text-xs text-outline">• Systems Engineering Round 1</span>
+</div>
+<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-primary text-on-primary">
+                  In Progress • 84% Completed
+                </span>
+</div>
+<div class="flex flex-wrap items-center gap-4 text-xs text-on-surface-variant mt-2">
+<span class="flex items-center gap-1 font-mono">
+<span class="material-symbols-outlined text-[14px] text-outline">group</span> 340 Candidates
+                </span>
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-outline">meeting_room</span> Hall A &amp; Cloud-2
+                </span>
+<span class="flex items-center gap-1 text-primary font-mono text-[11px]">
+<span class="material-symbols-outlined text-[14px]">terminal</span> AST Sandbox Coding
+                </span>
+</div>
+</div>
+</div>
+<!-- Slot 2: 12:30 - 02:30 -->
+<div class="relative flex items-start gap-4 z-10">
+<div class="w-12 pt-1 text-right flex flex-col items-end">
+<span class="font-mono font-bold text-xs text-on-surface">12:30</span>
+<span class="font-mono text-[10px] text-outline">14:30</span>
+</div>
+<div class="w-3.5 h-3.5 rounded-full bg-secondary ring-4 ring-surface-container-lowest mt-1.5 shrink-0"></div>
+<div class="flex-1 p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container/70 transition-colors">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<span class="font-headline font-bold text-sm text-on-surface">Google</span>
+<span class="text-xs text-outline">• Site Reliability &amp; Distributed Systems</span>
+</div>
+<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-secondary-container text-on-secondary-container">
+                  Room Allocation Locked
+                </span>
+</div>
+<div class="flex flex-wrap items-center gap-4 text-xs text-on-surface-variant mt-2">
+<span class="flex items-center gap-1 font-mono">
+<span class="material-symbols-outlined text-[14px] text-outline">group</span> 520 Candidates
+                </span>
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-outline">domain</span> Central Auditorium &amp; Labs 1-4
+                </span>
+<span class="flex items-center gap-1 text-secondary font-mono text-[11px]">
+<span class="material-symbols-outlined text-[14px]">quiz</span> Aptitude &amp; Systems Diagnostic
+                </span>
+</div>
+</div>
+</div>
+<!-- Slot 3: 03:00 - 05:30 -->
+<div class="relative flex items-start gap-4 z-10">
+<div class="w-12 pt-1 text-right flex flex-col items-end">
+<span class="font-mono font-bold text-xs text-on-surface">15:00</span>
+<span class="font-mono text-[10px] text-outline">17:30</span>
+</div>
+<div class="w-3.5 h-3.5 rounded-full bg-tertiary ring-4 ring-surface-container-lowest mt-1.5 shrink-0"></div>
+<div class="flex-1 p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container/70 transition-colors">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<span class="font-headline font-bold text-sm text-on-surface">Stripe</span>
+<span class="text-xs text-outline">• Infrastructure &amp; Ledger Security</span>
+</div>
+<span class="px-2 py-0.5 rounded text-[10px] font-medium bg-surface-container-highest text-on-surface">
+                  Clash Guard Active: Slot Cleared
+                </span>
+</div>
+<div class="flex flex-wrap items-center gap-4 text-xs text-on-surface-variant mt-2">
+<span class="flex items-center gap-1 font-mono">
+<span class="material-symbols-outlined text-[14px] text-outline">group</span> 180 Shortlisted
+                </span>
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-outline">desktop_windows</span> Enclave Cloud Virtual Lab
+                </span>
+<span class="flex items-center gap-1 text-tertiary font-mono text-[11px]">
+<span class="material-symbols-outlined text-[14px]">shield</span> Proctored Live Sandbox
+                </span>
+</div>
+</div>
+</div>
+<!-- Slot 4: 06:00 - 08:30 -->
+<div class="relative flex items-start gap-4 z-10">
+<div class="w-12 pt-1 text-right flex flex-col items-end">
+<span class="font-mono font-bold text-xs text-on-surface">18:00</span>
+<span class="font-mono text-[10px] text-outline">20:30</span>
+</div>
+<div class="w-3.5 h-3.5 rounded-full bg-outline ring-4 ring-surface-container-lowest mt-1.5 shrink-0"></div>
+<div class="flex-1 p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container/70 transition-colors">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<span class="font-headline font-bold text-sm text-on-surface">Jane Street</span>
+<span class="text-xs text-outline">• Quant Developer Mock &amp; Prelims</span>
+</div>
+<span class="px-2 py-0.5 rounded text-[10px] font-mono bg-surface-container text-outline">
+                  Capacity: 95/100 Seats
+                </span>
+</div>
+<div class="flex flex-wrap items-center gap-4 text-xs text-on-surface-variant mt-2">
+<span class="flex items-center gap-1 font-mono">
+<span class="material-symbols-outlined text-[14px] text-outline">group</span> 95 Registered
+                </span>
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-outline">meeting_room</span> Hall B High-Performance Lab
+                </span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom Timeline Footer Metric -->
+<div class="mt-6 pt-4 border-t-0 bg-surface-container-low/60 -mx-6 -mb-6 p-4 px-6 rounded-b-2xl flex flex-wrap items-center justify-between gap-2 text-xs">
+<div class="flex items-center gap-3">
+<span class="font-medium text-on-surface-variant">Enclave Hall Utilization: <strong class="text-on-surface">78%</strong></span>
+<span class="text-outline-variant">•</span>
+<span class="text-on-surface-variant">Active Proctors: <strong class="text-on-surface">14 Faculty</strong></span>
+</div>
+<div class="flex items-center gap-1.5 text-primary font-semibold font-mono text-[11px]">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+          Automated Conflict Resolution Engine: Online
         </div>
-
-        <!-- Card 2: CGPA Review Request from Aarav Sharma -->
-        <div class="bg-amber-50/40 border-2 border-amber-700 p-5 flex flex-col justify-between shadow-brutal-sm">
-          <div>
-            <div class="flex items-center justify-between text-xs font-mono mb-2">
-              <span class="font-bold text-amber-900 bg-amber-200/80 px-2 py-0.5 border border-amber-800">Eligibility Review</span>
-              <span class="text-slate-500">Roll #22CS041</span>
-            </div>
-            <h3 class="text-base font-bold text-slate-900 mt-1">
-              CGPA Review Request from Aarav Sharma
-            </h3>
-            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
-              Student has <strong>6.84 CGPA</strong> vs 7.00 cutoff for CRED. However, verified skill score is in <strong>Top 2%</strong> with 14 cryptographic GitHub PR sign-offs on Raft consensus.
+</div>
+</div>
+<!-- Right Column (5 cols): Quick Publish Drive Form -->
+<div class="lg:col-span-5 bg-surface-container-lowest p-6 rounded-2xl shadow-sm flex flex-col justify-between">
+<div>
+<!-- Form Header -->
+<div class="flex items-center justify-between pb-3">
+<div>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-sm bg-primary"></span>
+<h2 class="font-headline font-bold text-lg text-on-surface tracking-tight">
+                Dispatch New Placement Drive
+              </h2>
+</div>
+<p class="text-xs text-on-surface-variant mt-0.5">
+              Instantly broadcast validated requisitions with gate filters.
             </p>
-            <div class="mt-3 p-2.5 bg-white border border-slate-900 text-xs font-mono text-slate-700">
-              <span class="font-bold text-slate-900">Bylaw 4.2:</span> Merit Waiver Eligible
-            </div>
-          </div>
-
-          <div class="mt-5 pt-4 border-t border-amber-900/30 flex items-center gap-2">
-            <button onclick="this.closest('.border-2').classList.add('opacity-40'); this.innerText='Approved';" class="flex-1 px-3 py-2 bg-emerald-600 text-white text-xs font-bold border border-slate-900 shadow-brutal-sm hover:bg-emerald-700 transition-all text-center">
-              Approve
-            </button>
-            <button onclick="alert('Adjusting cutoff waiver terms...')" class="px-3 py-2 bg-white text-slate-900 text-xs font-bold border border-slate-900 hover:bg-slate-50 transition-all">
-              Adjust
-            </button>
-            <button onclick="this.closest('.border-2').remove();" class="px-2.5 py-2 text-xs font-mono text-slate-600 hover:text-slate-900 border border-transparent hover:border-slate-900">
-              Dismiss
-            </button>
-          </div>
-        </div>
-
-        <!-- Card 3: Resolve Nov 14 Drive Time Clash -->
-        <div class="bg-amber-50/40 border-2 border-amber-700 p-5 flex flex-col justify-between shadow-brutal-sm">
-          <div>
-            <div class="flex items-center justify-between text-xs font-mono mb-2">
-              <span class="font-bold text-amber-900 bg-amber-200/80 px-2 py-0.5 border border-amber-800">Drive Schedule Conflict</span>
-              <span class="text-slate-500">Nov 14, 2024</span>
-            </div>
-            <h3 class="text-base font-bold text-slate-900 mt-1">
-              Resolve Nov 14 Drive Time Clash
-            </h3>
-            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
-              <strong>Microsoft</strong> &amp; <strong>Goldman Sachs</strong> overlap at 10:00 AM. 18 dual-eligible students cannot take both coding rounds simultaneously.
-            </p>
-            <div class="mt-3 p-2.5 bg-white border border-slate-900 text-xs font-mono text-slate-700">
-              <span class="font-bold text-slate-900">Suggested:</span> Stagger MS to 09:00, GS to 14:00
-            </div>
-          </div>
-
-          <div class="mt-5 pt-4 border-t border-amber-900/30 flex items-center gap-2">
-            <button onclick="this.closest('.border-2').classList.add('opacity-40'); this.innerText='Approved';" class="flex-1 px-3 py-2 bg-emerald-600 text-white text-xs font-bold border border-slate-900 shadow-brutal-sm hover:bg-emerald-700 transition-all text-center">
-              Approve
-            </button>
-            <button onclick="alert('Adjusting slot timings in calendar...')" class="px-3 py-2 bg-white text-slate-900 text-xs font-bold border border-slate-900 hover:bg-slate-50 transition-all">
-              Adjust
-            </button>
-            <button onclick="this.closest('.border-2').remove();" class="px-2.5 py-2 text-xs font-mono text-slate-600 hover:text-slate-900 border border-transparent hover:border-slate-900">
-              Dismiss
-            </button>
-          </div>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- 4. Two Clean Side-by-Side Visuals -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-      
-      <!-- Left (7 Cols): Batch Skill Readiness Grid -->
-      <div class="lg:col-span-7 bg-white border-hard p-6 md:p-7 shadow-brutal flex flex-col justify-between">
-        <div>
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-hard-b gap-3">
-            <div>
-              <h2 class="text-lg font-bold tracking-tight text-slate-900">Batch Skill Readiness</h2>
-              <p class="text-xs text-slate-500 font-mono">Live code evaluation &amp; faculty rubric ratings</p>
-            </div>
-            <button onclick="alert('Opening workshop scheduler modal...')" class="inline-flex items-center px-3 py-1.5 bg-white text-slate-900 text-xs font-bold border-hard shadow-brutal-sm hover:bg-slate-50 active:translate-x-0.5 active:translate-y-0.5 transition-all">
-              <svg class="w-3.5 h-3.5 mr-1.5 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 9v7.5" />
-              </svg>
-              Schedule Workshop
-            </button>
-          </div>
-
-          <!-- Clean Table Grid -->
-          <div class="mt-5 overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="border-hard-b text-[11px] font-mono text-slate-500 uppercase">
-                  <th class="py-2.5 px-3 font-semibold">Department</th>
-                  <th class="py-2.5 px-3 font-semibold text-center">Python</th>
-                  <th class="py-2.5 px-3 font-semibold text-center">SQL</th>
-                  <th class="py-2.5 px-3 font-semibold text-center">FastAPI</th>
-                  <th class="py-2.5 px-3 font-semibold text-center">Docker</th>
-                  <th class="py-2.5 px-3 font-semibold text-right">Readiness</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y-2 divide-slate-900 text-xs font-medium">
-                <!-- Row 1: CSE -->
-                <tr class="hover:bg-slate-50">
-                  <td class="py-3 px-3">
-                    <span class="font-bold text-slate-900">B.Tech CSE</span>
-                    <span class="block text-[11px] font-mono text-slate-500">280 candidates</span>
-                  </td>
-                  <td class="py-3 px-3 text-center">
-                    <span class="inline-block px-2 py-0.5 bg-emerald-100 text-emerald-900 font-mono font-bold border border-emerald-900">92%</span>
-                  </td>
-                  <td class="py-3 px-3 text-center">
-                    <span class="inline-block px-2 py-0.5 bg-emerald-100 text-emerald-900 font-mono font-bold border border-emerald-900">86%</span>
-                  </td>
-                  <td class="py-3 px-3 text-center">
-                    <span class="inline-block px-2 py-0.5 bg-emerald-100 text-emerald-900 font-mono font-bold border border-emerald-900">74%</span>
-                  </td>
-                  <td class="py-3 px-3 text-center">
-                    <span class="inline-block px-2 py-0.5 bg-amber-100 text-amber-900 font-mono font-bold border border-amber-900">62%</span>
-                  </td>
-                  <td class="py-3 px-3 text-right">
-                    <span class="text-xs font-mono font-bold text-slate-900">78.5% avg</span>
-                  </td>
-                </tr>
-
-                <!-- Row 2: IT -->
-                <tr class="hover:bg-slate-50">
-                  <td class="py-3 px-3">
-                    <span class="font-bold text-slate-900">B.Tech IT</span>
-                    <span class="block text-[11px] font-mono text-slate-500">240 candidates</span>
-                  </td>
-                  <td class="py-3 px-3 text-center">
-                    <span class="inline-block px-2 py-0.5 bg-emerald-100 text-emerald-900 font-mono font-bold border border-emerald-900">84%</span>
-                  </td>
-                  <td class="py-3 px-3 text-center">
-                    <span class="inline-block px-2 py-0.5 bg-emerald-100 text-emerald-900 font-mono font-bold border border-emerald-900">88%</span>
-                  </td>
-                  <td class="py-3 px-3 text-center">
-                    <span class="inline-block px-2 py-0.5 bg-emerald-100 text-emerald-900 font-mono font-bold border border-emerald-900">79%</span>
-                  </td>
-                  <td class="py-3 px-3 text-center">
-                    <span class="inline-block px-2 py-0.5 bg-amber-100 text-amber-900 font-mono font-bold border border-amber-900">58%</span>
-                  </td>
-                  <td class="py-3 px-3 text-right">
-                    <span class="text-xs font-mono font-bold text-slate-900">77.2% avg</span>
-                  </td>
-                </tr>
-
-                <!-- Row 3: ECE -->
-                <tr class="hover:bg-slate-50">
-                  <td class="py-3 px-3">
-                    <span class="font-bold text-slate-900">B.Tech ECE</span>
-                    <span class="block text-[11px] font-mono text-slate-500">264 candidates</span>
-                  </td>
-                  <td class="py-3 px-3 text-center">
-                    <span class="inline-block px-2 py-0.5 bg-emerald-100 text-emerald-900 font-mono font-bold border border-emerald-900">71%</span>
-                  </td>
-                  <td class="py-3 px-3 text-center">
-                    <span class="inline-block px-2 py-0.5 bg-amber-100 text-amber-900 font-mono font-bold border border-amber-900">64%</span>
-                  </td>
-                  <td class="py-3 px-3 text-center">
-                    <span class="inline-block px-2 py-0.5 bg-rose-100 text-rose-900 font-mono font-bold border border-rose-900">42%</span>
-                  </td>
-                  <td class="py-3 px-3 text-center">
-                    <span class="inline-block px-2 py-0.5 bg-rose-100 text-rose-900 font-mono font-bold border border-rose-900">38%</span>
-                  </td>
-                  <td class="py-3 px-3 text-right">
-                    <span class="text-xs font-mono font-bold text-slate-900">53.8% avg</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Quick Insight Strip -->
-        <div class="mt-4 pt-3 border-hard-t flex items-center justify-between text-xs bg-slate-50 p-2.5 border border-slate-900">
-          <div class="flex items-center space-x-2">
-            <span class="w-2 h-2 bg-amber-500"></span>
-            <span class="text-slate-700"><strong>Key Intervention:</strong> 3-day Docker bootcamp for ECE unlocks 82 more SDE-1 drive shortlists.</span>
-          </div>
-          <span class="font-mono text-[10px] text-slate-500 uppercase">Auto-analyzed</span>
-        </div>
-      </div>
-
-      <!-- Right (5 Cols): Fairness & Audit Check Summary -->
-      <div class="lg:col-span-5 bg-white border-hard p-6 md:p-7 shadow-brutal flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between pb-4 border-hard-b">
-            <div>
-              <h2 class="text-lg font-bold tracking-tight text-slate-900">Fairness &amp; Audit Check</h2>
-              <p class="text-xs text-slate-500 font-mono">Institutional Governance Ledger</p>
-            </div>
-            <span class="w-3 h-3 bg-emerald-600"></span>
-          </div>
-
-          <div class="space-y-4 mt-5">
-            <!-- Metric 1: Demographic Fairness -->
-            <div class="border-2 border-slate-900 p-4 bg-slate-50">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-mono uppercase tracking-wider text-slate-600 font-semibold">Demographic Fairness</span>
-                <span class="text-xs font-mono font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 border border-emerald-900">Passing · 0.91 ratio</span>
-              </div>
-              <p class="text-xs text-slate-600 mt-2">
-                Four-Fifths Rule validated. No statistical placement skew across demographic or quota categories (p = 0.42).
-              </p>
-            </div>
-
-            <!-- Metric 2: Audit Log Verified -->
-            <div class="border-2 border-slate-900 p-4 bg-slate-50">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-mono uppercase tracking-wider text-slate-600 font-semibold">Audit Log Integrity</span>
-                <span class="text-xs font-mono font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 border border-emerald-900">Audit Log Verified</span>
-              </div>
-              <p class="text-xs text-slate-600 mt-2 font-mono text-[11px]">
-                Merkle Root: <span class="text-slate-900 font-bold">8c91fae2...1cf320</span><br>
-                128,491 records sealed with zero tamper drift.
-              </p>
-            </div>
-
-            <!-- Metric 3: DPDP Act Compliance -->
-            <div class="border-2 border-slate-900 p-4 bg-emerald-50/50">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-mono uppercase tracking-wider text-emerald-950 font-bold">India DPDP Act 2023</span>
-                <span class="text-[10px] font-mono font-bold bg-white text-emerald-900 px-1.5 py-0.5 border border-slate-900">100% Hermetic</span>
-              </div>
-              <p class="text-xs text-slate-700 mt-1.5">
-                Row-level student data isolation strictly confined to NIT Demo Institute tenant boundary.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div class="mt-6 pt-4 border-hard-t flex items-center justify-between">
-          <a href="/tp/audit" class="text-xs font-bold text-slate-900 hover:text-emerald-700 underline font-mono">
-            View cryptographic block explorer &rarr;
-          </a>
-          <span class="text-[11px] font-mono text-slate-500">Live Heartbeat 42ms</span>
-        </div>
-      </div>
-
-    </div>
-
-  </main>
-
-  <!-- Clean Minimalist Footer -->
-  <footer class="bg-white border-hard-t mt-12 py-5">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 font-mono gap-3">
-      <div class="flex items-center space-x-2">
-        <span class="font-bold text-slate-900 font-sans">VERVE</span>
-        <span>·</span>
-        <span>Verified Employability &amp; Recruitment Engine</span>
-      </div>
-      <div>
-        Institutional Node: <span class="text-slate-800 font-bold">#NIT-TEN-8492</span> · DPDP Compliant · ISO 27001
-      </div>
-    </div>
-  </footer>
-
-</body>
-</html>
+</div>
+<button class="text-xs text-primary font-semibold hover:underline flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[16px]">upload_file</span>
+            Import JD
+          </button>
+</div>
+<!-- Form Elements -->
+<form class="space-y-3.5 mt-2" onsubmit="event.preventDefault();">
+<!-- Company & Role -->
+<div>
+<label class="block text-xs font-semibold text-on-surface mb-1">Company &amp; Target Role</label>
+<div class="relative">
+<span class="material-symbols-outlined text-[18px] text-outline absolute left-3 top-2.5">business</span>
+<input class="w-full pl-9 pr-3 py-2 rounded-xl bg-surface-container-low text-xs font-medium text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-xs" type="text" value="Snowflake — Distributed DB Systems Engineer"/>
+</div>
+</div>
+<!-- Compensation & Tier -->
+<div class="grid grid-cols-2 gap-3">
+<div>
+<label class="block text-xs font-semibold text-on-surface mb-1">Package (CTC in LPA)</label>
+<div class="relative">
+<span class="absolute left-3 top-2 text-xs font-bold text-outline">₹</span>
+<input class="w-full pl-7 pr-3 py-2 rounded-xl bg-surface-container-low text-xs font-mono font-semibold text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-xs" type="text" value="38.50 LPA"/>
+</div>
+</div>
+<div>
+<label class="block text-xs font-semibold text-on-surface mb-1">Band Tier</label>
+<select class="w-full px-3 py-2 rounded-xl bg-surface-container-low text-xs font-semibold text-primary focus:outline-none focus:ring-2 focus:ring-primary shadow-xs">
+<option selected="">Super Dream (₹30L+)</option>
+<option>Tier-1 Dream (₹18L-₹30L)</option>
+<option>Core Standard (₹10L-₹18L)</option>
+</select>
+</div>
+</div>
+<!-- Deterministic Eligibility Gates -->
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<label class="text-xs font-semibold text-on-surface">Deterministic Eligibility Gates</label>
+<span class="text-[10px] text-primary font-mono font-semibold">4 ACTIVE FILTERS</span>
+</div>
+<div class="grid grid-cols-2 gap-2 text-xs">
+<label class="flex items-center gap-2 p-2 rounded-lg bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors">
+<input checked="" class="rounded text-primary focus:ring-0" type="checkbox"/>
+<span class="text-[11px] font-medium text-on-surface">Min CGPA ≥ 7.50</span>
+</label>
+<label class="flex items-center gap-2 p-2 rounded-lg bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors">
+<input checked="" class="rounded text-primary focus:ring-0" type="checkbox"/>
+<span class="text-[11px] font-medium text-on-surface">AST Sandbox ≥ 85</span>
+</label>
+<label class="flex items-center gap-2 p-2 rounded-lg bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors">
+<input checked="" class="rounded text-primary focus:ring-0" type="checkbox"/>
+<span class="text-[11px] font-medium text-on-surface">Zero Active Backlogs</span>
+</label>
+<label class="flex items-center gap-2 p-2 rounded-lg bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors">
+<input checked="" class="rounded text-primary focus:ring-0" type="checkbox"/>
+<span class="text-[11px] font-medium text-on-surface">Honor Integrity Seal</span>
+</label>
+</div>
+</div>
+<!-- Date & Time Slot Allocation -->
+<div>
+<label class="block text-xs font-semibold text-on-surface mb-1">Drive Schedule &amp; Clash Check</label>
+<div class="flex gap-2">
+<input class="w-1/2 px-3 py-2 rounded-xl bg-surface-container-low text-xs font-mono text-on-surface focus:outline-none" type="text" value="2025-10-27"/>
+<input class="w-1/2 px-3 py-2 rounded-xl bg-surface-container-low text-xs font-mono text-on-surface focus:outline-none" type="text" value="14:00 - 17:00 IST"/>
+</div>
+<div class="mt-1 flex items-center justify-between text-[11px]">
+<span class="text-primary font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">check_circle</span>
+                Slot Available in Hall C
+              </span>
+<span class="text-outline font-mono">0 Conflicts</span>
+</div>
+</div>
+<!-- Eligible Branches Multi-Select Pills -->
+<div>
+<label class="block text-xs font-semibold text-on-surface mb-1.5">Eligible Cohorts</label>
+<div class="flex flex-wrap gap-1.5">
+<span class="px-2.5 py-1 rounded-lg bg-primary text-on-primary text-xs font-bold cursor-pointer">CSE</span>
+<span class="px-2.5 py-1 rounded-lg bg-primary text-on-primary text-xs font-bold cursor-pointer">EE</span>
+<span class="px-2.5 py-1 rounded-lg bg-primary text-on-primary text-xs font-bold cursor-pointer">MnC</span>
+<span class="px-2.5 py-1 rounded-lg bg-surface-container text-on-surface-variant hover:text-on-surface text-xs font-semibold cursor-pointer">Mech</span>
+<span class="px-2.5 py-1 rounded-lg bg-surface-container text-on-surface-variant hover:text-on-surface text-xs font-semibold cursor-pointer">Civil</span>
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-highest text-outline text-xs font-semibold cursor-pointer">+ Add</span>
+</div>
+</div>
+<!-- DPDP Act Compliance & Masking -->
+<div class="p-3 rounded-xl bg-surface-container-low flex items-center justify-between gap-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[20px]">policy</span>
+<div>
+<span class="text-xs font-bold text-on-surface block">Recruiter Demographic Masking</span>
+<span class="text-[10px] text-outline">DPDP Act 2023 Compliant Blind Hiring Protocol</span>
+</div>
+</div>
+<!-- Toggle Switch -->
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-secondary"></div>
+</label>
+</div>
+<!-- CTAs -->
+<div class="pt-2 space-y-2">
+<button class="w-full py-2.5 rounded-xl bg-gradient-to-r from-primary via-secondary to-tertiary text-on-primary text-xs font-bold tracking-wide shadow-md hover:shadow-lg hover:opacity-95 transition-all flex items-center justify-center gap-2" type="submit">
+<span class="material-symbols-outlined text-[17px]">lock_clock</span>
+<span>Publish Drive &amp; Dispatch Ledger Invites</span>
+</button>
+<div class="flex items-center justify-between text-xs text-outline pt-0.5 px-1 font-label">
+<button class="hover:text-on-surface transition-colors flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[14px]">save</span> Save Incomplete Draft
+              </button>
+<span>Instant sync to 1,420 students</span>
+</div>
+</div>
+</form>
+</div>
+</div>
+</section>
+</div></main><footer class="w-full bg-surface-container-low mt-20"><div class="max-w-7xl mx-auto px-6 lg:px-12 py-10 flex flex-col md:flex-row items-center justify-between gap-6"><div class="flex items-center gap-3"><div class="w-7 h-7 rounded bg-surface-container flex items-center justify-center"><span class="material-symbols-outlined text-primary text-[18px]">security</span></div><div class="flex flex-col"><span class="text-xs font-semibold text-on-surface">Indian Sovereign Data Residency • MeitY Tier-4 Certified Datacenter</span><span class="text-[11px] text-outline font-label">Node: IN-DEL-01 • Cryptographic Audit Seal 2024.9 • IIT Delhi Sovereign Instance</span></div></div><div class="flex items-center gap-6 text-xs text-on-surface-variant"><span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px] text-primary">verified</span>NIC Validated</span><a class="hover:text-on-surface transition-colors" data-path="audit-ledger-nirf" href="#">Ledger Verification</a><a class="hover:text-on-surface transition-colors" data-path="appeals-queue" href="#">Escalation Matrix</a><span class="text-outline text-[11px]">© 2024 Central Placement Office</span></div></div></footer></body></html>

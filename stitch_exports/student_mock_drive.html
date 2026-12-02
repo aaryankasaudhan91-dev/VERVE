@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Public+Sans:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"on-primary":"#def7ff","on-primary-fixed":"#003640","inverse-on-surface":"#9a9d9f","secondary":"#702ae1","on-background":"#2c2f31","surface-container-highest":"#d9dde0","on-error-container":"#570008","on-tertiary":"#ffeefb","surface-tint":"#006576","primary-fixed":"#53ddfc","on-secondary-fixed-variant":"#6514d6","background":"#f5f7f9","on-surface":"#2c2f31","surface-container-lowest":"#ffffff","on-error":"#ffefee","surface":"#f5f7f9","surface-dim":"#d0d5d8","error":"#b31b25","secondary-fixed-dim":"#d0b8ff","outline-variant":"#abadaf","tertiary-fixed":"#f189ff","primary-container":"#53ddfc","primary-dim":"#005867","surface-container-low":"#eef1f3","surface-bright":"#f5f7f9","on-secondary-fixed":"#430097","on-tertiary-fixed-variant":"#650078","surface-container-high":"#dfe3e6","surface-variant":"#d9dde0","primary":"#006576","tertiary-container":"#f189ff","outline":"#747779","tertiary-dim":"#85169a","inverse-primary":"#53ddfc","tertiary-fixed-dim":"#e677f7","inverse-surface":"#0b0f10","primary-fixed-dim":"#40ceed","on-secondary":"#f8f0ff","on-primary-container":"#004b58","surface-container":"#e5e9eb","on-primary-fixed-variant":"#005564","secondary-fixed":"#dcc9ff","error-container":"#fb5151","on-tertiary-fixed":"#2f0039","on-surface-variant":"#595c5e","on-tertiary-container":"#570067","secondary-dim":"#6411d5","on-secondary-container":"#5b00c7","tertiary":"#9328a7","error-dim":"#9f0519","secondary-container":"#dcc9ff"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{},"fontFamily":{"headline":["Space Grotesk"],"display":["Space Grotesk"],"body":["Plus Jakarta Sans"],"label":["Public Sans"]},"fontSize":{}}}};</script><style id="verve-prism-override">
+  html.dark body { background-color: #050814 !important; color: #f8fafc !important; }
+  html.dark section.bg-white, html.dark div.bg-white, html.dark .bg-slate-50, html.dark .bg-ice {
+    background-color: #0b1124 !important;
+    color: #f8fafc !important;
+  }
+  html.dark .bg-slate-50\/80, html.dark .bg-white\/90, html.dark .bg-white\/80 {
+    background-color: rgba(11, 17, 36, 0.92) !important;
+  }
+  html.dark .text-slate-900, html.dark .text-slate-800, html.dark .text-obsidian { color: #f8fafc !important; }
+  html.dark .text-slate-700, html.dark .text-slate-600 { color: #cbd5e1 !important; }
+  html.dark .border-slate-200, html.dark .border-slate-200\/80, html.dark .border-slate-300 {
+    border-color: #26345a !important;
+  }
+  html.dark .bg-slate-100 { background-color: #121b38 !important; }
+  html.dark .role-tab.bg-white { background-color: #121b38 !important; color: #e2e8f0 !important; }
+</style>
+</head><body data-verve-logo="/verve-logo.svg" class="bg-surface font-body text-on-surface"><header class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-14 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-4"><div class="flex items-center gap-4"><div class="flex items-center gap-2.5"><svg class="w-7 h-7" fill="none" viewbox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><path d="M4 6L13.5 26H18.5L9 6H4Z" fill="#006576"></path><path d="M13.5 26L23 6H28L18.5 26H13.5Z" fill="#702ae1"></path><path d="M11 6L16 16.5L21 6H16L13.5 11.2L11 6Z" fill="#53ddfc"></path></svg><span class="font-headline font-bold text-lg tracking-tight text-on-surface">VERVE</span></div><div class="hidden sm:inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface-variant text-xs font-label font-medium"><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span><span>Enclave Sandbox Live</span></div></div><nav class="hidden md:flex items-center gap-2" data-active-classes="bg-primary-container text-on-primary-container font-semibold"><a aria-current="page" class="px-3 py-1.5 rounded-lg transition-colors bg-primary-container text-on-primary-container font-semibold" data-path="coding-arena" href="#">Coding Arena</a><a class="px-3 py-1.5 rounded-lg text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="round-overview" href="#">Round Overview</a><a class="px-3 py-1.5 rounded-lg text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="session-results" href="#">Session Results</a></nav><div class="flex items-center gap-3"><button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-label font-medium bg-surface-container-low text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors" type="button"><span class="material-symbols-outlined text-[16px]">logout</span><span class="hidden sm:inline">Exit</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-14 bg-surface"><div class="flex flex-col w-full">
+<!-- Top Bar: 3-Stage Stepper & Accessibility Controls -->
+<section class="w-full bg-surface-container-low shadow-sm">
+<div class="max-w-7xl mx-auto px-6 lg:px-12 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+<!-- 3-Stage Interactive Stepper -->
+<div aria-label="Mock Drive Rounds" class="flex flex-wrap items-center gap-2 sm:gap-3" role="tablist">
+<!-- Stage 1: Completed -->
+<button class="group flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest shadow-sm transition-all hover:shadow-md" type="button">
+<span class="w-6 h-6 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">check</span>
+</span>
+<div class="text-left">
+<div class="text-[10px] font-label uppercase tracking-wider text-primary font-semibold">Round 1 · Passed</div>
+<div class="text-xs font-headline font-semibold text-on-surface">30Q Aptitude</div>
+</div>
+</button>
+<span class="hidden sm:inline-block w-6 h-0.5 bg-gradient-to-r from-primary-container to-secondary rounded-full"></span>
+<!-- Stage 2: Active (Prism Ribbon Accent) -->
+<div class="relative flex items-center gap-2.5 px-4 py-2 rounded-xl bg-gradient-to-r from-primary-container/25 via-primary/10 to-secondary/20 shadow-md">
+<span class="w-6 h-6 rounded-full bg-gradient-to-br from-primary-container to-secondary text-on-primary flex items-center justify-center text-xs font-headline font-bold shadow-sm">
+            2
+          </span>
+<div class="text-left">
+<div class="text-[10px] font-label uppercase tracking-wider text-secondary font-bold">Round 2 · Active</div>
+<div class="text-xs font-headline font-bold text-on-surface">Live Coding Sandbox</div>
+</div>
+<span class="ml-1 w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+</div>
+<span class="hidden sm:inline-block w-6 h-0.5 bg-surface-container-highest rounded-full"></span>
+<!-- Stage 3: Upcoming -->
+<button class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-surface-container text-on-surface-variant opacity-80 hover:opacity-100 transition-opacity" type="button">
+<span class="w-6 h-6 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center text-xs font-headline font-semibold">
+            3
+          </span>
+<div class="text-left">
+<div class="text-[10px] font-label uppercase tracking-wider text-on-surface-variant">Round 3 · Upcoming</div>
+<div class="text-xs font-headline font-medium text-on-surface-variant">Role Interview</div>
+</div>
+</button>
+</div>
+<!-- Right Controls: Text-Only Accessibility Toggle & Live Countdown -->
+<div class="flex items-center justify-between lg:justify-end gap-4">
+<button aria-pressed="false" class="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-surface-container-lowest shadow-sm hover:bg-surface-container-high transition-colors" id="a11y-toggle" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">accessibility_new</span>
+<span class="text-xs font-label font-medium text-on-surface">Text-Only Accessibility</span>
+<span class="relative inline-flex h-5 w-9 items-center rounded-full bg-surface-container-highest transition-colors" id="a11y-track">
+<span class="inline-block h-3.5 w-3.5 transform rounded-full bg-surface-container-lowest shadow-sm transition-transform translate-x-1" id="a11y-thumb"></span>
+</span>
+</button>
+<div class="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-inverse-surface text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[16px] text-primary-container">timer</span>
+<span class="text-[11px] font-label uppercase tracking-wider text-inverse-on-surface hidden sm:inline">Remaining</span>
+<span class="font-headline font-bold text-sm tracking-tight tabular-nums text-primary-container" id="arena-timer">42:18</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Main Workspace: 12-Column Split IDE Arena -->
+<section class="max-w-7xl w-full mx-auto px-6 lg:px-12 py-6">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+<!-- Left 4-Column Pane: Problem Statement & Sample Test Cases -->
+<div class="lg:col-span-4 flex flex-col gap-5 bg-surface-container-lowest rounded-xl p-6 shadow-sm">
+<!-- Problem Header -->
+<div class="flex flex-col gap-3">
+<div class="flex flex-wrap items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full text-[11px] font-label font-semibold bg-secondary-container text-on-secondary-container">
+              Medium-Hard
+            </span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-label font-semibold bg-primary-container/40 text-on-primary-container">
+<span class="material-symbols-outlined text-[13px]">verified</span>
+              1.0x Live Sandbox
+            </span>
+</div>
+<h1 class="font-headline font-bold text-2xl tracking-tight text-on-surface leading-snug">
+            Distributed Rate Limiter &amp; Token Bucket
+          </h1>
+</div>
+<!-- Time & Memory Constraints Bar -->
+<div class="grid grid-cols-2 gap-3 p-3 rounded-lg bg-surface-container-low">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">speed</span>
+<div>
+<div class="text-[10px] font-label uppercase tracking-wider text-on-surface-variant">Time Limit</div>
+<div class="text-xs font-headline font-bold text-on-surface">2.0s</div>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-secondary">memory</span>
+<div>
+<div class="text-[10px] font-label uppercase tracking-wider text-on-surface-variant">Memory Limit</div>
+<div class="text-xs font-headline font-bold text-on-surface">256 MB</div>
+</div>
+</div>
+</div>
+<!-- Problem Statement -->
+<div class="flex flex-col gap-3 text-sm text-on-surface-variant leading-relaxed">
+<p>
+            Design and implement a deterministic <code class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-mono text-xs">TokenBucketLimiter</code> that enforces per-tenant API quotas across a simulated enclave cluster.
+          </p>
+<p>
+            Each tenant starts with <code class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-mono text-xs">capacity</code> tokens. Tokens regenerate at a constant rate of <code class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-mono text-xs">refill_rate</code> tokens per second, capped at <code class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-mono text-xs">capacity</code>.
+          </p>
+<p>
+            Implement <code class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-mono text-xs">allow_request(tenant_id, timestamp_ms, cost)</code> returning <code class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-mono text-xs">true</code> if sufficient tokens exist (deducting <code class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-mono text-xs">cost</code>), or <code class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-mono text-xs">false</code> otherwise.
+          </p>
+</div>
+<!-- Sample Test Cases -->
+<div class="flex flex-col gap-3 pt-2">
+<div class="text-xs font-label uppercase tracking-wider font-semibold text-on-surface">Sample Test Cases</div>
+<!-- Test Case 1 -->
+<div class="rounded-lg bg-surface-container-low p-3.5 flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="text-xs font-headline font-bold text-on-surface">Test Case 1</span>
+<span class="text-[11px] font-label text-primary font-medium">Burst &amp; Refill</span>
+</div>
+<div class="font-mono text-xs bg-surface-container-lowest p-2.5 rounded text-on-surface overflow-x-auto">
+<div><span class="text-on-surface-variant">Input:</span> cap=5, rate=1.0, req=[("t1",0,3), ("t1",500,3)]</div>
+<div class="mt-1"><span class="text-on-surface-variant">Output:</span> [true, false]</div>
+</div>
+<p class="text-xs text-on-surface-variant">
+              At t=0ms, 3 tokens are consumed (2 left). At t=500ms, 0.5 tokens refill (2.5 total), insufficient for cost=3.
+            </p>
+</div>
+<!-- Test Case 2 -->
+<div class="rounded-lg bg-surface-container-low p-3.5 flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="text-xs font-headline font-bold text-on-surface">Test Case 2</span>
+<span class="text-[11px] font-label text-secondary font-medium">Multi-Tenant Isolation</span>
+</div>
+<div class="font-mono text-xs bg-surface-container-lowest p-2.5 rounded text-on-surface overflow-x-auto">
+<div><span class="text-on-surface-variant">Input:</span> cap=4, rate=2.0, req=[("a",0,4), ("b",0,2)]</div>
+<div class="mt-1"><span class="text-on-surface-variant">Output:</span> [true, true]</div>
+</div>
+<p class="text-xs text-on-surface-variant">
+              Tenant "b" maintains an independent bucket and is unaffected by tenant "a" exhausting its quota.
+            </p>
+</div>
+</div>
+</div>
+<!-- Right 8-Column Pane: Dark Obsidian Code Editor & Live Console -->
+<div class="lg:col-span-8 flex flex-col bg-inverse-surface text-on-primary rounded-xl shadow-xl overflow-hidden">
+<!-- Editor Toolbar -->
+<div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 bg-on-surface">
+<div class="flex items-center gap-3">
+<select aria-label="Programming Language" class="bg-inverse-surface text-on-primary text-xs font-label font-medium px-3 py-1.5 rounded-lg shadow-sm focus:outline-none cursor-pointer" id="lang-select">
+<option value="python">Python 3.11</option>
+<option value="cpp">C++20</option>
+<option value="rust">Rust 1.76</option>
+<option value="ts">TypeScript 5.4</option>
+</select>
+<div class="flex items-center gap-1 bg-inverse-surface rounded-lg p-1">
+<button class="px-2 py-0.5 text-xs font-mono text-inverse-on-surface hover:text-on-primary transition-colors" id="font-dec" title="Decrease font size" type="button">A-</button>
+<button class="px-2 py-0.5 text-xs font-mono text-inverse-on-surface hover:text-on-primary transition-colors" id="font-inc" title="Increase font size" type="button">A+</button>
+<button class="px-2 py-0.5 text-xs font-label text-inverse-on-surface hover:text-primary-container transition-colors" id="code-reset" title="Reset template" type="button">Reset</button>
+</div>
+</div>
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-inverse-surface text-primary-container text-xs font-label font-medium">
+<span class="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span>
+<span>Enclave Determinism Active</span>
+</div>
+</div>
+<!-- Code Editor with Line Numbers -->
+<div class="flex-1 flex font-mono text-xs sm:text-sm leading-6 p-4 overflow-x-auto bg-inverse-surface" id="code-editor-body">
+<!-- Line Numbers Gutter -->
+<div class="select-none pr-4 text-right text-inverse-on-surface/50 font-mono">
+<div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div>10</div><div>11</div><div>12</div><div>13</div><div>14</div><div>15</div><div>16</div><div>17</div><div>18</div>
+</div>
+<!-- Syntax-Highlighted Code -->
+<pre class="flex-1 text-on-primary overflow-x-auto"><code><span class="text-tertiary-fixed">from</span> dataclasses <span class="text-tertiary-fixed">import</span> dataclass
+
+<span class="text-tertiary-fixed">@dataclass</span>
+<span class="text-tertiary-fixed">class</span> <span class="text-primary-container">BucketState</span>:
+    tokens: <span class="text-primary-fixed">float</span>
+    last_ts_ms: <span class="text-primary-fixed">int</span>
+
+<span class="text-tertiary-fixed">class</span> <span class="text-primary-container">TokenBucketLimiter</span>:
+    <span class="text-tertiary-fixed">def</span> <span class="text-secondary-fixed">__init__</span>(self, capacity: <span class="text-primary-fixed">int</span>, refill_rate: <span class="text-primary-fixed">float</span>):
+        self.capacity = capacity
+        self.refill_rate = refill_rate
+        self.buckets: <span class="text-primary-fixed">dict</span>[<span class="text-primary-fixed">str</span>, BucketState] = {}
+
+    <span class="text-tertiary-fixed">def</span> <span class="text-secondary-fixed">allow_request</span>(self, tenant_id: <span class="text-primary-fixed">str</span>, timestamp_ms: <span class="text-primary-fixed">int</span>, cost: <span class="text-primary-fixed">int</span>) -&gt; <span class="text-primary-fixed">bool</span>:
+        state = self.buckets.get(tenant_id, BucketState(self.capacity, timestamp_ms))
+        elapsed_sec = <span class="text-secondary-fixed">max</span>(<span class="text-tertiary-fixed">0</span>, timestamp_ms - state.last_ts_ms) / <span class="text-tertiary-fixed">1000.0</span>
+        refilled = <span class="text-secondary-fixed">min</span>(self.capacity, state.tokens + elapsed_sec * self.refill_rate)
+        <span class="text-tertiary-fixed">if</span> refilled &lt; cost:
+            self.buckets[tenant_id] = BucketState(refilled, timestamp_ms)
+            <span class="text-tertiary-fixed">return</span> <span class="text-tertiary-fixed">False</span>
+        self.buckets[tenant_id] = BucketState(refilled - cost, timestamp_ms)
+        <span class="text-tertiary-fixed">return</span> <span class="text-tertiary-fixed">True</span></code></pre>
+</div>
+<!-- Live Test Output Console -->
+<div class="bg-on-surface/90 px-5 py-4 flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<button class="console-tab px-3 py-1 rounded-lg text-xs font-label font-semibold bg-inverse-surface text-primary-container" data-console-tab="results" type="button">
+                Test Results
+              </button>
+<button class="console-tab px-3 py-1 rounded-lg text-xs font-label font-medium text-inverse-on-surface hover:text-on-primary transition-colors" data-console-tab="stdout" type="button">
+                Stdout
+              </button>
+</div>
+<span class="text-[11px] font-mono text-inverse-on-surface">AST Hash: 0x9F4A·E21C</span>
+</div>
+<!-- Tab: Test Results -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="tab-results">
+<div class="flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-inverse-surface">
+<div>
+<div class="text-xs font-headline font-semibold text-on-primary">Test Case 1</div>
+<div class="text-[11px] font-mono text-inverse-on-surface">14ms · 12.4 MB</div>
+</div>
+<span class="px-2 py-0.5 rounded-full text-[11px] font-label font-semibold bg-primary-container/20 text-primary-container">
+                Passed
+              </span>
+</div>
+<div class="flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-inverse-surface">
+<div>
+<div class="text-xs font-headline font-semibold text-on-primary">Test Case 2</div>
+<div class="text-[11px] font-mono text-inverse-on-surface">18ms · 12.6 MB</div>
+</div>
+<span class="px-2 py-0.5 rounded-full text-[11px] font-label font-semibold bg-primary-container/20 text-primary-container">
+                Passed
+              </span>
+</div>
+<div class="flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-inverse-surface" id="tc3-card">
+<div>
+<div class="text-xs font-headline font-semibold text-on-primary">Test Case 3</div>
+<div class="text-[11px] font-mono text-inverse-on-surface" id="tc3-meta">Queued · Stress</div>
+</div>
+<span class="px-2 py-0.5 rounded-full text-[11px] font-label font-semibold bg-secondary-container/20 text-secondary-fixed" id="tc3-pill">
+                Running
+              </span>
+</div>
+</div>
+<!-- Tab: Stdout (Hidden by default) -->
+<div class="hidden font-mono text-xs text-inverse-on-surface bg-inverse-surface p-3 rounded-lg" id="tab-stdout">
+<div>[enclave] Initializing deterministic clock @ t=0ms...</div>
+<div class="text-primary-container">[enclave] Test Case 1 &amp; 2 verified in 32ms total.</div>
+</div>
+</div>
+<!-- Action Footer -->
+<div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-inverse-surface">
+<div class="text-xs font-label text-inverse-on-surface">
+            Auto-saved 4s ago · <span class="text-primary-container">All enclave checks nominal</span>
+</div>
+<div class="flex items-center gap-3">
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-headline font-semibold bg-on-surface text-on-primary hover:bg-surface-container-highest hover:text-on-surface transition-colors" id="run-tests-btn" type="button">
+<span class="material-symbols-outlined text-[16px]">play_arrow</span>
+<span>Run Tests</span>
+</button>
+<button class="inline-flex items-center gap-2 px-5 py-2 rounded-lg text-xs font-headline font-bold bg-gradient-to-r from-primary-container via-primary to-secondary text-on-primary shadow-md hover:shadow-xl hover:scale-[1.02] transition-all" id="submit-solution-btn" type="button">
+<span class="material-symbols-outlined text-[16px]">rocket_launch</span>
+<span>Submit Solution</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+<script>
+    (function () {
+      // Live countdown timer
+      const timerEl = document.getElementById('arena-timer');
+      let remainingSeconds = 42 * 60 + 18;
+      setInterval(() => {
+        if (remainingSeconds <= 0) return;
+        remainingSeconds--;
+        const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+        const secs = String(remainingSeconds % 60).padStart(2, '0');
+        if (timerEl) timerEl.textContent = mins + ':' + secs;
+      }, 1000);
+
+      // Text-Only Accessibility Toggle
+      const a11yBtn = document.getElementById('a11y-toggle');
+      const a11yTrack = document.getElementById('a11y-track');
+      const a11yThumb = document.getElementById('a11y-thumb');
+      if (a11yBtn && a11yTrack && a11yThumb) {
+        a11yBtn.addEventListener('click', () => {
+          const pressed = a11yBtn.getAttribute('aria-pressed') === 'true';
+          a11yBtn.setAttribute('aria-pressed', String(!pressed));
+          if (!pressed) {
+            a11yTrack.classList.remove('bg-surface-container-highest');
+            a11yTrack.classList.add('bg-primary');
+            a11yThumb.classList.remove('translate-x-1');
+            a11yThumb.classList.add('translate-x-4');
+          } else {
+            a11yTrack.classList.add('bg-surface-container-highest');
+            a11yTrack.classList.remove('bg-primary');
+            a11yThumb.classList.add('translate-x-1');
+            a11yThumb.classList.remove('translate-x-4');
+          }
+        });
+      }
+
+      // Console Tabs
+      const tabs = document.querySelectorAll('.console-tab');
+      const resultsPane = document.getElementById('tab-results');
+      const stdoutPane = document.getElementById('tab-stdout');
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          tabs.forEach((t) => {
+            t.classList.remove('bg-inverse-surface', 'text-primary-container', 'font-semibold');
+            t.classList.add('text-inverse-on-surface', 'font-medium');
+          });
+          tab.classList.add('bg-inverse-surface', 'text-primary-container', 'font-semibold');
+          tab.classList.remove('text-inverse-on-surface', 'font-medium');
+          if (tab.dataset.consoleTab === 'results') {
+            resultsPane.classList.remove('hidden');
+            stdoutPane.classList.add('hidden');
+          } else {
+            resultsPane.classList.add('hidden');
+            stdoutPane.classList.remove('hidden');
+          }
+        });
+      });
+
+      // Run Tests micro-interaction
+      const runBtn = document.getElementById('run-tests-btn');
+      const tc3Meta = document.getElementById('tc3-meta');
+      const tc3Pill = document.getElementById('tc3-pill');
+      if (runBtn && tc3Meta && tc3Pill) {
+        runBtn.addEventListener('click', () => {
+          tc3Pill.textContent = 'Running';
+          setTimeout(() => {
+            tc3Meta.textContent = '21ms · 13.1 MB';
+            tc3Pill.textContent = 'Passed';
+            tc3Pill.className = 'px-2 py-0.5 rounded-full text-[11px] font-label font-semibold bg-primary-container/20 text-primary-container';
+          }, 450);
+        });
+      }
+
+      // Font size controls
+      const editorBody = document.getElementById('code-editor-body');
+      const fontInc = document.getElementById('font-inc');
+      const fontDec = document.getElementById('font-dec');
+      let fontSizePx = 13;
+      if (editorBody && fontInc && fontDec) {
+        fontInc.addEventListener('click', () => {
+          fontSizePx = Math.min(18, fontSizePx + 1);
+          editorBody.style.fontSize = fontSizePx + 'px';
+        });
+        fontDec.addEventListener('click', () => {
+          fontSizePx = Math.max(11, fontSizePx - 1);
+          editorBody.style.fontSize = fontSizePx + 'px';
+        });
+      }
+    })();
+  </script>
+</div></main><footer class="w-full bg-surface-container-low py-2.5"><div class="max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between text-xs text-on-surface-variant font-label"><span>VERVE 3-Round Mock Drive &amp; Coding Arena</span><span>Sandbox v2.4</span></div></footer></body></html>

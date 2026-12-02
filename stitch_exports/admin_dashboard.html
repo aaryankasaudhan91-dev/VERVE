@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Public+Sans:wght@500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"primary-dim":"#005867","on-tertiary-container":"#570067","error-container":"#fb5151","outline":"#747779","error-dim":"#9f0519","tertiary-container":"#f189ff","on-primary-fixed-variant":"#005564","inverse-on-surface":"#9a9d9f","primary-fixed":"#53ddfc","tertiary-fixed":"#f189ff","on-background":"#2c2f31","on-surface":"#2c2f31","on-surface-variant":"#595c5e","surface-bright":"#f5f7f9","secondary-fixed-dim":"#d0b8ff","on-secondary-fixed-variant":"#6514d6","tertiary-fixed-dim":"#e677f7","secondary":"#702ae1","on-primary-container":"#004b58","primary":"#006576","on-tertiary-fixed-variant":"#650078","tertiary":"#9328a7","surface":"#f5f7f9","on-secondary-fixed":"#430097","surface-dim":"#d0d5d8","primary-container":"#53ddfc","inverse-primary":"#53ddfc","error":"#b31b25","on-secondary":"#f8f0ff","surface-tint":"#006576","on-tertiary-fixed":"#2f0039","secondary-dim":"#6411d5","secondary-container":"#dcc9ff","surface-container-high":"#dfe3e6","primary-fixed-dim":"#40ceed","on-secondary-container":"#5b00c7","on-primary":"#def7ff","secondary-fixed":"#dcc9ff","on-error":"#ffefee","background":"#f5f7f9","tertiary-dim":"#85169a","surface-container-highest":"#d9dde0","surface-container-lowest":"#ffffff","on-primary-fixed":"#003640","inverse-surface":"#0b0f10","on-error-container":"#570008","on-tertiary":"#ffeefb","outline-variant":"#abadaf","surface-variant":"#d9dde0","surface-container-low":"#eef1f3","surface-container":"#e5e9eb"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{},"fontFamily":{"headline":["Space Grotesk"],"display":["Space Grotesk"],"body":["Plus Jakarta Sans"],"label":["Public Sans"]},"fontSize":{}}}};</script><style id="verve-prism-override">
+  html.dark body { background-color: #050814 !important; color: #f8fafc !important; }
+  html.dark section.bg-white, html.dark div.bg-white, html.dark .bg-slate-50, html.dark .bg-ice {
+    background-color: #0b1124 !important;
+    color: #f8fafc !important;
+  }
+  html.dark .bg-slate-50\/80, html.dark .bg-white\/90, html.dark .bg-white\/80 {
+    background-color: rgba(11, 17, 36, 0.92) !important;
+  }
+  html.dark .text-slate-900, html.dark .text-slate-800, html.dark .text-obsidian { color: #f8fafc !important; }
+  html.dark .text-slate-700, html.dark .text-slate-600 { color: #cbd5e1 !important; }
+  html.dark .border-slate-200, html.dark .border-slate-200\/80, html.dark .border-slate-300 {
+    border-color: #26345a !important;
+  }
+  html.dark .bg-slate-100 { background-color: #121b38 !important; }
+  html.dark .role-tab.bg-white { background-color: #121b38 !important; color: #e2e8f0 !important; }
+</style>
+</head><body data-verve-logo="/verve-logo.svg" class="bg-surface font-body text-on-surface"><header class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-4"><div class="flex items-center gap-3 shrink-0"><div class="w-8 h-8 rounded-lg bg-inverse-surface flex items-center justify-center shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><span class="font-headline font-bold text-base tracking-tight text-primary-fixed">V</span></div><span class="font-headline font-bold text-lg tracking-tight text-on-surface uppercase">VERVE</span><span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-label font-semibold tracking-wider uppercase bg-secondary-container text-on-secondary-container">SUPER ADMIN // SOVEREIGN LEDGER</span></div><nav class="hidden lg:flex items-center gap-1" data-active-classes="bg-primary-container text-on-primary-container font-semibold rounded-lg"><a aria-current="page" class="px-3 py-1.5 transition-colors whitespace-nowrap bg-primary-container text-on-primary-container font-semibold rounded-lg" data-path="audit-ledger-console" href="#">Audit Ledger Console</a><a class="px-3 py-1.5 rounded-lg text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors whitespace-nowrap" data-path="tenant-directory" href="#">Tenant Directory</a><a class="px-3 py-1.5 rounded-lg text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors whitespace-nowrap" data-path="enclave-keys" href="#">Enclave Keys</a><a class="px-3 py-1.5 rounded-lg text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors whitespace-nowrap" data-path="system-policy" href="#">System Policy</a></nav><div class="flex items-center gap-3 shrink-0"><div class="hidden md:flex items-center gap-2 bg-surface-container-low px-3 py-1.5 rounded-lg text-on-surface-variant"><span class="material-symbols-outlined text-[18px]">search</span><input class="bg-transparent text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none w-40" placeholder="Search ledger, hash, tenant..." type="text"/></div><div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface"><span class="material-symbols-outlined text-[16px] text-primary">verified_user</span><span class="text-[11px] font-label font-semibold tracking-wide uppercase">HSM Online</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-16 bg-surface"><div class="max-w-7xl mx-auto px-6 lg:px-12 py-8"><div class="flex flex-col w-full">
+<!-- Top: Dark Obsidian Audit Integrity Command Strip -->
+<section class="relative overflow-hidden rounded-xl bg-inverse-surface text-on-primary p-6 lg:p-8 shadow-xl">
+<div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-primary-fixed/15 blur-3xl pointer-events-none"></div>
+<div class="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-tertiary-fixed/15 blur-3xl pointer-events-none"></div>
+<div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+<div class="flex flex-col gap-3 min-w-0">
+<div class="flex flex-wrap items-center gap-3">
+<span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-fixed/15 text-primary-fixed font-label text-xs font-semibold tracking-wider uppercase">
+<span class="w-2 h-2 rounded-full bg-primary-fixed animate-pulse"></span>
+            SHA-256 CHAIN: VALID
+          </span>
+<span class="text-xs font-label uppercase tracking-widest text-inverse-on-surface">
+            MEITY TIER-4 // SOVEREIGN LEDGER
+          </span>
+</div>
+<div class="flex flex-wrap items-baseline gap-x-8 gap-y-2 mt-1">
+<div>
+<p class="text-[11px] font-label uppercase tracking-wider text-inverse-on-surface">Total Block Height</p>
+<p class="font-headline text-3xl lg:text-4xl font-bold tracking-tight text-surface-container-lowest" id="block-height-counter">14,892 Blocks</p>
+</div>
+<div class="min-w-0">
+<p class="text-[11px] font-label uppercase tracking-wider text-inverse-on-surface">Current Merkle Root</p>
+<p class="font-mono text-sm lg:text-base text-primary-fixed truncate max-w-xs sm:max-w-md">
+              0x9f84c2e18a04d55b31e7c902a14f68d2...7b3a90d4
+            </p>
+</div>
+</div>
+</div>
+<div class="flex flex-col sm:flex-row items-start sm:items-center gap-5 shrink-0">
+<!-- Inline SVG Cryptographic Throughput Sparkline -->
+<div class="hidden sm:flex flex-col items-end gap-1">
+<span class="text-[10px] font-label uppercase tracking-wider text-inverse-on-surface">Enclave Hashrate (24h)</span>
+<svg class="w-36 h-9 text-primary-fixed" fill="none" viewbox="0 0 140 36" xmlns="http://www.w3.org/2000/svg">
+<path d="M2 28 L18 24 L32 26 L48 16 L64 19 L80 10 L96 14 L112 6 L126 11 L138 4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"></path>
+<circle cx="138" cy="4" fill="currentColor" r="3"></circle>
+</svg>
+</div>
+<button class="inline-flex items-center gap-2.5 px-5 py-3 rounded-lg bg-primary-fixed text-on-primary-fixed font-headline font-bold text-sm tracking-tight shadow-md hover:bg-primary-fixed-dim active:scale-95 transition-all cursor-pointer" id="verify-chain-btn" type="button">
+<span class="material-symbols-outlined text-[20px]" id="verify-icon">verified_user</span>
+<span id="verify-label">Verify Chain</span>
+</button>
+</div>
+</div>
+<div class="hidden relative z-10 mt-5 pt-4 bg-surface-container-lowest/5 rounded-lg px-4 py-2.5 flex items-center justify-between text-xs" id="verify-status-bar">
+<span class="flex items-center gap-2 text-primary-fixed font-medium">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+<span id="verify-message">Merkle proof verified across 14,892 blocks &amp; 42 HSM enclaves (18ms).</span>
+</span>
+<span class="font-mono text-inverse-on-surface">Ed25519 // OK</span>
+</div>
+</section>
+<!-- Main 12-Column Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-8 items-start">
+<!-- Left 6-Col: Linked Hash-Chain Visual Block Timeline + Append-Only Audit Log -->
+<div class="lg:col-span-6 flex flex-col gap-8 min-w-0">
+<!-- Linked Hash-Chain Visual Block Timeline -->
+<section class="flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<div>
+<span class="text-[11px] font-label font-semibold uppercase tracking-widest text-primary">01 // Immutable Hash-Chain</span>
+<h2 class="font-headline text-xl font-bold text-on-surface mt-0.5">Linked Block Timeline</h2>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-label font-semibold">
+            Live Sync
+          </span>
+</div>
+<div class="flex flex-col">
+<!-- Block #14892 -->
+<div class="bg-surface-container-lowest rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between gap-2 mb-3">
+<div class="flex items-center gap-2.5">
+<span class="px-2.5 py-1 rounded-lg bg-inverse-surface text-primary-fixed font-headline font-bold text-xs">
+                  Block #14892
+                </span>
+<span class="text-xs text-on-surface-variant font-mono">14:32:08 UTC</span>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-container/40 text-on-primary-container text-[11px] font-label font-semibold">
+<span class="material-symbols-outlined text-[14px]">key</span>
+                Ed25519 Signed
+              </span>
+</div>
+<div class="bg-surface-container-low rounded-lg p-3 font-mono text-xs flex flex-col gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<span class="text-on-surface-variant uppercase text-[10px]">prev_hash</span>
+<span class="text-on-surface truncate">0x4e1a...9c82</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="text-primary uppercase text-[10px] font-semibold">block_hash</span>
+<span class="text-primary font-semibold truncate">0x9f84...7b3a</span>
+</div>
+</div>
+<div class="mt-3 flex items-center justify-between text-xs text-on-surface-variant">
+<span class="truncate">Actor: <strong class="text-on-surface font-medium">HSM-Enclave-01 (IITD)</strong></span>
+<span class="font-mono text-[11px] text-secondary">tx: 14</span>
+</div>
+</div>
+<!-- Visual Chain Link -->
+<div class="flex items-center justify-center py-1.5">
+<div class="flex flex-col items-center">
+<div class="w-0.5 h-3 bg-primary/40"></div>
+<div class="w-7 h-7 rounded-full bg-surface-container-high flex items-center justify-center text-primary shadow-sm">
+<span class="material-symbols-outlined text-[16px]">link</span>
+</div>
+<div class="w-0.5 h-3 bg-primary/40"></div>
+</div>
+</div>
+<!-- Block #14891 -->
+<div class="bg-surface-container-lowest rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between gap-2 mb-3">
+<div class="flex items-center gap-2.5">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-high text-on-surface font-headline font-bold text-xs">
+                  Block #14891
+                </span>
+<span class="text-xs text-on-surface-variant font-mono">14:29:41 UTC</span>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-container/40 text-on-primary-container text-[11px] font-label font-semibold">
+<span class="material-symbols-outlined text-[14px]">key</span>
+                Ed25519 Signed
+              </span>
+</div>
+<div class="bg-surface-container-low rounded-lg p-3 font-mono text-xs flex flex-col gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<span class="text-on-surface-variant uppercase text-[10px]">prev_hash</span>
+<span class="text-on-surface truncate">0x8b03...2d11</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="text-primary uppercase text-[10px] font-semibold">block_hash</span>
+<span class="text-primary font-semibold truncate">0x4e1a...9c82</span>
+</div>
+</div>
+<div class="mt-3 flex items-center justify-between text-xs text-on-surface-variant">
+<span class="truncate">Actor: <strong class="text-on-surface font-medium">HSM-Enclave-04 (IITB)</strong></span>
+<span class="font-mono text-[11px] text-secondary">tx: 9</span>
+</div>
+</div>
+<!-- Visual Chain Link -->
+<div class="flex items-center justify-center py-1.5">
+<div class="flex flex-col items-center">
+<div class="w-0.5 h-3 bg-primary/40"></div>
+<div class="w-7 h-7 rounded-full bg-surface-container-high flex items-center justify-center text-primary shadow-sm">
+<span class="material-symbols-outlined text-[16px]">link</span>
+</div>
+<div class="w-0.5 h-3 bg-primary/40"></div>
+</div>
+</div>
+<!-- Block #14890 -->
+<div class="bg-surface-container-lowest rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between gap-2 mb-3">
+<div class="flex items-center gap-2.5">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-high text-on-surface font-headline font-bold text-xs">
+                  Block #14890
+                </span>
+<span class="text-xs text-on-surface-variant font-mono">14:25:19 UTC</span>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-container/40 text-on-primary-container text-[11px] font-label font-semibold">
+<span class="material-symbols-outlined text-[14px]">key</span>
+                Ed25519 Signed
+              </span>
+</div>
+<div class="bg-surface-container-low rounded-lg p-3 font-mono text-xs flex flex-col gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<span class="text-on-surface-variant uppercase text-[10px]">prev_hash</span>
+<span class="text-on-surface truncate">0x1c77...f04a</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="text-primary uppercase text-[10px] font-semibold">block_hash</span>
+<span class="text-primary font-semibold truncate">0x8b03...2d11</span>
+</div>
+</div>
+<div class="mt-3 flex items-center justify-between text-xs text-on-surface-variant">
+<span class="truncate">Actor: <strong class="text-on-surface font-medium">Root-CA-Mumbai</strong></span>
+<span class="font-mono text-[11px] text-secondary">tx: 22</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Append-Only Audit Log Table -->
+<section class="bg-surface-container-lowest rounded-xl p-6 shadow-sm">
+<div class="flex items-center justify-between mb-4">
+<div>
+<span class="text-[11px] font-label font-semibold uppercase tracking-widest text-tertiary">Append-Only Stream</span>
+<h3 class="font-headline text-lg font-bold text-on-surface">Cryptographic Audit Log</h3>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">receipt_long</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="text-[11px] font-label uppercase tracking-wider text-on-surface-variant">
+<th class="pb-3 pr-3 font-semibold">Event ID</th>
+<th class="pb-3 pr-3 font-semibold">Action</th>
+<th class="pb-3 pr-3 font-semibold">Actor / Enclave</th>
+<th class="pb-3 pr-3 font-semibold">Block Hash</th>
+<th class="pb-3 font-semibold text-right">Timestamp</th>
+</tr>
+</thead>
+<tbody class="text-xs">
+<tr class="bg-surface-container-low/60">
+<td class="py-3 pl-2 pr-3 font-mono font-semibold text-on-surface rounded-l-lg">EVT-9941</td>
+<td class="py-3 pr-3 text-on-surface">DEGREE_MINT_BATCH</td>
+<td class="py-3 pr-3 text-on-surface-variant">HSM-Enclave-01</td>
+<td class="py-3 pr-3 font-mono text-primary">0x9f84...7b3a</td>
+<td class="py-3 pr-2 font-mono text-on-surface-variant text-right rounded-r-lg">14:32:08</td>
+</tr>
+<tr>
+<td class="py-3 pl-2 pr-3 font-mono font-semibold text-on-surface">EVT-9940</td>
+<td class="py-3 pr-3 text-on-surface">KEY_ROTATION_OK</td>
+<td class="py-3 pr-3 text-on-surface-variant">HSM-Enclave-04</td>
+<td class="py-3 pr-3 font-mono text-primary">0x4e1a...9c82</td>
+<td class="py-3 pr-2 font-mono text-on-surface-variant text-right">14:29:41</td>
+</tr>
+<tr class="bg-surface-container-low/60">
+<td class="py-3 pl-2 pr-3 font-mono font-semibold text-on-surface rounded-l-lg">EVT-9939</td>
+<td class="py-3 pr-3 text-on-surface">POLICY_QUORUM_ACK</td>
+<td class="py-3 pr-3 text-on-surface-variant">Root-CA-Mumbai</td>
+<td class="py-3 pr-3 font-mono text-primary">0x8b03...2d11</td>
+<td class="py-3 pr-2 font-mono text-on-surface-variant text-right rounded-r-lg">14:25:19</td>
+</tr>
+<tr>
+<td class="py-3 pl-2 pr-3 font-mono font-semibold text-on-surface">EVT-9938</td>
+<td class="py-3 pr-3 text-on-surface">TENANT_ATTESTATION</td>
+<td class="py-3 pr-3 text-on-surface-variant">HSM-Enclave-02</td>
+<td class="py-3 pr-3 font-mono text-primary">0x1c77...f04a</td>
+<td class="py-3 pr-2 font-mono text-on-surface-variant text-right">14:18:04</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+<!-- Right 6-Col: Registered College Tenants Directory -->
+<div class="lg:col-span-6 flex flex-col gap-5 min-w-0">
+<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+<div>
+<span class="text-[11px] font-label font-semibold uppercase tracking-widest text-secondary">02 // Sovereign Tenant Enclaves</span>
+<h2 class="font-headline text-xl font-bold text-on-surface mt-0.5">Registered College Tenants</h2>
+</div>
+<span class="text-xs font-label text-on-surface-variant">5 Institutional Nodes</span>
+</div>
+<!-- Search & Filter Controls -->
+<div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+<div class="flex items-center gap-2 bg-surface-container-low px-3 py-2 rounded-lg flex-1 min-w-0">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">search</span>
+<input class="bg-transparent text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none w-full" id="tenant-search" placeholder="Filter by college or AISHE code..." type="text"/>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<button class="tenant-filter-btn px-3 py-1.5 rounded-lg text-xs font-label font-semibold bg-inverse-surface text-primary-fixed cursor-pointer transition-colors" data-filter="all" type="button">All</button>
+<button class="tenant-filter-btn px-3 py-1.5 rounded-lg text-xs font-label font-semibold bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high cursor-pointer transition-colors" data-filter="active" type="button">Active</button>
+<button class="tenant-filter-btn px-3 py-1.5 rounded-lg text-xs font-label font-semibold bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high cursor-pointer transition-colors" data-filter="suspended" type="button">Suspended</button>
+</div>
+</div>
+<!-- Tenant Cards List -->
+<div class="flex flex-col gap-4" id="tenant-list">
+<!-- IIT Delhi -->
+<div class="tenant-card bg-surface-container-lowest rounded-xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4" data-name="iit delhi u-0100" data-status="active">
+<div class="flex flex-col gap-1.5 min-w-0">
+<div class="flex items-center gap-2.5 flex-wrap">
+<h3 class="font-headline font-bold text-base text-on-surface">IIT Delhi</h3>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-mono text-[11px] font-semibold text-on-surface-variant">AISHE: U-0100</span>
+<span class="status-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-container/50 text-on-primary-container text-[11px] font-label font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                Active
+              </span>
+</div>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-on-surface-variant">
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px] text-primary">dns</span>
+                ap-south-1a // Online
+              </span>
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px] text-secondary">school</span>
+                11,420 Students
+              </span>
+</div>
+</div>
+<button class="toggle-tenant-btn shrink-0 px-3.5 py-2 rounded-lg text-xs font-label font-semibold bg-error/10 text-error hover:bg-error/20 transition-colors cursor-pointer" type="button">
+            Suspend
+          </button>
+</div>
+<!-- IIT Bombay -->
+<div class="tenant-card bg-surface-container-lowest rounded-xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4" data-name="iit bombay u-0306" data-status="active">
+<div class="flex flex-col gap-1.5 min-w-0">
+<div class="flex items-center gap-2.5 flex-wrap">
+<h3 class="font-headline font-bold text-base text-on-surface">IIT Bombay</h3>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-mono text-[11px] font-semibold text-on-surface-variant">AISHE: U-0306</span>
+<span class="status-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-container/50 text-on-primary-container text-[11px] font-label font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                Active
+              </span>
+</div>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-on-surface-variant">
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px] text-primary">dns</span>
+                ap-south-1b // Online
+              </span>
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px] text-secondary">school</span>
+                12,850 Students
+              </span>
+</div>
+</div>
+<button class="toggle-tenant-btn shrink-0 px-3.5 py-2 rounded-lg text-xs font-label font-semibold bg-error/10 text-error hover:bg-error/20 transition-colors cursor-pointer" type="button">
+            Suspend
+          </button>
+</div>
+<!-- NIT Trichy -->
+<div class="tenant-card bg-surface-container-lowest rounded-xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4" data-name="nit trichy u-0467" data-status="active">
+<div class="flex flex-col gap-1.5 min-w-0">
+<div class="flex items-center gap-2.5 flex-wrap">
+<h3 class="font-headline font-bold text-base text-on-surface">NIT Trichy</h3>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-mono text-[11px] font-semibold text-on-surface-variant">AISHE: U-0467</span>
+<span class="status-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-container/50 text-on-primary-container text-[11px] font-label font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                Active
+              </span>
+</div>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-on-surface-variant">
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px] text-primary">dns</span>
+                ap-south-1c // Online
+              </span>
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px] text-secondary">school</span>
+                8,940 Students
+              </span>
+</div>
+</div>
+<button class="toggle-tenant-btn shrink-0 px-3.5 py-2 rounded-lg text-xs font-label font-semibold bg-error/10 text-error hover:bg-error/20 transition-colors cursor-pointer" type="button">
+            Suspend
+          </button>
+</div>
+<!-- IIIT Hyderabad -->
+<div class="tenant-card bg-surface-container-lowest rounded-xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4" data-name="iiit hyderabad u-0014" data-status="active">
+<div class="flex flex-col gap-1.5 min-w-0">
+<div class="flex items-center gap-2.5 flex-wrap">
+<h3 class="font-headline font-bold text-base text-on-surface">IIIT Hyderabad</h3>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-mono text-[11px] font-semibold text-on-surface-variant">AISHE: U-0014</span>
+<span class="status-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-container/50 text-on-primary-container text-[11px] font-label font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                Active
+              </span>
+</div>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-on-surface-variant">
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px] text-primary">dns</span>
+                ap-south-1a // Syncing
+              </span>
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px] text-secondary">school</span>
+                4,610 Students
+              </span>
+</div>
+</div>
+<button class="toggle-tenant-btn shrink-0 px-3.5 py-2 rounded-lg text-xs font-label font-semibold bg-error/10 text-error hover:bg-error/20 transition-colors cursor-pointer" type="button">
+            Suspend
+          </button>
+</div>
+<!-- BITS Pilani -->
+<div class="tenant-card bg-surface-container-lowest rounded-xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4" data-name="bits pilani u-0391" data-status="suspended">
+<div class="flex flex-col gap-1.5 min-w-0">
+<div class="flex items-center gap-2.5 flex-wrap">
+<h3 class="font-headline font-bold text-base text-on-surface">BITS Pilani</h3>
+<span class="px-2 py-0.5 rounded bg-surface-container-low font-mono text-[11px] font-semibold text-on-surface-variant">AISHE: U-0391</span>
+<span class="status-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-label font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+                Suspended
+              </span>
+</div>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-on-surface-variant">
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px] text-outline">dns</span>
+                ap-south-1b // Standby
+              </span>
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px] text-secondary">school</span>
+                5,230 Students
+              </span>
+</div>
+</div>
+<button class="toggle-tenant-btn shrink-0 px-3.5 py-2 rounded-lg text-xs font-label font-semibold bg-primary/10 text-primary hover:bg-primary/20 transition-colors cursor-pointer" type="button">
+            Activate
+          </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+  (function () {
+    const verifyBtn = document.getElementById('verify-chain-btn');
+    const verifyIcon = document.getElementById('verify-icon');
+    const verifyLabel = document.getElementById('verify-label');
+    const verifyBar = document.getElementById('verify-status-bar');
+
+    if (verifyBtn) {
+      verifyBtn.addEventListener('click', function () {
+        verifyIcon.textContent = 'sync';
+        verifyIcon.classList.add('animate-spin');
+        verifyLabel.textContent = 'Verifying...';
+
+        setTimeout(function () {
+          verifyIcon.classList.remove('animate-spin');
+          verifyIcon.textContent = 'verified_user';
+          verifyLabel.textContent = 'Chain Verified';
+          verifyBar.classList.remove('hidden');
+        }, 650);
+      });
+    }
+
+    const searchInput = document.getElementById('tenant-search');
+    const filterBtns = document.querySelectorAll('.tenant-filter-btn');
+    const tenantCards = document.querySelectorAll('.tenant-card');
+    let currentFilter = 'all';
+
+    function applyTenantFilters() {
+      const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+      tenantCards.forEach(function (card) {
+        const name = card.getAttribute('data-name') || '';
+        const status = card.getAttribute('data-status') || '';
+        const matchesQuery = name.includes(query);
+        const matchesFilter = currentFilter === 'all' || status === currentFilter;
+        card.style.display = matchesQuery && matchesFilter ? '' : 'none';
+      });
+    }
+
+    if (searchInput) {
+      searchInput.addEventListener('input', applyTenantFilters);
+    }
+
+    filterBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        currentFilter = btn.getAttribute('data-filter');
+        filterBtns.forEach(function (b) {
+          b.classList.remove('bg-inverse-surface', 'text-primary-fixed');
+          b.classList.add('bg-surface-container-low', 'text-on-surface-variant');
+        });
+        btn.classList.remove('bg-surface-container-low', 'text-on-surface-variant');
+        btn.classList.add('bg-inverse-surface', 'text-primary-fixed');
+        applyTenantFilters();
+      });
+    });
+
+    document.querySelectorAll('.toggle-tenant-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const card = btn.closest('.tenant-card');
+        const badge = card.querySelector('.status-badge');
+        const isActive = card.getAttribute('data-status') === 'active';
+
+        if (isActive) {
+          card.setAttribute('data-status', 'suspended');
+          badge.className = 'status-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-label font-semibold';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>Suspended';
+          btn.textContent = 'Activate';
+          btn.className = 'toggle-tenant-btn shrink-0 px-3.5 py-2 rounded-lg text-xs font-label font-semibold bg-primary/10 text-primary hover:bg-primary/20 transition-colors cursor-pointer';
+        } else {
+          card.setAttribute('data-status', 'active');
+          badge.className = 'status-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-container/50 text-on-primary-container text-[11px] font-label font-semibold';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>Active';
+          btn.textContent = 'Suspend';
+          btn.className = 'toggle-tenant-btn shrink-0 px-3.5 py-2 rounded-lg text-xs font-label font-semibold bg-error/10 text-error hover:bg-error/20 transition-colors cursor-pointer';
+        }
+        applyTenantFilters();
+      });
+    });
+  })();
+</script></div></main><footer class="w-full bg-surface-container-low py-8"><div class="max-w-7xl mx-auto px-6 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-on-surface-variant"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[16px] text-primary">security</span><span class="font-label font-semibold uppercase tracking-wider text-on-surface">MeitY Tier-4 Sovereign Data Residency</span></div><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[16px] text-secondary">lock</span><span class="font-label font-medium">Cryptographic Audit Seal // SHA-3-512 &amp; Ed25519 Verified</span></div></div></footer></body></html>

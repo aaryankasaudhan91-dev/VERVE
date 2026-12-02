@@ -1,524 +1,979 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=Plus+Jakarta+Sans:wght@400;500;700&amp;family=Public+Sans:wght@400;500;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode: "class", theme: {extend: {colors: {tertiary: "#712edd", "tertiary-fixed-dim": "#d3bbff", "outline-variant": "#bccac0", "on-primary-fixed": "#002114", "secondary-fixed": "#cce5ff", "surface-tint": "#006c4a", "primary-fixed-dim": "#68dba9", "error-container": "#ffdad6", "surface-container-high": "#e6e8ea", "on-primary-container": "#f5fff7", "on-secondary-container": "#00476e", "tertiary-container": "#8b4ef7", "inverse-on-surface": "#eff1f3", "on-tertiary-container": "#fffbff", "surface-container-low": "#f2f4f6", "on-error-container": "#93000a", surface: "#f7f9fb", "surface-dim": "#d8dadc", "on-secondary": "#ffffff", "on-error": "#ffffff", "on-tertiary-fixed-variant": "#5b00c5", "secondary-fixed-dim": "#93ccff", secondary: "#006398", "on-tertiary-fixed": "#250059", "surface-container-lowest": "#ffffff", "primary-container": "#00855d", "tertiary-fixed": "#ebddff", "surface-variant": "#e0e3e5", "surface-container-highest": "#e0e3e5", "on-surface-variant": "#3d4a42", "on-primary": "#ffffff", "inverse-primary": "#68dba9", "on-primary-fixed-variant": "#005137", "primary-fixed": "#85f8c4", "on-secondary-fixed": "#001d31", primary: "#006948", "surface-bright": "#f7f9fb", error: "#ba1a1a", "on-surface": "#191c1e", "surface-container": "#eceef0", "secondary-container": "#5bb8fe", "inverse-surface": "#2d3133", "on-tertiary": "#ffffff", outline: "#6d7a72", "on-background": "#191c1e", "on-secondary-fixed-variant": "#004b73", background: "#f7f9fb"}, borderRadius: {DEFAULT: "0.125rem", lg: "0.25rem", xl: "0.5rem", full: "0.75rem"}, spacing: {}, fontFamily: {headline: ["Space Grotesk"], display: ["Space Grotesk"], body: ["Plus Jakarta Sans"], label: ["Public Sans"]}, fontSize: {}}}};</script><style id="verve-sharp-override">*, *::before, *::after { border-radius: 2px !important; }html.dark body { background-color: #070a12 !important; color: #f8fafc !important; }</style></head><body class="bg-surface font-body text-on-surface"><aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low z-50 flex flex-col pt-5 pb-6 shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="px-6 mb-8 flex items-center gap-3"><div class="w-9 h-9 rounded-xl bg-primary-container flex items-center justify-center text-on-primary-container"><span class="material-symbols-outlined text-[20px]">verified_user</span></div><div><div class="text-lg font-headline font-bold tracking-tight text-on-surface leading-none">VERVE</div><div class="text-[11px] font-medium text-on-surface-variant mt-1">Recruiter Suite</div></div></div><nav class="flex-1 px-4 space-y-1.5" data-active-classes="bg-primary-container text-on-primary-container font-bold"><a class="flex items-center px-4 py-3 rounded-xl text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="dashboard" href="#"><span class="material-symbols-outlined mr-3 text-[20px]">dashboard</span>Dashboard</a><a class="flex items-center px-4 py-3 rounded-xl text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="job-roles" href="#"><span class="material-symbols-outlined mr-3 text-[20px]">work_outline</span>Job Roles</a><a aria-current="page" class="flex items-center px-4 py-3 rounded-xl transition-all bg-primary-container text-on-primary-container font-bold" data-path="talent-discovery" href="#"><span class="material-symbols-outlined mr-3 text-[20px]">person_search</span>Talent Discovery</a><a class="flex items-center px-4 py-3 rounded-xl text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="drive-pipeline-and-offers" href="#"><span class="material-symbols-outlined mr-3 text-[20px]">fact_check</span>Drive Pipeline &amp; Offers</a><a class="flex items-center px-4 py-3 rounded-xl text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="company-team" href="#"><span class="material-symbols-outlined mr-3 text-[20px]">groups</span>Company Team</a></nav><div class="px-4 mt-auto"><div class="p-3.5 rounded-xl bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex items-start gap-2.5"><span class="material-symbols-outlined text-primary text-[18px] mt-0.5">lock</span><div><div class="text-xs font-semibold text-on-surface">DPDP 100% Hermetic</div><div class="text-[11px] text-on-surface-variant">Read-Only Evidence</div></div></div></div></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-16 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 px-8 flex items-center justify-between"><div class="flex items-center gap-3"><div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low text-xs font-medium text-on-surface"><span class="material-symbols-outlined text-primary text-[16px]">verified_user</span><span>Acme Cloud Systems · Authorized for NIT Demo Institute</span></div></div><div class="flex items-center gap-3"><button class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container-lowest text-xs font-medium text-on-surface hover:bg-surface-container-high hover:text-on-surface transition-colors shadow-[0_1px_8px_rgba(0,0,0,0.04)]" type="button"><span>Backend Engineer · SDE-1</span><span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span></button><button aria-label="Toggle theme" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">dark_mode</span></button><button aria-label="Notifications" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">notifications</span></button><button class="px-4 py-2 rounded-lg bg-primary-container text-on-primary-container text-xs font-semibold hover:bg-primary hover:text-on-primary transition-colors" type="button">Publish Role Rules</button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="relative pt-16 bg-surface w-full px-8"><div class="flex flex-col w-full">
-<!-- Page Header -->
-<div class="flex flex-col md:flex-row md:items-end justify-between gap-4 py-6">
-<div class="min-w-0">
-<div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary mb-1.5">
-<img src="/verve-logo.svg" alt="VERVE Logo" class="h-9 w-9 object-contain bg-slate-950 p-1 border-2 border-[#0F172A] shrink-0" />
-<span>Deterministic Skill-Graph</span>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Public+Sans:wght@500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"primary":"#006576","tertiary-container":"#f189ff","surface-container":"#e5e9eb","on-secondary-fixed":"#430097","on-error-container":"#570008","primary-dim":"#005867","on-tertiary-fixed":"#2f0039","tertiary-fixed-dim":"#e677f7","on-tertiary-fixed-variant":"#650078","on-secondary-container":"#5b00c7","on-background":"#2c2f31","background":"#f5f7f9","surface-dim":"#d0d5d8","inverse-primary":"#53ddfc","on-primary":"#def7ff","on-error":"#ffefee","tertiary":"#9328a7","on-secondary-fixed-variant":"#6514d6","error-dim":"#9f0519","tertiary-fixed":"#f189ff","surface-variant":"#d9dde0","surface-container-high":"#dfe3e6","surface":"#f5f7f9","secondary-container":"#dcc9ff","surface-tint":"#006576","on-surface-variant":"#595c5e","on-secondary":"#f8f0ff","on-primary-fixed-variant":"#005564","on-surface":"#2c2f31","primary-fixed-dim":"#40ceed","inverse-on-surface":"#9a9d9f","error-container":"#fb5151","outline":"#747779","secondary":"#702ae1","primary-container":"#53ddfc","surface-bright":"#f5f7f9","on-primary-fixed":"#003640","secondary-fixed-dim":"#d0b8ff","secondary-dim":"#6411d5","tertiary-dim":"#85169a","on-tertiary-container":"#570067","error":"#b31b25","on-tertiary":"#ffeefb","primary-fixed":"#53ddfc","outline-variant":"#abadaf","surface-container-lowest":"#ffffff","secondary-fixed":"#dcc9ff","surface-container-low":"#eef1f3","on-primary-container":"#004b58","surface-container-highest":"#d9dde0","inverse-surface":"#0b0f10"},borderRadius:{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},spacing:{},fontFamily:{headline:["Space Grotesk"],display:["Space Grotesk"],body:["Plus Jakarta Sans"],label:["Public Sans"]},fontSize:{}}}}</script><style id="verve-prism-override">
+  html.dark body { background-color: #050814 !important; color: #f8fafc !important; }
+  html.dark section.bg-white, html.dark div.bg-white, html.dark .bg-slate-50, html.dark .bg-ice {
+    background-color: #0b1124 !important;
+    color: #f8fafc !important;
+  }
+  html.dark .bg-slate-50\/80, html.dark .bg-white\/90, html.dark .bg-white\/80 {
+    background-color: rgba(11, 17, 36, 0.92) !important;
+  }
+  html.dark .text-slate-900, html.dark .text-slate-800, html.dark .text-obsidian { color: #f8fafc !important; }
+  html.dark .text-slate-700, html.dark .text-slate-600 { color: #cbd5e1 !important; }
+  html.dark .border-slate-200, html.dark .border-slate-200\/80, html.dark .border-slate-300 {
+    border-color: #26345a !important;
+  }
+  html.dark .bg-slate-100 { background-color: #121b38 !important; }
+  html.dark .role-tab.bg-white { background-color: #121b38 !important; color: #e2e8f0 !important; }
+</style>
+</head><body data-verve-logo="/verve-logo.svg" class="bg-surface font-body text-on-surface min-h-screen"><header class="fixed top-0 left-0 right-0 z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 w-full px-6 flex items-center justify-between gap-4"><div class="flex items-center gap-6"><div class="flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-surface-container-lowest flex items-center justify-center shadow-[0_1px_4px_rgba(0,0,0,0.06)] relative overflow-hidden"><div class="absolute inset-0 bg-gradient-to-tr from-secondary via-primary-container to-tertiary-container opacity-90"></div><div class="relative flex items-center justify-center font-headline font-bold text-on-primary-container text-lg tracking-wider">V</div></div><div><div class="flex items-center gap-2"><span class="font-headline font-bold tracking-tight text-base text-on-surface uppercase">VERVE</span><span class="text-[10px] font-label font-bold tracking-widest text-primary px-1.5 py-0.5 rounded bg-surface-container uppercase">TALENT INTEL</span></div></div></div><nav class="hidden lg:flex items-center gap-1 bg-surface-container-low p-1 rounded-xl" data-active-classes="bg-surface-container-lowest text-primary font-semibold shadow-[0_1px_4px_rgba(0,0,0,0.04)] rounded-lg"><a aria-current="page" class="px-3.5 py-1.5 tracking-wide transition-colors bg-surface-container-lowest text-primary font-semibold shadow-[0_1px_4px_rgba(0,0,0,0.04)] rounded-lg" data-path="talent-discovery" href="#">Talent Discovery</a><a class="px-3.5 py-1.5 text-xs font-label tracking-wide text-on-surface-variant hover:text-on-surface rounded-lg transition-colors" data-path="shortlists-and-pipelines" href="#">Shortlists &amp; Pipelines (18)</a><a class="px-3.5 py-1.5 text-xs font-label tracking-wide text-on-surface-variant hover:text-on-surface rounded-lg transition-colors" data-path="ast-live-telemetry" href="#">AST Live Telemetry</a><a class="px-3.5 py-1.5 text-xs font-label tracking-wide text-on-surface-variant hover:text-on-surface rounded-lg transition-colors" data-path="candidate-proof-audits" href="#">Candidate Proof Audits</a></nav></div><div class="flex items-center gap-3"><div class="hidden xl:flex items-center gap-2 bg-surface-container-lowest px-3 py-1.5 rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.03)]"><span class="material-symbols-outlined text-[18px] text-on-surface-variant">search</span><span class="text-xs text-on-surface-variant font-body">Global candidate search...</span><span class="text-[10px] font-label bg-surface-container px-1.5 py-0.5 rounded text-on-surface-variant font-semibold">⌘K</span></div><div class="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full bg-surface-container-low"><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span><span class="text-[11px] font-label font-medium text-on-surface-variant">Blind Masking DPDP</span><span class="text-[9px] font-label font-bold px-1.5 py-0.5 rounded bg-surface-container-lowest text-primary uppercase">ACTIVE</span></div><div class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-label font-semibold"><span class="material-symbols-outlined text-[14px]">verified_user</span><span>FIPS 140-3 Cryptographic</span></div><button class="flex items-center gap-1.5 bg-primary text-on-primary px-3 py-1.5 rounded-lg text-xs font-label font-medium hover:bg-primary-dim transition-colors"><span class="material-symbols-outlined text-[16px]">file_download</span><span class="hidden md:inline">Export Shortlist</span></button><button class="relative w-8 h-8 rounded-lg bg-surface-container-lowest flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors shadow-[0_1px_3px_rgba(0,0,0,0.03)]"><span class="material-symbols-outlined text-[18px]">notifications</span><span class="absolute -top-1 -right-1 w-4 h-4 bg-tertiary text-on-tertiary text-[9px] font-label font-bold rounded-full flex items-center justify-center">3</span></button><div class="flex items-center gap-2 pl-2 bg-surface-container-lowest py-1 px-2.5 rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.03)]"><div class="text-right hidden xl:block"><div class="text-xs font-label font-semibold text-on-surface leading-tight">Morgan Stanley</div><div class="text-[10px] font-label text-on-surface-variant leading-tight">Enterprise Core</div></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></div></header><aside class="fixed left-0 top-16 bottom-0 w-64 bg-surface-container-low z-40 flex flex-col justify-between py-5"><div class="flex-1 px-3"><div class="px-3 pb-3"><span class="text-[10px] font-label font-bold tracking-wider text-on-surface-variant uppercase">TALENT INTELLIGENCE STACK</span></div><nav class="space-y-1" data-active-classes="bg-surface-container-lowest text-primary font-semibold shadow-[0_1px_4px_rgba(0,0,0,0.04)] rounded-lg"><a aria-current="page" class="flex items-center gap-3 px-3 py-2 transition-colors bg-surface-container-lowest text-primary font-semibold shadow-[0_1px_4px_rgba(0,0,0,0.04)] rounded-lg" data-path="talent-discovery" href="#"><span class="material-symbols-outlined text-[18px]">travel_explore</span><span>Talent Discovery</span></a><a class="flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-label text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="shortlists-and-pipelines" href="#"><span class="material-symbols-outlined text-[18px]">filter_list</span><span>Pipelines &amp; Shortlists</span></a><a class="flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-label text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="ast-live-telemetry" href="#"><span class="material-symbols-outlined text-[18px]">monitoring</span><span>AST Live Telemetry</span></a><a class="flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-label text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="candidate-proof-audits" href="#"><span class="material-symbols-outlined text-[18px]">policy</span><span>Proof Audits &amp; DPDP</span></a><a class="flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-label text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="enterprise-access-vault" href="#"><span class="material-symbols-outlined text-[18px]">lock</span><span>Enterprise Access Vault</span></a></nav></div><div class="px-4 pt-4 bg-surface-container-high/40 rounded-xl mx-3"><div class="flex items-center gap-2 mb-2"><span class="w-2 h-2 rounded-full bg-primary"></span><span class="text-[11px] font-label font-bold text-on-surface uppercase tracking-wide">Sovereign Guard</span></div><p class="text-[11px] text-on-surface-variant leading-relaxed mb-3">DPDP compliant cryptographic zero-trust candidate pipeline active.</p><div class="flex items-center justify-between text-[10px] font-label text-on-surface-variant pt-2 bg-surface-container-lowest/60 px-2.5 py-1.5 rounded-lg"><span>Tier-4 Residency</span><span class="text-primary font-bold">SECURE</span></div></div></aside><div class="pl-64"><main class="relative pt-16 bg-surface min-h-[calc(100vh-64px)] pb-14"><div class="flex flex-col w-full">
+<!-- Prism Ribbon Atmospheric Aura -->
+<div class="relative w-full overflow-hidden px-8 py-7 bg-surface-container-lowest shadow-sm mb-6">
+<div class="absolute -top-24 -right-16 w-96 h-96 rounded-full bg-gradient-to-br from-secondary/15 via-tertiary-container/20 to-primary-container/20 blur-3xl pointer-events-none"></div>
+<div class="absolute -bottom-20 left-1/3 w-80 h-80 rounded-full bg-secondary-container/30 blur-2xl pointer-events-none"></div>
+<!-- Header Top Row -->
+<div class="relative flex flex-wrap items-center justify-between gap-4 mb-4">
+<div class="flex items-center gap-3">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-label font-bold tracking-wider uppercase shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-ping"></span>
+          RECRUITER SUITE // EVIDENCE-FIRST CANDIDATE INTELLIGENCE
+        </span>
+<span class="text-surface-variant hidden sm:inline">•</span>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-on-surface text-[11px] font-label font-semibold">
+<span class="material-symbols-outlined text-[14px] text-primary">bolt</span>
+<span>Enclave Latency: <strong class="text-primary font-bold">12ms</strong> • SHA-256 Validated</span>
 </div>
-<h1 class="text-2xl md:text-3xl font-headline font-bold tracking-tight text-on-surface">
+</div>
+<!-- Quick Action Badges -->
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-surface-container-low text-on-surface-variant text-xs font-label">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+          DPDP 2023 Blind Protocol Active
+        </span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-container text-[11px] font-label font-semibold text-secondary">
+<span class="material-symbols-outlined text-[14px]">terminal</span>
+          AST Runtime Engine v4.8
+        </span>
+</div>
+</div>
+<!-- Title and Subtitle Block -->
+<div class="relative max-w-5xl mb-6">
+<h1 class="font-headline text-3xl md:text-4xl font-bold tracking-tight text-on-surface leading-none flex items-center gap-3">
         Evidence-Backed Talent Discovery
-      </h1>
-<p class="text-sm text-on-surface-variant mt-1">
-        Deterministic skill-graph matching for <span class="font-semibold text-on-surface">Backend Engineer · SDE-1</span> (NIT Demo Institute · Batch 2026)
+        <span class="text-xs font-label font-bold tracking-widest uppercase px-2.5 py-1 rounded-md bg-secondary text-on-secondary">PROVED // ZERO-INFLATION</span>
+</h1>
+<p class="font-body text-sm md:text-base text-on-surface-variant mt-2 max-w-3xl leading-relaxed">
+        Cryptographic AST-verified candidate portfolios ranked by deterministic live coding runtime benchmarks and faculty rubrics — Zero resume inflation.
       </p>
 </div>
-<div class="shrink-0">
-<div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-primary-fixed text-on-primary-fixed text-xs font-semibold shadow-sm">
-<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-<span>42 Eligible Candidates · 100% Cryptographic Proof</span>
-</div>
-</div>
-</div>
-<!-- Two-Column Workspace Layout -->
-<div class="flex flex-col lg:flex-row items-start gap-6 pb-10">
-<!-- Left Filter Rail (~280px fixed width on desktop) -->
-<aside class="w-full lg:w-[280px] shrink-0 bg-surface-container-lowest rounded-xl shadow-sm p-5 sticky top-20">
-<div class="flex items-center justify-between mb-5">
-<h2 class="text-sm font-headline font-bold text-on-surface">Deterministic Must-Have Floors</h2>
-<button class="text-xs font-semibold text-primary hover:text-primary-container transition-colors" id="reset-filters-btn" type="button">
-          Reset
-        </button>
-</div>
-<!-- Skill Floor Sliders -->
-<div class="space-y-5 mb-6">
+<!-- Metrics Stat Strip & Bulk Action CTA -->
+<div class="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t-0">
+<!-- Metric 1 -->
+<div class="bg-surface-container-low/70 rounded-xl p-3.5 flex items-center justify-between shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
 <div>
-<div class="flex items-center justify-between text-xs mb-2">
-<span class="font-medium text-on-surface">Python &gt;= <span class="font-bold text-primary" id="val-python">3</span> (Verified)</span>
-<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-[10px] font-semibold">L3+</span>
+<div class="text-[11px] font-label uppercase tracking-wider text-on-surface-variant font-medium">Pool Depth</div>
+<div class="font-headline text-xl font-bold text-on-surface">1,420 <span class="text-xs font-normal text-on-surface-variant">Active</span></div>
 </div>
-<input class="w-full accent-primary-container cursor-pointer h-1.5 bg-surface-container-high rounded-lg" id="slider-python" max="5" min="1" type="range" value="3"/>
+<div class="w-9 h-9 rounded-lg bg-surface-container-lowest flex items-center justify-center text-primary shadow-sm">
+<span class="material-symbols-outlined text-[20px]">groups</span>
 </div>
+</div>
+<!-- Metric 2 -->
+<div class="bg-surface-container-low/70 rounded-xl p-3.5 flex items-center justify-between shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
 <div>
-<div class="flex items-center justify-between text-xs mb-2">
-<span class="font-medium text-on-surface">FastAPI &gt;= <span class="font-bold text-primary" id="val-fastapi">2</span> (Verified)</span>
-<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-[10px] font-semibold">L2+</span>
+<div class="text-[11px] font-label uppercase tracking-wider text-on-surface-variant font-medium">Cryptographic Proofs</div>
+<div class="font-headline text-xl font-bold text-primary">92.8% <span class="text-xs font-normal text-on-surface-variant font-body">Deterministic</span></div>
 </div>
-<input class="w-full accent-primary-container cursor-pointer h-1.5 bg-surface-container-high rounded-lg" id="slider-fastapi" max="5" min="1" type="range" value="2"/>
+<div class="w-9 h-9 rounded-lg bg-surface-container-lowest flex items-center justify-center text-secondary shadow-sm">
+<span class="material-symbols-outlined text-[20px]">fingerprint</span>
 </div>
+</div>
+<!-- Metric 3 -->
+<div class="bg-surface-container-low/70 rounded-xl p-3.5 flex items-center justify-between shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
 <div>
-<div class="flex items-center justify-between text-xs mb-2">
-<span class="font-medium text-on-surface">SQL &gt;= <span class="font-bold text-primary" id="val-sql">3</span> (Verified)</span>
-<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-[10px] font-semibold">L3+</span>
-</div>
-<input class="w-full accent-primary-container cursor-pointer h-1.5 bg-surface-container-high rounded-lg" id="slider-sql" max="5" min="1" type="range" value="3"/>
-</div>
-</div>
-<!-- Academic & Policy Cutoffs -->
-<div class="pt-4 bg-surface-container-low rounded-xl p-4 mb-5 space-y-3.5">
-<div class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
-          Academic &amp; Policy Cutoffs
-        </div>
-<div class="flex items-center justify-between">
-<label class="text-xs font-medium text-on-surface" for="input-cgpa">Minimum CGPA</label>
-<input class="w-16 px-2.5 py-1 rounded-lg bg-surface-container-lowest text-xs font-semibold text-on-surface text-right shadow-sm focus:outline-none" id="input-cgpa" max="10" min="0" step="0.1" type="number" value="7.0"/>
-</div>
-<div class="flex items-center justify-between">
-<label class="text-xs font-medium text-on-surface" for="input-backlogs">Max Active Backlogs</label>
-<input class="w-16 px-2.5 py-1 rounded-lg bg-surface-container-lowest text-xs font-semibold text-on-surface text-right shadow-sm focus:outline-none" id="input-backlogs" max="5" min="0" type="number" value="0"/>
-</div>
-</div>
-<!-- Verified Evidence Only Toggle -->
-<div class="flex items-start justify-between gap-3 mb-6">
-<div>
-<div class="text-xs font-semibold text-on-surface">Verified Evidence Only</div>
-<div class="text-[11px] text-on-surface-variant mt-0.5 leading-snug">
-            Excludes self-declared or expired skills
+<div class="text-[11px] font-label uppercase tracking-wider text-on-surface-variant font-medium">DPDP Blind Shield</div>
+<div class="font-headline text-sm font-bold text-on-surface flex items-center gap-1.5 mt-0.5">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+            ACTIVE (Masked)
           </div>
 </div>
-<button aria-checked="true" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-primary-container transition-colors duration-200 focus:outline-none" id="verified-toggle" role="switch" type="button">
-<span class="translate-x-5 pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow-sm transition duration-200 mt-0.5 ml-0.5" id="verified-toggle-knob"></span>
+<div class="w-9 h-9 rounded-lg bg-surface-container-lowest flex items-center justify-center text-primary shadow-sm">
+<span class="material-symbols-outlined text-[20px]">visibility_off</span>
+</div>
+</div>
+<!-- Metric 4 / Bulk Action CTA -->
+<div class="flex items-center">
+<button class="w-full h-full min-h-[54px] rounded-xl bg-gradient-to-r from-secondary via-secondary-dim to-tertiary px-4 py-3 flex items-center justify-center gap-2.5 text-on-secondary shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5" id="bulkActionBtn">
+<span class="material-symbols-outlined text-[19px]">fact_check</span>
+<span class="font-label text-xs font-bold tracking-wide">Bulk Add to Pipeline (<span id="selectedCounter">2</span> Selected)</span>
 </button>
 </div>
-<!-- Apply Button -->
-<button class="w-full py-2.5 px-4 rounded-xl bg-primary-container text-on-primary-container text-xs font-semibold hover:bg-primary hover:text-on-primary transition-colors shadow-sm flex items-center justify-center gap-2" id="apply-filter-btn" type="button">
-<span class="material-symbols-outlined text-[16px]">filter_list</span>
-<span>Apply Deterministic Filter</span>
+</div>
+</div>
+<!-- Main Work Surface -->
+<div class="px-8 pb-12">
+<!-- Search & Filter Controls Bar -->
+<div class="bg-surface-container-lowest rounded-2xl p-3 shadow-sm mb-6 flex flex-wrap items-center justify-between gap-4">
+<div class="flex-1 min-w-[280px] relative">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
+<input class="w-full pl-10 pr-4 py-2 text-xs font-body rounded-xl bg-surface-container-low text-on-surface placeholder-on-surface-variant/70 focus:outline-none focus:bg-surface-container-lowest focus:shadow-[0_0_0_2px_#702ae1] transition-all" placeholder="Query by verified skill, AST tree hash, GitHub repo, or role fit..." type="text"/>
+<div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
+<span class="text-[10px] font-label font-bold px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">⌘K</span>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<!-- Rank By Selector -->
+<div class="flex items-center gap-2 bg-surface-container-low px-3 py-1.5 rounded-xl">
+<span class="text-[11px] font-label font-medium text-on-surface-variant">Rank By:</span>
+<select class="bg-transparent text-xs font-label font-bold text-on-surface focus:outline-none cursor-pointer">
+<option>Verified Match Score (Desc)</option>
+<option>AST Depth Benchmark (Desc)</option>
+<option>Evidence Completeness (100%-0%)</option>
+<option>CGPA (≥ 9.00 First)</option>
+<option>Runtime Execution P99 (Lowest)</option>
+</select>
+</div>
+<!-- View Toggle -->
+<div class="flex items-center bg-surface-container-low p-1 rounded-xl">
+<button class="w-8 h-8 rounded-lg bg-surface-container-lowest text-secondary shadow-sm flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">grid_view</span>
 </button>
+<button class="w-8 h-8 rounded-lg text-on-surface-variant hover:text-on-surface flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">format_list_bulleted</span>
+</button>
+</div>
+<button class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-low text-on-surface text-xs font-label font-semibold hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-[16px] text-primary">tune</span>
+<span>Density</span>
+</button>
+</div>
+</div>
+<!-- 12-Column Responsive Grid -->
+<div class="grid grid-cols-12 gap-6 items-start">
+<!-- LEFT COLUMN: Sticky Filter Rail (3 Columns) -->
+<aside class="col-span-12 lg:col-span-3 sticky top-20 space-y-4">
+<div class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm space-y-5">
+<!-- Rail Header -->
+<div class="flex items-center justify-between pb-3 border-b-0">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[20px]">filter_alt</span>
+<h2 class="font-headline font-bold text-sm tracking-tight text-on-surface">Deterministic Filters</h2>
+</div>
+<button class="text-xs font-label font-bold text-secondary hover:text-secondary-dim transition-colors">Reset All</button>
+</div>
+<!-- Filter 1: Verified Proofs Only Toggle -->
+<div class="bg-surface-container-low/60 rounded-xl p-3">
+<div class="flex items-center justify-between">
+<div>
+<label class="text-xs font-label font-bold text-on-surface block cursor-pointer" for="proofToggle">Verified Proofs Only</label>
+<span class="text-[10px] font-body text-primary font-medium block mt-0.5">Live AST Runtime Checked</span>
+</div>
+<!-- Custom Toggle Switch -->
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" id="proofToggle" type="checkbox"/>
+<div class="w-10 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-gradient-to-r peer-checked:from-secondary peer-checked:to-primary"></div>
+</label>
+</div>
+<div class="mt-2 pt-2 text-[10px] font-label text-on-surface-variant flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[13px] text-primary">verified</span>
+<span>100% Cryptographic Proof | Live AST</span>
+</div>
+</div>
+<!-- Filter 2: Min CGPA Gate with Interactive Histogram -->
+<div>
+<div class="flex items-center justify-between mb-2">
+<span class="text-xs font-label font-bold text-on-surface">Min CGPA Gate</span>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-label font-bold">≥ 8.00 CGPA</span>
+</div>
+<!-- Histogram Graphic -->
+<div class="h-10 w-full flex items-end gap-1 px-1 mb-2">
+<div class="flex-1 bg-surface-container rounded-t-sm h-[20%] opacity-40"></div>
+<div class="flex-1 bg-surface-container rounded-t-sm h-[35%] opacity-40"></div>
+<div class="flex-1 bg-surface-container rounded-t-sm h-[45%] opacity-40"></div>
+<div class="flex-1 bg-surface-container rounded-t-sm h-[60%] opacity-40"></div>
+<!-- Cutoff Threshold Point -->
+<div class="flex-1 bg-gradient-to-t from-secondary to-primary-container rounded-t-sm h-[80%] shadow-sm"></div>
+<div class="flex-1 bg-gradient-to-t from-secondary to-primary-container rounded-t-sm h-[100%] shadow-sm"></div>
+<div class="flex-1 bg-gradient-to-t from-secondary to-primary-container rounded-t-sm h-[90%] shadow-sm"></div>
+<div class="flex-1 bg-gradient-to-t from-secondary to-primary-container rounded-t-sm h-[70%] shadow-sm"></div>
+<div class="flex-1 bg-gradient-to-t from-secondary to-primary-container rounded-t-sm h-[40%] shadow-sm"></div>
+</div>
+<!-- Graduation Marks -->
+<div class="flex justify-between text-[10px] font-label text-on-surface-variant mb-1 px-0.5">
+<span>6.00</span>
+<span class="text-secondary font-bold">8.00 Cutoff</span>
+<span>10.00</span>
+</div>
+<input class="w-full accent-secondary cursor-pointer h-1.5 bg-surface-container rounded-lg appearance-none" max="10.0" min="6.0" step="0.25" type="range" value="8.0"/>
+</div>
+<!-- Filter 3: Evidence Tiers Checkboxes -->
+<div>
+<div class="text-xs font-label font-bold text-on-surface mb-2.5 flex items-center justify-between">
+<span>Evidence Tiers</span>
+<span class="text-[10px] font-label text-on-surface-variant uppercase">Rigorousness</span>
+</div>
+<div class="space-y-2">
+<label class="flex items-center justify-between p-2 rounded-lg hover:bg-surface-container-low transition-colors cursor-pointer group">
+<div class="flex items-center gap-2">
+<input checked="" class="rounded text-secondary focus:ring-secondary w-3.5 h-3.5 accent-secondary" type="checkbox"/>
+<span class="text-xs font-body text-on-surface group-hover:text-secondary transition-colors">Tier 1: Live AST Sandbox</span>
+</div>
+<span class="text-[10px] font-label font-semibold text-primary px-1.5 py-0.5 rounded bg-surface-container">[1.0x] 1,318</span>
+</label>
+<label class="flex items-center justify-between p-2 rounded-lg hover:bg-surface-container-low transition-colors cursor-pointer group">
+<div class="flex items-center gap-2">
+<input checked="" class="rounded text-secondary focus:ring-secondary w-3.5 h-3.5 accent-secondary" type="checkbox"/>
+<span class="text-xs font-body text-on-surface group-hover:text-secondary transition-colors">Tier 2: Faculty Rubric</span>
+</div>
+<span class="text-[10px] font-label font-semibold text-secondary px-1.5 py-0.5 rounded bg-surface-container">[0.9x] 1,105</span>
+</label>
+<label class="flex items-center justify-between p-2 rounded-lg hover:bg-surface-container-low transition-colors cursor-pointer group">
+<div class="flex items-center gap-2">
+<input class="rounded text-secondary focus:ring-secondary w-3.5 h-3.5 accent-secondary" type="checkbox"/>
+<span class="text-xs font-body text-on-surface-variant group-hover:text-on-surface transition-colors">Tier 3: Proctored Diagnostic</span>
+</div>
+<span class="text-[10px] font-label text-on-surface-variant px-1.5 py-0.5 rounded bg-surface-container">[0.75x]</span>
+</label>
+<div class="flex items-center justify-between p-2 rounded-lg bg-surface-container-low/40 opacity-60">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[15px] text-outline">block</span>
+<span class="text-xs font-body text-on-surface-variant line-through">Tier 0: Self-Reported</span>
+</div>
+<span class="text-[10px] font-label font-bold text-error px-1.5 py-0.5 rounded bg-surface-container">0.0x Excluded</span>
+</div>
+</div>
+</div>
+<!-- Filter 4: Verified Skill Competencies Interactive Chips -->
+<div>
+<div class="text-xs font-label font-bold text-on-surface mb-2">Verified Skill Competencies</div>
+<div class="flex flex-wrap gap-1.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-secondary text-on-secondary text-[11px] font-label font-semibold cursor-pointer shadow-sm hover:opacity-95">
+                Distributed Systems [94]
+                <span class="material-symbols-outlined text-[12px]">close</span>
+</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-secondary text-on-secondary text-[11px] font-label font-semibold cursor-pointer shadow-sm hover:opacity-95">
+                Rust &amp; Low-Level [68]
+                <span class="material-symbols-outlined text-[12px]">close</span>
+</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-secondary to-tertiary text-on-secondary text-[11px] font-label font-semibold cursor-pointer shadow-sm hover:opacity-95">
+                Concurrency &amp; Raft [42]
+                <span class="material-symbols-outlined text-[12px]">close</span>
+</span>
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-low text-on-surface text-[11px] font-label hover:bg-surface-container transition-colors cursor-pointer">
+                LSM Trees &amp; Storage [31]
+                <span class="material-symbols-outlined text-[12px] text-on-surface-variant">add</span>
+</span>
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-low text-on-surface text-[11px] font-label hover:bg-surface-container transition-colors cursor-pointer">
+                Zero-Knowledge Proofs [19]
+                <span class="material-symbols-outlined text-[12px] text-on-surface-variant">add</span>
+</span>
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-low text-on-surface text-[11px] font-label hover:bg-surface-container transition-colors cursor-pointer">
+                High-Frequency Systems [24]
+                <span class="material-symbols-outlined text-[12px] text-on-surface-variant">add</span>
+</span>
+</div>
+</div>
+<!-- Filter 5: Compensation Bracket -->
+<div>
+<div class="text-xs font-label font-bold text-on-surface mb-2">Compensation Bracket</div>
+<div class="space-y-1.5">
+<label class="flex items-center justify-between p-1.5 rounded-lg hover:bg-surface-container-low transition-colors cursor-pointer">
+<div class="flex items-center gap-2">
+<input checked="" class="rounded text-secondary focus:ring-secondary accent-secondary w-3.5 h-3.5" type="checkbox"/>
+<span class="text-xs font-body text-on-surface">Super Dream (≥ ₹30 LPA)</span>
+</div>
+<span class="text-[10px] font-label text-on-surface-variant">28 cand.</span>
+</label>
+<label class="flex items-center justify-between p-1.5 rounded-lg hover:bg-surface-container-low transition-colors cursor-pointer">
+<div class="flex items-center gap-2">
+<input checked="" class="rounded text-secondary focus:ring-secondary accent-secondary w-3.5 h-3.5" type="checkbox"/>
+<span class="text-xs font-body text-on-surface">Core Tech (₹18–30 LPA)</span>
+</div>
+<span class="text-[10px] font-label text-on-surface-variant">20 cand.</span>
+</label>
+</div>
+</div>
+<!-- Filter 6: Institutional Whitelist -->
+<div>
+<div class="text-xs font-label font-bold text-on-surface mb-2 flex items-center justify-between">
+<span>Institutional Whitelist</span>
+<span class="text-[10px] font-label text-primary font-bold">Tier-1 IIT/IIIT</span>
+</div>
+<div class="space-y-1 bg-surface-container-low/50 p-2 rounded-xl text-xs font-body">
+<div class="flex items-center justify-between py-1 text-on-surface">
+<span>IIT Delhi (CSE/EE)</span>
+<span class="material-symbols-outlined text-[15px] text-primary">check_circle</span>
+</div>
+<div class="flex items-center justify-between py-1 text-on-surface">
+<span>IIT Bombay (CSE)</span>
+<span class="material-symbols-outlined text-[15px] text-primary">check_circle</span>
+</div>
+<div class="flex items-center justify-between py-1 text-on-surface">
+<span>IIT Madras (Systems)</span>
+<span class="material-symbols-outlined text-[15px] text-primary">check_circle</span>
+</div>
+</div>
+</div>
+<!-- Counter Summary Footer in Rail -->
+<div class="pt-3 bg-surface-container rounded-xl p-3 text-center">
+<div class="text-xs font-label font-bold text-secondary">
+              Showing 48 Candidates
+            </div>
+<div class="text-[10px] font-body text-on-surface-variant mt-0.5">
+              Matching 6 deterministic gates
+            </div>
+</div>
+</div>
 </aside>
-<!-- Main Candidate Grid -->
-<div class="flex-1 min-w-0 flex flex-col gap-5">
-<!-- Candidate Card 1 -->
-<article class="bg-surface-container-lowest rounded-xl shadow-sm p-6 transition-all hover:shadow-md">
-<!-- Top Row -->
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-<div class="min-w-0">
-<div class="flex items-center gap-2.5 flex-wrap">
-<h3 class="text-base font-headline font-bold text-on-surface truncate">
-                Candidate #NIT-26-041 · Aarav Sharma (Approved)
-              </h3>
-<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-[11px] font-semibold">
-<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
-                Shortlist Ready
-              </span>
-</div>
-<p class="text-xs text-on-surface-variant mt-1">
-              B.Tech CSE · CGPA 8.4 · 0 Backlogs
-            </p>
-</div>
-<div class="text-right shrink-0 hidden sm:block">
-<span class="text-[11px] font-mono text-on-surface-variant">Proof Hash: 0x9f4a...c81e</span>
-</div>
-</div>
-<!-- Verified Skill Chips -->
-<div class="flex flex-wrap gap-2 mb-5">
-<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium">
-<span class="material-symbols-outlined text-[14px]">verified</span>
-            Python · Live Coding 1.0x
-          </span>
-<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium">
-<span class="material-symbols-outlined text-[14px]">verified</span>
-            FastAPI · Mentor 0.9x
-          </span>
-<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium">
-<span class="material-symbols-outlined text-[14px]">verified</span>
-            SQL · Lab Rubric 0.95x
-          </span>
-</div>
-<!-- 2-Part Match Bar -->
-<div class="bg-surface-container-low rounded-xl p-4 mb-4">
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<!-- RIGHT COLUMN: Candidate Dossier Grid (9 Columns) -->
+<section class="col-span-12 lg:col-span-9 space-y-6">
+<!-- Dossier Subgrid (2 cols on tablet/desktop) -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+<!-- CANDIDATE CARD 1 -->
+<article class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden flex flex-col justify-between group">
+<!-- Accent Top Ribbon Edge -->
+<div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-secondary via-tertiary-container to-primary-container"></div>
 <div>
-<div class="flex items-center justify-between text-xs mb-1.5">
-<span class="font-semibold text-on-surface">Verified Match</span>
-<span class="font-bold text-primary">88%</span>
+<!-- Card Header -->
+<div class="flex items-start justify-between gap-3 mb-3">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-secondary to-primary-container flex items-center justify-center text-on-secondary font-headline font-bold text-sm shadow-sm">
+                    AS
+                  </div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline font-bold text-sm tracking-tight text-on-surface">#VRV-CAND-8821</span>
+<span class="text-[9px] font-label font-bold px-1.5 py-0.5 rounded bg-secondary-container text-on-secondary-container uppercase">Tier-1 Sovereign</span>
 </div>
-<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
-<div class="h-full bg-primary-container rounded-full transition-all duration-500" style="width: 88%;"></div>
+<div class="text-[11px] font-label text-on-surface-variant mt-0.5">DPDP Masked Candidate</div>
+</div>
+</div>
+<input checked="" class="w-4 h-4 rounded text-secondary focus:ring-secondary accent-secondary cursor-pointer mt-1" type="checkbox"/>
+</div>
+<!-- Academic Metadata -->
+<div class="bg-surface-container-low rounded-xl p-2.5 mb-4 text-xs font-body flex items-center justify-between">
+<div>
+<div class="font-semibold text-on-surface">B.Tech Computer Science (IIT Delhi '25)</div>
+<div class="text-[11px] text-on-surface-variant">Roll: 2021CS10492</div>
+</div>
+<div class="text-right pl-2">
+<div class="text-[10px] font-label uppercase text-on-surface-variant">CGPA</div>
+<div class="font-headline font-bold text-secondary text-sm">9.42</div>
+</div>
+</div>
+<!-- Dual Progress Bars -->
+<div class="space-y-2.5 mb-4">
+<div>
+<div class="flex justify-between text-xs font-label mb-1">
+<span class="text-on-surface font-semibold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                      Role Match Index
+                    </span>
+<span class="font-bold text-secondary">96.8%</span>
+</div>
+<div class="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-secondary via-secondary-dim to-tertiary-container rounded-full" style="width: 96.8%"></div>
 </div>
 </div>
 <div>
-<div class="flex items-center justify-between text-xs mb-1.5">
-<span class="font-semibold text-on-surface">Evidence Completeness</span>
-<span class="font-bold text-secondary">95%</span>
+<div class="flex justify-between text-xs font-label mb-1">
+<span class="text-on-surface-variant font-medium flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Evidence Completeness
+                    </span>
+<span class="font-bold text-primary">98.2%</span>
 </div>
-<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
-<div class="h-full bg-secondary rounded-full transition-all duration-500" style="width: 95%;"></div>
-</div>
-</div>
-</div>
-<p class="text-[11px] text-on-surface-variant mt-2.5 flex items-center gap-1.5">
-<span class="material-symbols-outlined text-[14px] text-on-surface-variant">info</span>
-            Relative coverage against role rules — never hiring probability.
-          </p>
-</div>
-<!-- Explainable Reason Strip -->
-<div class="relative flex rounded-xl bg-secondary-fixed/50 p-4 mb-5 overflow-hidden">
-<div class="w-1 bg-secondary rounded-full shrink-0 mr-3.5"></div>
-<div class="min-w-0 flex-1">
-<div class="flex items-center gap-1.5 text-xs font-bold text-on-secondary-fixed mb-1">
-<span class="material-symbols-outlined text-[16px] text-secondary">auto_awesome</span>
-<span>Explainable Reason Strip</span>
-</div>
-<p class="text-xs text-on-surface leading-relaxed">
-              Passed 3/3 Must-Have Floors: Python L4 (1.0x), FastAPI L3 (0.9x), SQL L4 (0.95x) · CGPA 8.4 &gt;= 7.0
-            </p>
-<div class="flex flex-wrap items-center gap-3 mt-2.5">
-<button class="inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:underline" onclick="openEvidenceDrawer('Candidate #NIT-26-041 · Aarav Sharma', 'GitHub Raft Consensus PR (14 commits)')" type="button">
-<span class="material-symbols-outlined text-[14px]">code</span>
-                GitHub Raft Consensus PR (14 commits)
-              </button>
-<button class="inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:underline" onclick="openEvidenceDrawer('Candidate #NIT-26-041 · Aarav Sharma', 'OS Lab 98/100')" type="button">
-<span class="material-symbols-outlined text-[14px]">assignment_turned_in</span>
-                OS Lab 98/100
-              </button>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-primary to-primary-container rounded-full" style="width: 98.2%"></div>
 </div>
 </div>
 </div>
-<!-- Action Footer -->
-<div class="flex flex-wrap items-center justify-between gap-3">
-<div class="flex flex-wrap items-center gap-2.5">
-<button class="px-4 py-2 rounded-lg bg-primary-container text-on-primary-container text-xs font-semibold hover:bg-primary hover:text-on-primary transition-colors flex items-center gap-1.5 shadow-sm" onclick="toggleShortlist(this)" type="button">
-<span class="material-symbols-outlined text-[16px]">how_to_reg</span>
-<span>Shortlist (HITL)</span>
+<!-- Validated Skill Nodes (Pills with weights) -->
+<div class="mb-4">
+<div class="text-[10px] font-label font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">Validated AST Skill Nodes</div>
+<div class="flex flex-wrap gap-1.5">
+<span class="text-[10px] font-label font-semibold px-2 py-0.5 rounded-md bg-secondary-container text-on-secondary-container flex items-center gap-1">
+                    Distributed Systems &amp; Raft
+                    <strong class="text-secondary font-bold">[1.0x | 94]</strong>
+</span>
+<span class="text-[10px] font-label font-semibold px-2 py-0.5 rounded-md bg-surface-container text-on-surface flex items-center gap-1">
+                    Rust Memory Allocator
+                    <strong class="text-primary font-bold">[1.0x | 86]</strong>
+</span>
+<span class="text-[10px] font-label font-semibold px-2 py-0.5 rounded-md bg-surface-container text-on-surface flex items-center gap-1">
+                    Algorithms &amp; Concurrency
+                    <strong class="text-secondary font-bold">[0.9x | 91]</strong>
+</span>
+</div>
+</div>
+</div>
+<!-- Cryptographic Attestation Footer -->
+<div>
+<div class="pt-2.5 pb-3 bg-surface-container-low/70 px-3 rounded-xl mb-3 flex items-center justify-between text-[10px] font-label text-on-surface-variant">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[13px] text-primary">shield_locked</span>
+<span class="truncate">Commit: 0x9b4a...c32d • 0 Leaks • AST: 92/100</span>
+</div>
+<span class="text-primary font-bold ml-1 shrink-0">Merkle Validated</span>
+</div>
+<!-- Action Bar -->
+<div class="flex items-center gap-2">
+<button class="flex-1 py-2 px-3 rounded-xl bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-secondary text-xs font-label font-bold transition-all flex items-center justify-center gap-1.5 group-hover:bg-secondary group-hover:text-on-secondary shadow-sm">
+<span>Inspect Dossier</span>
+<span class="material-symbols-outlined text-[15px]">arrow_forward</span>
 </button>
-<button class="px-4 py-2 rounded-lg bg-surface-container-low text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors flex items-center gap-1.5" onclick="openEvidenceDrawer('Candidate #NIT-26-041 · Aarav Sharma', 'Full Cryptographic Evidence Bundle')" type="button">
-<span class="material-symbols-outlined text-[16px]">folder_open</span>
-<span>View Evidence Drawer</span>
+<button class="w-8 h-8 rounded-xl bg-surface-container-low text-on-surface-variant hover:text-secondary flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[17px]">bookmark</span>
+</button>
+<button class="w-8 h-8 rounded-xl bg-surface-container-low text-on-surface-variant hover:text-secondary flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[17px]">share</span>
 </button>
 </div>
-<button class="px-3.5 py-2 rounded-lg bg-surface-container-lowest text-on-surface-variant text-xs font-medium hover:bg-surface-container-low hover:text-on-surface transition-colors flex items-center gap-1.5" onclick="openRubricModal('Candidate #NIT-26-041 · Aarav Sharma')" type="button">
-<span class="material-symbols-outlined text-[16px]">sell</span>
-<span>Submit Structured Rubric Feedback</span>
-<span class="hidden md:inline text-[10px] text-on-surface-variant/80 ml-1">(Structured tags · No black-box rejection)</span>
-</button>
 </div>
 </article>
-<!-- Candidate Card 2 -->
-<article class="bg-surface-container-lowest rounded-xl shadow-sm p-6 transition-all hover:shadow-md">
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-<div class="min-w-0">
-<div class="flex items-center gap-2.5 flex-wrap">
-<h3 class="text-base font-headline font-bold text-on-surface truncate">
-                Candidate #NIT-26-089 · Diya Nair (Approved)
-              </h3>
-<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-[11px] font-semibold">
-<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
-                Shortlist Ready
-              </span>
-</div>
-<p class="text-xs text-on-surface-variant mt-1">
-              B.Tech IT · CGPA 8.9 · 0 Backlogs
-            </p>
-</div>
-<div class="text-right shrink-0 hidden sm:block">
-<span class="text-[11px] font-mono text-on-surface-variant">Proof Hash: 0x3b1c...e902</span>
-</div>
-</div>
-<div class="flex flex-wrap gap-2 mb-5">
-<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium">
-<span class="material-symbols-outlined text-[14px]">verified</span>
-            Python · Live Coding 1.0x
-          </span>
-<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium">
-<span class="material-symbols-outlined text-[14px]">verified</span>
-            FastAPI · Capstone 0.95x
-          </span>
-<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium">
-<span class="material-symbols-outlined text-[14px]">verified</span>
-            SQL · Lab Rubric 0.9x
-          </span>
-</div>
-<div class="bg-surface-container-low rounded-xl p-4 mb-4">
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<!-- CANDIDATE CARD 2 -->
+<article class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden flex flex-col justify-between group">
+<div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-secondary via-secondary-dim to-tertiary"></div>
 <div>
-<div class="flex items-center justify-between text-xs mb-1.5">
-<span class="font-semibold text-on-surface">Verified Match</span>
-<span class="font-bold text-primary">92%</span>
+<!-- Card Header -->
+<div class="flex items-start justify-between gap-3 mb-3">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-secondary-dim to-tertiary-fixed flex items-center justify-center text-on-tertiary-fixed-variant font-headline font-bold text-sm shadow-sm">
+                    PN
+                  </div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline font-bold text-sm tracking-tight text-on-surface">#VRV-CAND-7419</span>
+<span class="text-[9px] font-label font-bold px-1.5 py-0.5 rounded bg-secondary-container text-on-secondary-container uppercase">Tier-1 Verified</span>
 </div>
-<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
-<div class="h-full bg-primary-container rounded-full transition-all duration-500" style="width: 92%;"></div>
+<div class="text-[11px] font-label text-on-surface-variant mt-0.5">DPDP Masked Candidate</div>
+</div>
+</div>
+<input checked="" class="w-4 h-4 rounded text-secondary focus:ring-secondary accent-secondary cursor-pointer mt-1" type="checkbox"/>
+</div>
+<!-- Academic Metadata -->
+<div class="bg-surface-container-low rounded-xl p-2.5 mb-4 text-xs font-body flex items-center justify-between">
+<div>
+<div class="font-semibold text-on-surface">Dual Degree CSE (IIT Kharagpur '25)</div>
+<div class="text-[11px] text-on-surface-variant">Roll: 2021CS30114</div>
+</div>
+<div class="text-right pl-2">
+<div class="text-[10px] font-label uppercase text-on-surface-variant">CGPA</div>
+<div class="font-headline font-bold text-secondary text-sm">9.15</div>
+</div>
+</div>
+<!-- Dual Progress Bars -->
+<div class="space-y-2.5 mb-4">
+<div>
+<div class="flex justify-between text-xs font-label mb-1">
+<span class="text-on-surface font-semibold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                      Role Match Index
+                    </span>
+<span class="font-bold text-secondary">93.4%</span>
+</div>
+<div class="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-secondary via-secondary-dim to-tertiary-container rounded-full" style="width: 93.4%"></div>
 </div>
 </div>
 <div>
-<div class="flex items-center justify-between text-xs mb-1.5">
-<span class="font-semibold text-on-surface">Evidence Completeness</span>
-<span class="font-bold text-secondary">98%</span>
+<div class="flex justify-between text-xs font-label mb-1">
+<span class="text-on-surface-variant font-medium flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Evidence Completeness
+                    </span>
+<span class="font-bold text-primary">94.0%</span>
 </div>
-<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
-<div class="h-full bg-secondary rounded-full transition-all duration-500" style="width: 98%;"></div>
-</div>
-</div>
-</div>
-<p class="text-[11px] text-on-surface-variant mt-2.5 flex items-center gap-1.5">
-<span class="material-symbols-outlined text-[14px] text-on-surface-variant">info</span>
-            Relative coverage against role rules — never hiring probability.
-          </p>
-</div>
-<div class="relative flex rounded-xl bg-secondary-fixed/50 p-4 mb-5 overflow-hidden">
-<div class="w-1 bg-secondary rounded-full shrink-0 mr-3.5"></div>
-<div class="min-w-0 flex-1">
-<div class="flex items-center gap-1.5 text-xs font-bold text-on-secondary-fixed mb-1">
-<span class="material-symbols-outlined text-[16px] text-secondary">auto_awesome</span>
-<span>Explainable Reason Strip</span>
-</div>
-<p class="text-xs text-on-surface leading-relaxed">
-              Passed 3/3 Must-Have Floors: Python L5 (1.0x), FastAPI L4 (0.95x), SQL L4 (0.9x) · CGPA 8.9 &gt;= 7.0
-            </p>
-<div class="flex flex-wrap items-center gap-3 mt-2.5">
-<button class="inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:underline" onclick="openEvidenceDrawer('Candidate #NIT-26-089 · Diya Nair', 'Distributed KV Store Benchmark (99.9% SLA)')" type="button">
-<span class="material-symbols-outlined text-[14px]">code</span>
-                Distributed KV Store Benchmark (99.9% SLA)
-              </button>
-<button class="inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:underline" onclick="openEvidenceDrawer('Candidate #NIT-26-089 · Diya Nair', 'DBMS Lab 96/100')" type="button">
-<span class="material-symbols-outlined text-[14px]">assignment_turned_in</span>
-                DBMS Lab 96/100
-              </button>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-primary to-primary-container rounded-full" style="width: 94.0%"></div>
 </div>
 </div>
 </div>
-<div class="flex flex-wrap items-center justify-between gap-3">
-<div class="flex flex-wrap items-center gap-2.5">
-<button class="px-4 py-2 rounded-lg bg-primary-container text-on-primary-container text-xs font-semibold hover:bg-primary hover:text-on-primary transition-colors flex items-center gap-1.5 shadow-sm" onclick="toggleShortlist(this)" type="button">
-<span class="material-symbols-outlined text-[16px]">how_to_reg</span>
-<span>Shortlist (HITL)</span>
+<!-- Validated Skill Nodes -->
+<div class="mb-4">
+<div class="text-[10px] font-label font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">Validated AST Skill Nodes</div>
+<div class="flex flex-wrap gap-1.5">
+<span class="text-[10px] font-label font-semibold px-2 py-0.5 rounded-md bg-secondary-container text-on-secondary-container flex items-center gap-1">
+                    LSM Trees &amp; Storage Engine
+                    <strong class="text-secondary font-bold">[1.0x | 92]</strong>
+</span>
+<span class="text-[10px] font-label font-semibold px-2 py-0.5 rounded-md bg-surface-container text-on-surface flex items-center gap-1">
+                    C++20 Coroutines
+                    <strong class="text-primary font-bold">[1.0x | 89]</strong>
+</span>
+<span class="text-[10px] font-label font-semibold px-2 py-0.5 rounded-md bg-surface-container text-on-surface flex items-center gap-1">
+                    Systems Architecture
+                    <strong class="text-secondary font-bold">[0.9x | 95]</strong>
+</span>
+</div>
+</div>
+</div>
+<!-- Cryptographic Attestation Footer -->
+<div>
+<div class="pt-2.5 pb-3 bg-surface-container-low/70 px-3 rounded-xl mb-3 flex items-center justify-between text-[10px] font-label text-on-surface-variant">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[13px] text-secondary">verified</span>
+<span class="truncate">ACM SIGMETRICS '25 Capstone Validated</span>
+</div>
+<span class="text-secondary font-bold ml-1 shrink-0">Enclave Sealed</span>
+</div>
+<!-- Action Bar -->
+<div class="flex items-center gap-2">
+<button class="flex-1 py-2 px-3 rounded-xl bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-secondary text-xs font-label font-bold transition-all flex items-center justify-center gap-1.5 group-hover:bg-secondary group-hover:text-on-secondary shadow-sm">
+<span>Inspect Dossier</span>
+<span class="material-symbols-outlined text-[15px]">arrow_forward</span>
 </button>
-<button class="px-4 py-2 rounded-lg bg-surface-container-low text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors flex items-center gap-1.5" onclick="openEvidenceDrawer('Candidate #NIT-26-089 · Diya Nair', 'Full Cryptographic Evidence Bundle')" type="button">
-<span class="material-symbols-outlined text-[16px]">folder_open</span>
-<span>View Evidence Drawer</span>
+<button class="w-8 h-8 rounded-xl bg-surface-container-low text-on-surface-variant hover:text-secondary flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[17px]">bookmark</span>
+</button>
+<button class="w-8 h-8 rounded-xl bg-surface-container-low text-on-surface-variant hover:text-secondary flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[17px]">share</span>
 </button>
 </div>
-<button class="px-3.5 py-2 rounded-lg bg-surface-container-lowest text-on-surface-variant text-xs font-medium hover:bg-surface-container-low hover:text-on-surface transition-colors flex items-center gap-1.5" onclick="openRubricModal('Candidate #NIT-26-089 · Diya Nair')" type="button">
-<span class="material-symbols-outlined text-[16px]">sell</span>
-<span>Submit Structured Rubric Feedback</span>
-<span class="hidden md:inline text-[10px] text-on-surface-variant/80 ml-1">(Structured tags · No black-box rejection)</span>
-</button>
 </div>
 </article>
-<!-- Candidate Card 3 -->
-<article class="bg-surface-container-lowest rounded-xl shadow-sm p-6 transition-all hover:shadow-md">
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-<div class="min-w-0">
-<div class="flex items-center gap-2.5 flex-wrap">
-<h3 class="text-base font-headline font-bold text-on-surface truncate">
-                Candidate #NIT-26-112 · Rohan Kulkarni (Approved)
-              </h3>
-<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed text-[11px] font-semibold">
-<span class="material-symbols-outlined text-[13px]">pending_actions</span>
-                HITL Pending
-              </span>
-</div>
-<p class="text-xs text-on-surface-variant mt-1">
-              B.Tech CSE · CGPA 7.8 · 0 Backlogs
-            </p>
-</div>
-<div class="text-right shrink-0 hidden sm:block">
-<span class="text-[11px] font-mono text-on-surface-variant">Proof Hash: 0x7d2e...a419</span>
-</div>
-</div>
-<div class="flex flex-wrap gap-2 mb-5">
-<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium">
-<span class="material-symbols-outlined text-[14px]">verified</span>
-            Python · Live Coding 1.0x
-          </span>
-<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium">
-<span class="material-symbols-outlined text-[14px]">verified</span>
-            FastAPI · Mentor 0.9x
-          </span>
-<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium">
-<span class="material-symbols-outlined text-[14px]">verified</span>
-            SQL · Lab Rubric 0.95x
-          </span>
-</div>
-<div class="bg-surface-container-low rounded-xl p-4 mb-4">
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<!-- CANDIDATE CARD 3 -->
+<article class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden flex flex-col justify-between group">
+<div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary via-primary-fixed-dim to-secondary"></div>
 <div>
-<div class="flex items-center justify-between text-xs mb-1.5">
-<span class="font-semibold text-on-surface">Verified Match</span>
-<span class="font-bold text-primary">81%</span>
+<!-- Card Header -->
+<div class="flex items-start justify-between gap-3 mb-3">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-primary to-primary-container flex items-center justify-center text-on-primary font-headline font-bold text-sm shadow-sm">
+                    RD
+                  </div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline font-bold text-sm tracking-tight text-on-surface">#VRV-CAND-9104</span>
+<span class="text-[9px] font-label font-bold px-1.5 py-0.5 rounded bg-surface-container text-primary font-bold uppercase">Tier-1 Verified</span>
 </div>
-<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
-<div class="h-full bg-primary-container rounded-full transition-all duration-500" style="width: 81%;"></div>
+<div class="text-[11px] font-label text-on-surface-variant mt-0.5">DPDP Masked Candidate</div>
+</div>
+</div>
+<input class="w-4 h-4 rounded text-secondary focus:ring-secondary accent-secondary cursor-pointer mt-1" type="checkbox"/>
+</div>
+<!-- Academic Metadata -->
+<div class="bg-surface-container-low rounded-xl p-2.5 mb-4 text-xs font-body flex items-center justify-between">
+<div>
+<div class="font-semibold text-on-surface">B.Tech Math &amp; Computing (IIT Bombay '25)</div>
+<div class="text-[11px] text-on-surface-variant">Roll: 2021MC10834</div>
+</div>
+<div class="text-right pl-2">
+<div class="text-[10px] font-label uppercase text-on-surface-variant">CGPA</div>
+<div class="font-headline font-bold text-secondary text-sm">9.68</div>
+</div>
+</div>
+<!-- Dual Progress Bars -->
+<div class="space-y-2.5 mb-4">
+<div>
+<div class="flex justify-between text-xs font-label mb-1">
+<span class="text-on-surface font-semibold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                      Role Match Index
+                    </span>
+<span class="font-bold text-secondary">95.1%</span>
+</div>
+<div class="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-secondary via-secondary-dim to-tertiary-container rounded-full" style="width: 95.1%"></div>
 </div>
 </div>
 <div>
-<div class="flex items-center justify-between text-xs mb-1.5">
-<span class="font-semibold text-on-surface">Evidence Completeness</span>
-<span class="font-bold text-secondary">89%</span>
+<div class="flex justify-between text-xs font-label mb-1">
+<span class="text-on-surface-variant font-medium flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Evidence Completeness
+                    </span>
+<span class="font-bold text-primary">91.5%</span>
 </div>
-<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
-<div class="h-full bg-secondary rounded-full transition-all duration-500" style="width: 89%;"></div>
-</div>
-</div>
-</div>
-<p class="text-[11px] text-on-surface-variant mt-2.5 flex items-center gap-1.5">
-<span class="material-symbols-outlined text-[14px] text-on-surface-variant">info</span>
-            Relative coverage against role rules — never hiring probability.
-          </p>
-</div>
-<div class="relative flex rounded-xl bg-secondary-fixed/50 p-4 mb-5 overflow-hidden">
-<div class="w-1 bg-secondary rounded-full shrink-0 mr-3.5"></div>
-<div class="min-w-0 flex-1">
-<div class="flex items-center gap-1.5 text-xs font-bold text-on-secondary-fixed mb-1">
-<span class="material-symbols-outlined text-[16px] text-secondary">auto_awesome</span>
-<span>Explainable Reason Strip</span>
-</div>
-<p class="text-xs text-on-surface leading-relaxed">
-              Passed 3/3 Must-Have Floors: Python L3 (1.0x), FastAPI L3 (0.9x), SQL L3 (0.95x) · CGPA 7.8 &gt;= 7.0
-            </p>
-<div class="flex flex-wrap items-center gap-3 mt-2.5">
-<button class="inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:underline" onclick="openEvidenceDrawer('Candidate #NIT-26-112 · Rohan Kulkarni', 'Async Worker Queue PR (9 commits)')" type="button">
-<span class="material-symbols-outlined text-[14px]">code</span>
-                Async Worker Queue PR (9 commits)
-              </button>
-<button class="inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:underline" onclick="openEvidenceDrawer('Candidate #NIT-26-112 · Rohan Kulkarni', 'CN Lab 91/100')" type="button">
-<span class="material-symbols-outlined text-[14px]">assignment_turned_in</span>
-                CN Lab 91/100
-              </button>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-primary to-primary-container rounded-full" style="width: 91.5%"></div>
 </div>
 </div>
 </div>
-<div class="flex flex-wrap items-center justify-between gap-3">
-<div class="flex flex-wrap items-center gap-2.5">
-<button class="px-4 py-2 rounded-lg bg-primary-container text-on-primary-container text-xs font-semibold hover:bg-primary hover:text-on-primary transition-colors flex items-center gap-1.5 shadow-sm" onclick="toggleShortlist(this)" type="button">
-<span class="material-symbols-outlined text-[16px]">how_to_reg</span>
-<span>Shortlist (HITL)</span>
+<!-- Validated Skill Nodes -->
+<div class="mb-4">
+<div class="text-[10px] font-label font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">Validated AST Skill Nodes</div>
+<div class="flex flex-wrap gap-1.5">
+<span class="text-[10px] font-label font-semibold px-2 py-0.5 rounded-md bg-secondary-container text-on-secondary-container flex items-center gap-1">
+                    Quant Algorithmic Trading
+                    <strong class="text-secondary font-bold">[1.0x | 97]</strong>
+</span>
+<span class="text-[10px] font-label font-semibold px-2 py-0.5 rounded-md bg-surface-container text-on-surface flex items-center gap-1">
+                    Stochastic Calculus
+                    <strong class="text-primary font-bold">[0.9x | 94]</strong>
+</span>
+<span class="text-[10px] font-label font-semibold px-2 py-0.5 rounded-md bg-surface-container text-on-surface flex items-center gap-1">
+                    SIMD Vectorization
+                    <strong class="text-secondary font-bold">[1.0x | 88]</strong>
+</span>
+</div>
+</div>
+</div>
+<!-- Cryptographic Attestation Footer -->
+<div>
+<div class="pt-2.5 pb-3 bg-surface-container-low/70 px-3 rounded-xl mb-3 flex items-center justify-between text-[10px] font-label text-on-surface-variant">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[13px] text-primary">speed</span>
+<span class="truncate">Rank 1 IITD Prelims • 38 Micro-benchmarks (4.2ns P99)</span>
+</div>
+<span class="text-primary font-bold ml-1 shrink-0">FIPS 140-3</span>
+</div>
+<!-- Action Bar -->
+<div class="flex items-center gap-2">
+<button class="flex-1 py-2 px-3 rounded-xl bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-secondary text-xs font-label font-bold transition-all flex items-center justify-center gap-1.5 group-hover:bg-secondary group-hover:text-on-secondary shadow-sm">
+<span>Inspect Dossier</span>
+<span class="material-symbols-outlined text-[15px]">arrow_forward</span>
 </button>
-<button class="px-4 py-2 rounded-lg bg-surface-container-low text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors flex items-center gap-1.5" onclick="openEvidenceDrawer('Candidate #NIT-26-112 · Rohan Kulkarni', 'Full Cryptographic Evidence Bundle')" type="button">
-<span class="material-symbols-outlined text-[16px]">folder_open</span>
-<span>View Evidence Drawer</span>
+<button class="w-8 h-8 rounded-xl bg-surface-container-low text-on-surface-variant hover:text-secondary flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[17px]">bookmark</span>
+</button>
+<button class="w-8 h-8 rounded-xl bg-surface-container-low text-on-surface-variant hover:text-secondary flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[17px]">share</span>
 </button>
 </div>
-<button class="px-3.5 py-2 rounded-lg bg-surface-container-lowest text-on-surface-variant text-xs font-medium hover:bg-surface-container-low hover:text-on-surface transition-colors flex items-center gap-1.5" onclick="openRubricModal('Candidate #NIT-26-112 · Rohan Kulkarni')" type="button">
-<span class="material-symbols-outlined text-[16px]">sell</span>
-<span>Submit Structured Rubric Feedback</span>
-<span class="hidden md:inline text-[10px] text-on-surface-variant/80 ml-1">(Structured tags · No black-box rejection)</span>
+</div>
+</article>
+<!-- CANDIDATE CARD 4 -->
+<article class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden flex flex-col justify-between group">
+<div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-tertiary via-tertiary-container to-secondary"></div>
+<div>
+<!-- Card Header -->
+<div class="flex items-start justify-between gap-3 mb-3">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-secondary via-secondary-dim to-tertiary flex items-center justify-center text-on-secondary font-headline font-bold text-sm shadow-sm">
+                    KV
+                  </div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline font-bold text-sm tracking-tight text-on-surface">#VRV-CAND-6230</span>
+<span class="text-[9px] font-label font-bold px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant uppercase">Tier-1 Verified</span>
+</div>
+<div class="text-[11px] font-label text-on-surface-variant mt-0.5">DPDP Masked Candidate</div>
+</div>
+</div>
+<input class="w-4 h-4 rounded text-secondary focus:ring-secondary accent-secondary cursor-pointer mt-1" type="checkbox"/>
+</div>
+<!-- Academic Metadata -->
+<div class="bg-surface-container-low rounded-xl p-2.5 mb-4 text-xs font-body flex items-center justify-between">
+<div>
+<div class="font-semibold text-on-surface">B.Tech Electrical (Systems Minor, IIT Roorkee '25)</div>
+<div class="text-[11px] text-on-surface-variant">Roll: 2021EE10219</div>
+</div>
+<div class="text-right pl-2">
+<div class="text-[10px] font-label uppercase text-on-surface-variant">CGPA</div>
+<div class="font-headline font-bold text-secondary text-sm">8.85</div>
+</div>
+</div>
+<!-- Dual Progress Bars -->
+<div class="space-y-2.5 mb-4">
+<div>
+<div class="flex justify-between text-xs font-label mb-1">
+<span class="text-on-surface font-semibold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                      Role Match Index
+                    </span>
+<span class="font-bold text-secondary">89.2%</span>
+</div>
+<div class="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-secondary via-secondary-dim to-tertiary-container rounded-full" style="width: 89.2%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-xs font-label mb-1">
+<span class="text-on-surface-variant font-medium flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Evidence Completeness
+                    </span>
+<span class="font-bold text-primary">96.0%</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-primary to-primary-container rounded-full" style="width: 96.0%"></div>
+</div>
+</div>
+</div>
+<!-- Validated Skill Nodes -->
+<div class="mb-4">
+<div class="text-[10px] font-label font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">Validated AST Skill Nodes</div>
+<div class="flex flex-wrap gap-1.5">
+<span class="text-[10px] font-label font-semibold px-2 py-0.5 rounded-md bg-secondary-container text-on-secondary-container flex items-center gap-1">
+                    FPGA &amp; Verilog
+                    <strong class="text-secondary font-bold">[1.0x | 93]</strong>
+</span>
+<span class="text-[10px] font-label font-semibold px-2 py-0.5 rounded-md bg-surface-container text-on-surface flex items-center gap-1">
+                    Linux Kernel Drivers
+                    <strong class="text-primary font-bold">[1.0x | 87]</strong>
+</span>
+<span class="text-[10px] font-label font-semibold px-2 py-0.5 rounded-md bg-surface-container text-on-surface flex items-center gap-1">
+                    Embedded Rust
+                    <strong class="text-secondary font-bold">[0.9x | 85]</strong>
+</span>
+</div>
+</div>
+</div>
+<!-- Cryptographic Attestation Footer -->
+<div>
+<div class="pt-2.5 pb-3 bg-surface-container-low/70 px-3 rounded-xl mb-3 flex items-center justify-between text-[10px] font-label text-on-surface-variant">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[13px] text-secondary">memory</span>
+<span class="truncate">Zero unsafe pointer dereferences in Rust sandbox</span>
+</div>
+<span class="text-secondary font-bold ml-1 shrink-0">QEMU Validated</span>
+</div>
+<!-- Action Bar -->
+<div class="flex items-center gap-2">
+<button class="flex-1 py-2 px-3 rounded-xl bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-secondary text-xs font-label font-bold transition-all flex items-center justify-center gap-1.5 group-hover:bg-secondary group-hover:text-on-secondary shadow-sm">
+<span>Inspect Dossier</span>
+<span class="material-symbols-outlined text-[15px]">arrow_forward</span>
 </button>
+<button class="w-8 h-8 rounded-xl bg-surface-container-low text-on-surface-variant hover:text-secondary flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[17px]">bookmark</span>
+</button>
+<button class="w-8 h-8 rounded-xl bg-surface-container-low text-on-surface-variant hover:text-secondary flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[17px]">share</span>
+</button>
+</div>
+</div>
+</article>
+<!-- CANDIDATE CARD 5 -->
+<article class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden flex flex-col justify-between group">
+<div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-secondary via-primary to-primary-container"></div>
+<div>
+<!-- Card Header -->
+<div class="flex items-start justify-between gap-3 mb-3">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-secondary-container to-secondary flex items-center justify-center text-on-secondary-container font-headline font-bold text-sm shadow-sm">
+                    TM
+                  </div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline font-bold text-sm tracking-tight text-on-surface">#VRV-CAND-5512</span>
+<span class="text-[9px] font-label font-bold px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant uppercase">Tier-1 Verified</span>
+</div>
+<div class="text-[11px] font-label text-on-surface-variant mt-0.5">DPDP Masked Candidate</div>
+</div>
+</div>
+<input class="w-4 h-4 rounded text-secondary focus:ring-secondary accent-secondary cursor-pointer mt-1" type="checkbox"/>
+</div>
+<!-- Academic Metadata -->
+<div class="bg-surface-container-low rounded-xl p-2.5 mb-4 text-xs font-body flex items-center justify-between">
+<div>
+<div class="font-semibold text-on-surface">M.Tech Computer Technology (IIT Delhi '25)</div>
+<div class="text-[11px] text-on-surface-variant">Roll: 2023JCT2104</div>
+</div>
+<div class="text-right pl-2">
+<div class="text-[10px] font-label uppercase text-on-surface-variant">CGPA</div>
+<div class="font-headline font-bold text-secondary text-sm">9.20</div>
+</div>
+</div>
+<!-- Dual Progress Bars -->
+<div class="space-y-2.5 mb-4">
+<div>
+<div class="flex justify-between text-xs font-label mb-1">
+<span class="text-on-surface font-semibold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                      Role Match Index
+                    </span>
+<span class="font-bold text-secondary">91.7%</span>
+</div>
+<div class="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-secondary via-secondary-dim to-tertiary-container rounded-full" style="width: 91.7%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-xs font-label mb-1">
+<span class="text-on-surface-variant font-medium flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Evidence Completeness
+                    </span>
+<span class="font-bold text-primary">88.5%</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-primary to-primary-container rounded-full" style="width: 88.5%"></div>
+</div>
+</div>
+</div>
+<!-- Validated Skill Nodes -->
+<div class="mb-4">
+<div class="text-[10px] font-label font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">Validated AST Skill Nodes</div>
+<div class="flex flex-wrap gap-1.5">
+<span class="text-[10px] font-label font-semibold px-2 py-0.5 rounded-md bg-secondary-container text-on-secondary-container flex items-center gap-1">
+                    Database Query Optimizer
+                    <strong class="text-secondary font-bold">[1.0x | 90]</strong>
+</span>
+<span class="text-[10px] font-label font-semibold px-2 py-0.5 rounded-md bg-surface-container text-on-surface flex items-center gap-1">
+                    Distributed Cache
+                    <strong class="text-primary font-bold">[1.0x | 88]</strong>
+</span>
+<span class="text-[10px] font-label font-semibold px-2 py-0.5 rounded-md bg-surface-container text-on-surface flex items-center gap-1">
+                    gRPC / Protobuf
+                    <strong class="text-secondary font-bold">[0.9x | 92]</strong>
+</span>
+</div>
+</div>
+</div>
+<!-- Cryptographic Attestation Footer -->
+<div>
+<div class="pt-2.5 pb-3 bg-surface-container-low/70 px-3 rounded-xl mb-3 flex items-center justify-between text-[10px] font-label text-on-surface-variant">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[13px] text-primary">database</span>
+<span class="truncate">SSTable compaction: 100K QPS stress test passed</span>
+</div>
+<span class="text-primary font-bold ml-1 shrink-0">Tier-4 Sovereign</span>
+</div>
+<!-- Action Bar -->
+<div class="flex items-center gap-2">
+<button class="flex-1 py-2 px-3 rounded-xl bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-secondary text-xs font-label font-bold transition-all flex items-center justify-center gap-1.5 group-hover:bg-secondary group-hover:text-on-secondary shadow-sm">
+<span>Inspect Dossier</span>
+<span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+</button>
+<button class="w-8 h-8 rounded-xl bg-surface-container-low text-on-surface-variant hover:text-secondary flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[17px]">bookmark</span>
+</button>
+<button class="w-8 h-8 rounded-xl bg-surface-container-low text-on-surface-variant hover:text-secondary flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[17px]">share</span>
+</button>
+</div>
+</div>
+</article>
+<!-- CANDIDATE CARD 6 -->
+<article class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden flex flex-col justify-between group">
+<div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary via-secondary to-tertiary-container"></div>
+<div>
+<!-- Card Header -->
+<div class="flex items-start justify-between gap-3 mb-3">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-secondary via-primary to-primary-container flex items-center justify-center text-on-primary font-headline font-bold text-sm shadow-sm">
+                    SK
+                  </div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline font-bold text-sm tracking-tight text-on-surface">#VRV-CAND-4098</span>
+<span class="text-[9px] font-label font-bold px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant uppercase">Tier-1 Verified</span>
+</div>
+<div class="text-[11px] font-label text-on-surface-variant mt-0.5">DPDP Masked Candidate</div>
+</div>
+</div>
+<input class="w-4 h-4 rounded text-secondary focus:ring-secondary accent-secondary cursor-pointer mt-1" type="checkbox"/>
+</div>
+<!-- Academic Metadata -->
+<div class="bg-surface-container-low rounded-xl p-2.5 mb-4 text-xs font-body flex items-center justify-between">
+<div>
+<div class="font-semibold text-on-surface">B.Tech CSE (IIT Madras '25)</div>
+<div class="text-[11px] text-on-surface-variant">Roll: 2021CS10102</div>
+</div>
+<div class="text-right pl-2">
+<div class="text-[10px] font-label uppercase text-on-surface-variant">CGPA</div>
+<div class="font-headline font-bold text-secondary text-sm">8.94</div>
+</div>
+</div>
+<!-- Dual Progress Bars -->
+<div class="space-y-2.5 mb-4">
+<div>
+<div class="flex justify-between text-xs font-label mb-1">
+<span class="text-on-surface font-semibold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                      Role Match Index
+                    </span>
+<span class="font-bold text-secondary">88.6%</span>
+</div>
+<div class="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-secondary via-secondary-dim to-tertiary-container rounded-full" style="width: 88.6%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-xs font-label mb-1">
+<span class="text-on-surface-variant font-medium flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Evidence Completeness
+                    </span>
+<span class="font-bold text-primary">93.0%</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-primary to-primary-container rounded-full" style="width: 93.0%"></div>
+</div>
+</div>
+</div>
+<!-- Validated Skill Nodes -->
+<div class="mb-4">
+<div class="text-[10px] font-label font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">Validated AST Skill Nodes</div>
+<div class="flex flex-wrap gap-1.5">
+<span class="text-[10px] font-label font-semibold px-2 py-0.5 rounded-md bg-secondary-container text-on-secondary-container flex items-center gap-1">
+                    P2P Gossip Protocols
+                    <strong class="text-secondary font-bold">[1.0x | 89]</strong>
+</span>
+<span class="text-[10px] font-label font-semibold px-2 py-0.5 rounded-md bg-surface-container text-on-surface flex items-center gap-1">
+                    zk-SNARK Circuit Verifier
+                    <strong class="text-primary font-bold">[1.0x | 91]</strong>
+</span>
+<span class="text-[10px] font-label font-semibold px-2 py-0.5 rounded-md bg-surface-container text-on-surface flex items-center gap-1">
+                    Valgrind Memory Audit
+                    <strong class="text-secondary font-bold">[1.0x | 95]</strong>
+</span>
+</div>
+</div>
+</div>
+<!-- Cryptographic Attestation Footer -->
+<div>
+<div class="pt-2.5 pb-3 bg-surface-container-low/70 px-3 rounded-xl mb-3 flex items-center justify-between text-[10px] font-label text-on-surface-variant">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[13px] text-secondary">token</span>
+<span class="truncate">Cryptographic consensus: 0 memory faults</span>
+</div>
+<span class="text-secondary font-bold ml-1 shrink-0">DPDP Certified</span>
+</div>
+<!-- Action Bar -->
+<div class="flex items-center gap-2">
+<button class="flex-1 py-2 px-3 rounded-xl bg-surface-container-low hover:bg-secondary hover:text-on-secondary text-secondary text-xs font-label font-bold transition-all flex items-center justify-center gap-1.5 group-hover:bg-secondary group-hover:text-on-secondary shadow-sm">
+<span>Inspect Dossier</span>
+<span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+</button>
+<button class="w-8 h-8 rounded-xl bg-surface-container-low text-on-surface-variant hover:text-secondary flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[17px]">bookmark</span>
+</button>
+<button class="w-8 h-8 rounded-xl bg-surface-container-low text-on-surface-variant hover:text-secondary flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[17px]">share</span>
+</button>
+</div>
 </div>
 </article>
 </div>
+<!-- Pagination & Cryptographic Batch Attestation Bar -->
+<div class="bg-surface-container-lowest rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<span class="text-xs font-label text-on-surface-variant">
+              Showing <strong class="text-on-surface">1–6</strong> of <strong class="text-on-surface">48</strong> validated candidate dossiers
+            </span>
+<span class="text-surface-variant hidden md:inline">•</span>
+<div class="hidden md:flex items-center gap-1 text-[11px] font-label text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px] text-primary">security</span>
+<span>Merkle Root: <code class="text-primary font-mono text-[10px]">0x71fd...892e</code></span>
 </div>
-<!-- Evidence Drawer Slide-Over -->
-<div class="fixed inset-0 z-50 hidden" id="evidence-drawer">
-<div class="absolute inset-0 bg-on-surface/30 backdrop-blur-sm" onclick="closeEvidenceDrawer()"></div>
-<div class="absolute right-0 top-0 h-full w-full max-w-md bg-surface-container-lowest shadow-xl p-6 flex flex-col">
-<div class="flex items-center justify-between mb-5">
-<div>
-<span class="text-[11px] font-semibold uppercase tracking-wider text-primary">Read-Only Cryptographic Proof</span>
-<h3 class="text-lg font-headline font-bold text-on-surface mt-0.5" id="drawer-candidate-name">Candidate</h3>
 </div>
-<button class="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high" onclick="closeEvidenceDrawer()" type="button">
-<span class="material-symbols-outlined text-[18px]">close</span>
+<div class="flex items-center gap-1.5">
+<button class="w-8 h-8 rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-surface-container flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<button class="w-8 h-8 rounded-lg bg-secondary text-on-secondary font-headline text-xs font-bold shadow-sm">1</button>
+<button class="w-8 h-8 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-headline text-xs font-medium transition-colors">2</button>
+<button class="w-8 h-8 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-headline text-xs font-medium transition-colors">3</button>
+<span class="px-1 text-xs text-on-surface-variant">...</span>
+<button class="w-8 h-8 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-headline text-xs font-medium transition-colors">8</button>
+<button class="w-8 h-8 rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-surface-container flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
 </button>
 </div>
-<div class="bg-surface-container-low rounded-xl p-4 mb-4">
-<div class="text-xs font-semibold text-on-surface mb-1">Artifact Selected</div>
-<div class="text-sm font-medium text-secondary" id="drawer-artifact-name">Artifact</div>
 </div>
-<div class="space-y-3 text-xs text-on-surface-variant flex-1 overflow-y-auto">
-<div class="p-3.5 rounded-xl bg-primary-fixed/40 text-on-primary-fixed">
-<div class="font-semibold mb-1">DPDP 100% Hermetic Verification</div>
-<p>Signed by NIT Demo Institute Placement Cell &amp; Faculty Mentor. Zero PII leakage outside authorized drive scope.</p>
-</div>
-<div class="p-3.5 rounded-xl bg-surface-container-low">
-<div class="font-semibold text-on-surface mb-1">Rubric Breakdown</div>
-<ul class="space-y-1.5 list-disc list-inside">
-<li>Code Modularity &amp; Concurrency: 9.4 / 10</li>
-<li>SQL Query Optimization: 9.2 / 10</li>
-<li>API Latency &amp; Error Handling: 9.0 / 10</li>
-</ul>
-</div>
-</div>
-<button class="mt-4 w-full py-2.5 rounded-xl bg-primary-container text-on-primary-container text-xs font-semibold hover:bg-primary transition-colors" onclick="closeEvidenceDrawer()" type="button">
-        Close Evidence Drawer
-      </button>
+</section>
 </div>
 </div>
 </div>
 <script>
-  const sliders = [
-    { input: 'slider-python', label: 'val-python', default: 3 },
-    { input: 'slider-fastapi', label: 'val-fastapi', default: 2 },
-    { input: 'slider-sql', label: 'val-sql', default: 3 }
-  ];
+  // Simple micro-interaction for selection checkboxes and counter update
+  document.addEventListener('DOMContentLoaded', () => {
+    const checkboxes = document.querySelectorAll('article input[type="checkbox"]');
+    const selectedCounter = document.getElementById('selectedCounter');
 
-  sliders.forEach(s => {
-    const el = document.getElementById(s.input);
-    const lbl = document.getElementById(s.label);
-    if (el && lbl) {
-      el.addEventListener('input', () => {
-        lbl.textContent = el.value;
-      });
-    }
-  });
-
-  const toggleBtn = document.getElementById('verified-toggle');
-  const toggleKnob = document.getElementById('verified-toggle-knob');
-  let isVerifiedOnly = true;
-
-  if (toggleBtn && toggleKnob) {
-    toggleBtn.addEventListener('click', () => {
-      isVerifiedOnly = !isVerifiedOnly;
-      toggleBtn.setAttribute('aria-checked', isVerifiedOnly);
-      if (isVerifiedOnly) {
-        toggleBtn.classList.remove('bg-surface-container-highest');
-        toggleBtn.classList.add('bg-primary-container');
-        toggleKnob.classList.add('translate-x-5');
-        toggleKnob.classList.remove('translate-x-0');
-      } else {
-        toggleBtn.classList.remove('bg-primary-container');
-        toggleBtn.classList.add('bg-surface-container-highest');
-        toggleKnob.classList.remove('translate-x-5');
-        toggleKnob.classList.add('translate-x-0');
+    function updateCounter() {
+      const checkedCount = document.querySelectorAll('article input[type="checkbox"]:checked').length;
+      if (selectedCounter) {
+        selectedCounter.textContent = checkedCount;
       }
-    });
-  }
-
-  const resetBtn = document.getElementById('reset-filters-btn');
-  if (resetBtn) {
-    resetBtn.addEventListener('click', () => {
-      sliders.forEach(s => {
-        const el = document.getElementById(s.input);
-        const lbl = document.getElementById(s.label);
-        if (el && lbl) {
-          el.value = s.default;
-          lbl.textContent = s.default;
-        }
-      });
-      document.getElementById('input-cgpa').value = '7.0';
-      document.getElementById('input-backlogs').value = '0';
-    });
-  }
-
-  function toggleShortlist(btn) {
-    const isShortlisted = btn.dataset.shortlisted === 'true';
-    if (!isShortlisted) {
-      btn.dataset.shortlisted = 'true';
-      btn.classList.remove('bg-primary-container', 'text-on-primary-container');
-      btn.classList.add('bg-primary-fixed', 'text-on-primary-fixed');
-      btn.innerHTML = '<span class="material-symbols-outlined text-[16px]">check_circle</span><span>Shortlisted (HITL)</span>';
-    } else {
-      btn.dataset.shortlisted = 'false';
-      btn.classList.add('bg-primary-container', 'text-on-primary-container');
-      btn.classList.remove('bg-primary-fixed', 'text-on-primary-fixed');
-      btn.innerHTML = '<span class="material-symbols-outlined text-[16px]">how_to_reg</span><span>Shortlist (HITL)</span>';
     }
-  }
 
-  function openEvidenceDrawer(candidate, artifact) {
-    document.getElementById('drawer-candidate-name').textContent = candidate;
-    document.getElementById('drawer-artifact-name').textContent = artifact;
-    document.getElementById('evidence-drawer').classList.remove('hidden');
-  }
-
-  function closeEvidenceDrawer() {
-    document.getElementById('evidence-drawer').classList.add('hidden');
-  }
-
-  function openRubricModal(candidate) {
-    openEvidenceDrawer(candidate, 'Structured Rubric Feedback (Tags: System Design, Concurrency, SQL)');
-  }
-</script></main></div></body></html>
+    checkboxes.forEach(cb => {
+      cb.addEventListener('change', updateCounter);
+    });
+  });
+</script></main><footer class="w-full bg-surface-container-lowest py-3.5 px-8 shadow-[0_-1px_6px_rgba(0,0,0,0.02)]"><div class="flex flex-wrap items-center justify-between gap-4 text-xs font-label text-on-surface-variant"><div class="flex items-center gap-4 flex-wrap"><span class="flex items-center gap-1.5 text-primary font-semibold"><span class="material-symbols-outlined text-[15px]">verified</span>DPDP Act 2023 Compliant</span><span class="text-surface-variant">•</span><span class="flex items-center gap-1.5 text-on-surface font-medium"><span class="material-symbols-outlined text-[15px] text-secondary">shield</span>FIPS 140-3 Level 4 Cryptography</span><span class="text-surface-variant">•</span><span class="flex items-center gap-1.5 text-on-surface font-medium"><span class="material-symbols-outlined text-[15px] text-primary">dns</span>MeitY Tier-4 Sovereign Data Residency</span></div><div class="flex items-center gap-3 text-[11px]"><span>Node: AP-SOUTH-1 (Mum)</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span><span>VERVE Talent Intelligence Mesh</span></div></div></footer></div></body></html>
