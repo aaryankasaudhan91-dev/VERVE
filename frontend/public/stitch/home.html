@@ -14,22 +14,44 @@
 .verve-3d-btn-light:active { transform: translateY(2px); border-bottom-width: 2px !important; }
 html.dark .verve-3d-card { background: linear-gradient(180deg, #0f172a 0%, #0b1220 100%); border-color: #334155 !important; border-bottom-color: #1e293b !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.06) !important; }
 html.dark .verve-3d-btn-light { background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%) !important; border-color: #334155 !important; border-bottom-color: #020617 !important; color: #f8fafc !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.08) !important; }
-</style></head><body class="bg-surface font-body text-on-surface min-h-screen flex flex-col antialiased selection:bg-primary-fixed selection:text-on-primary-fixed"><main class="w-full bg-surface flex-1"><div class="flex flex-col w-full">
+@keyframes verveLightFlow {
+  0% { background-position: 0% 25%, 100% 15%, 45% 90%; }
+  50% { background-position: 100% 65%, 15% 85%, 75% 15%; }
+  100% { background-position: 0% 25%, 100% 15%, 45% 90%; }
+}
+.verve-light-animated {
+  background-color: #f8fafc;
+  background-image:
+    radial-gradient(640px circle at 12% 18%, rgba(16, 185, 129, 0.11), transparent 60%),
+    radial-gradient(620px circle at 88% 20%, rgba(14, 165, 233, 0.10), transparent 60%),
+    radial-gradient(680px circle at 52% 85%, rgba(139, 92, 246, 0.08), transparent 65%);
+  background-size: 160% 160%;
+  animation: verveLightFlow 22s ease-in-out infinite;
+}
+html.dark .verve-light-animated {
+  background-color: #070a12;
+  background-image:
+    radial-gradient(640px circle at 12% 18%, rgba(16, 185, 129, 0.12), transparent 60%),
+    radial-gradient(620px circle at 88% 20%, rgba(56, 189, 248, 0.12), transparent 60%),
+    radial-gradient(680px circle at 52% 85%, rgba(139, 92, 246, 0.10), transparent 65%);
+}
+@media (prefers-reduced-motion: reduce) { .verve-light-animated { animation: none; } }
+</style></head><body class="bg-surface font-body text-on-surface min-h-screen flex flex-col antialiased selection:bg-primary-fixed selection:text-on-primary-fixed"><main class="w-full verve-light-animated flex-1"><div class="flex flex-col w-full">
 <!-- Hero Section -->
-<section class="w-full bg-surface px-6 lg:px-12 py-12 lg:py-20">
+<section class="w-full px-6 lg:px-12 py-12 lg:py-20">
 <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
 <!-- Left Column: Copy & Actions -->
 <div class="lg:col-span-7 flex flex-col items-start">
 <!-- Micro Pill Badge -->
-<div class="inline-flex items-center gap-2 px-3 py-1 bg-surface-container-lowest border border-slate-300 border-b-2 mb-6">
-<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-<span class="font-label text-[11px] font-bold tracking-wider uppercase text-on-surface">
+<div class="inline-flex items-center gap-2 px-3 py-1 bg-gradient-to-r from-emerald-50 via-sky-50 to-violet-50 border border-emerald-300/80 border-b-2 mb-6">
+<span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+<span class="font-label text-[11px] font-bold tracking-wider uppercase text-slate-800">
             CAMPUS HIRING BACKED BY PROOF • INDIA DPDP 2023 READY
           </span>
 </div>
 <!-- Big Sharp Headline -->
 <h1 class="font-headline font-bold text-4xl sm:text-5xl lg:text-6xl text-on-surface leading-[1.08] tracking-tight mb-6">
-          Campus hiring backed by real proof, <span class="bg-primary-fixed px-2 py-0.5 text-on-primary-fixed inline-block">not paper resumes.</span>
+          Campus hiring backed by real proof, <span class="bg-gradient-to-r from-emerald-100 via-sky-100 to-violet-100 border border-emerald-200 px-2.5 py-0.5 text-emerald-950 inline-block">not paper resumes.</span>
 </h1>
 <!-- Plain English Subheadline -->
 <p class="font-body text-lg sm:text-xl text-on-surface-variant font-medium leading-relaxed max-w-2xl mb-8">
@@ -140,50 +162,50 @@ Every drive check shows exact met and unmet rules in plain English, with direct 
 </div>
 </section>
 <!-- Photo / Visual Section: Real Evidence in Action -->
-<section class="w-full bg-surface-container-low border-y border-slate-200 py-14 px-6 lg:px-12">
+<section class="w-full bg-white/65 backdrop-blur-sm border-y border-slate-200 py-14 px-6 lg:px-12">
 <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
 <!-- Visual Card 1 -->
-<div class="verve-3d-card p-5 flex flex-col justify-between">
+<div class="verve-3d-card border-t-4 border-t-emerald-600 p-5 flex flex-col justify-between">
 <div class="w-full h-44 mb-4 border border-slate-200 overflow-hidden relative">
 <img class="w-full h-full object-cover" data-alt="A clean modern college laboratory scene with Indian computer science students collaborating at dual monitors showing code commit graphs and terminal builds, natural morning window light, high contrast, clean minimalist framing." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAQUn-f86ovVDUU9QL1UfnwKIVLY71oGK9eoajwarK_Q4hh16cxT5Wj-Y9fAcWGldpncfSC6Ei8QpImlblRjfZy-rbf4UtEg2SKuZiPpjzMO6HVqSd_k8-eRPRucN5IODYsnskNKZespXWeJXUCcqVzT6k0M9TefSFGDR085uwLmSmjaq9df0EY40NI-SkThG0uzGiexwwjOis8-AbX4N94MzvpCAXXrco3lJzYc2WcEMFnFdYwKMh44abCy8DKRy4"/>
-<div class="absolute bottom-2 left-2 bg-on-surface text-surface text-[10px] font-mono px-2 py-0.5 uppercase tracking-wider font-bold">Lab Environment</div>
+<div class="absolute bottom-2 left-2 bg-emerald-700 text-white text-[10px] font-mono px-2 py-0.5 uppercase tracking-wider font-bold">Lab Environment</div>
 </div>
 <div>
-<span class="font-headline font-bold text-base text-on-surface block mb-1">Direct Code Capture</span>
+<span class="font-headline font-bold text-base text-emerald-900 block mb-1">Direct Code Capture</span>
 <p class="font-body text-xs text-on-surface-variant font-medium leading-relaxed">Telemetry is captured straight from institutional git servers and lab evaluations, preventing copy-paste claims.</p>
 </div>
 </div>
 <!-- Visual Card 2 -->
-<div class="verve-3d-card p-5 flex flex-col justify-between">
+<div class="verve-3d-card border-t-4 border-t-sky-600 p-5 flex flex-col justify-between">
 <div class="w-full h-44 mb-4 border border-slate-200 overflow-hidden relative">
 <img class="w-full h-full object-cover" data-alt="Close up architectural overhead shot of a faculty evaluator reviewing a clean technical rubric on a laptop screen with mathematical graphs and verified emerald check badges, minimalist styling, bright daylight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC6dq0rdswCa5Q4vCBJIlsPJWv5gE3Y3aahv4mNzCAoZgvFQJTtnvsWChDZfnSlQptnRgTnx5yFfsddZ7awu0IYd-4QzSfk5YjgkDdf3bQZLQcj8uxxRnUmqEnbGOaAYmyocTNiSQOFnpKzGFdEyFnpNWpZKljXkJyd2G3e7wFfh1lnT6bSZwATLbOej3kBXLJwY6DjdqoS0r1XzDA1pKt2KJbal3zeHpT3Z2GUP5X15JRyDercb36xnm2YV8y61ek"/>
-<div class="absolute bottom-2 left-2 bg-on-surface text-surface text-[10px] font-mono px-2 py-0.5 uppercase tracking-wider font-bold">Faculty Rubric</div>
+<div class="absolute bottom-2 left-2 bg-sky-700 text-white text-[10px] font-mono px-2 py-0.5 uppercase tracking-wider font-bold">Faculty Rubric</div>
 </div>
 <div>
-<span class="font-headline font-bold text-base text-on-surface block mb-1">Standardized Faculty Scoring</span>
+<span class="font-headline font-bold text-base text-sky-900 block mb-1">Standardized Faculty Scoring</span>
 <p class="font-body text-xs text-on-surface-variant font-medium leading-relaxed">Professors grade based on transparent criteria. Every grade is cryptographically logged with explicit audit trails.</p>
 </div>
 </div>
 <!-- Visual Card 3 -->
-<div class="verve-3d-card p-5 flex flex-col justify-between">
+<div class="verve-3d-card border-t-4 border-t-violet-600 p-5 flex flex-col justify-between">
 <div class="w-full h-44 mb-4 border border-slate-200 overflow-hidden relative">
 <img class="w-full h-full object-cover" data-alt="A campus recruitment hall scene with modern tech interview setup, clean conference table with laptop showing student candidate profiles with zero fluff and green verified telemetry stamps, professional lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuASTHJGWMq8mjrLYrG5s4jbSP1l-NgpT9RzColC-VVfWn2uLt2GRRNmKgsQWfjs5B0KW9QbXmiEs1Ck94_WeABMsLzAvAfdFc5p90V89ysHqCgYtE-k5H7WAGrixxF4mNdbhrpj1oIiOV7iSRApPmPmLdqN4tOsXiyj53HRHRlHooNkCPMbByVjXFGcI3qePSzzRkcbqzyTXKHPIsumHWf5k6e2L7QXTUiRkEaPGhGWxvxDBE_tUtNFEAT5OelHSAw"/>
-<div class="absolute bottom-2 left-2 bg-on-surface text-surface text-[10px] font-mono px-2 py-0.5 uppercase tracking-wider font-bold">Recruiter Portal</div>
+<div class="absolute bottom-2 left-2 bg-violet-700 text-white text-[10px] font-mono px-2 py-0.5 uppercase tracking-wider font-bold">Recruiter Portal</div>
 </div>
 <div>
-<span class="font-headline font-bold text-base text-on-surface block mb-1">Bias-Free Corporate Hiring</span>
+<span class="font-headline font-bold text-base text-violet-900 block mb-1">Bias-Free Corporate Hiring</span>
 <p class="font-body text-xs text-on-surface-variant font-medium leading-relaxed">Recruiters filter by verified skills, not prestigious college names or keyword-stuffed PDFs. 100% merit-driven.</p>
 </div>
 </div>
 </div>
 </section>
 <!-- Simple 4-Step Row ("How Verification Works") -->
-<section class="w-full bg-surface px-6 lg:px-12 py-16 lg:py-24">
+<section class="w-full px-6 lg:px-12 py-16 lg:py-24">
 <div class="max-w-7xl mx-auto flex flex-col">
 <!-- Section Header -->
 <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12 pb-6 border-b border-slate-300">
 <div>
-<span class="font-label text-xs font-bold text-primary tracking-widest uppercase block mb-2">Workflow Simplicity</span>
+<span class="font-label text-xs font-bold text-emerald-700 tracking-widest uppercase block mb-2">Workflow Simplicity</span>
 <h2 class="font-headline font-bold text-3xl sm:text-4xl text-on-surface tracking-tight">How It Works</h2>
 </div>
 <p class="font-body text-sm sm:text-base text-on-surface-variant font-medium max-w-md">
@@ -193,11 +215,11 @@ Every drive check shows exact met and unmet rules in plain English, with direct 
 <!-- 4 Cards Grid -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
 <!-- Step 1 -->
-<div class="verve-3d-card p-6 flex flex-col justify-between">
+<div class="verve-3d-card border-t-4 border-t-emerald-600 p-6 flex flex-col justify-between">
 <div>
 <div class="flex items-center justify-between mb-6">
-<span class="font-mono text-2xl font-bold text-primary">01</span>
-<span class="material-symbols-outlined text-on-surface text-2xl">sync_alt</span>
+<span class="font-mono text-2xl font-bold text-emerald-600">01</span>
+<span class="material-symbols-outlined text-emerald-700 text-2xl">sync_alt</span>
 </div>
 <h3 class="font-headline font-bold text-lg text-on-surface mb-3 uppercase tracking-tight">Connect Work</h3>
 <p class="font-body text-xs text-on-surface-variant font-medium leading-relaxed">
@@ -206,15 +228,15 @@ Every drive check shows exact met and unmet rules in plain English, with direct 
 </div>
 <div class="mt-6 pt-4 border-t border-outline-variant text-[11px] font-mono text-on-surface font-semibold flex items-center justify-between">
 <span>Input source</span>
-<span class="text-primary font-bold">Git / Moodle / IDE</span>
+<span class="text-emerald-700 font-bold">Git / Moodle / IDE</span>
 </div>
 </div>
 <!-- Step 2 -->
-<div class="verve-3d-card p-6 flex flex-col justify-between">
+<div class="verve-3d-card border-t-4 border-t-sky-600 p-6 flex flex-col justify-between">
 <div>
 <div class="flex items-center justify-between mb-6">
-<span class="font-mono text-2xl font-bold text-primary">02</span>
-<span class="material-symbols-outlined text-on-surface text-2xl">fact_check</span>
+<span class="font-mono text-2xl font-bold text-sky-600">02</span>
+<span class="material-symbols-outlined text-sky-700 text-2xl">fact_check</span>
 </div>
 <h3 class="font-headline font-bold text-lg text-on-surface mb-3 uppercase tracking-tight">Verify Skills</h3>
 <p class="font-body text-xs text-on-surface-variant font-medium leading-relaxed">
@@ -223,15 +245,15 @@ Every drive check shows exact met and unmet rules in plain English, with direct 
 </div>
 <div class="mt-6 pt-4 border-t border-outline-variant text-[11px] font-mono text-on-surface font-semibold flex items-center justify-between">
 <span>Audit check</span>
-<span class="text-primary font-bold">Signed DAG Hash</span>
+<span class="text-sky-700 font-bold">Signed DAG Hash</span>
 </div>
 </div>
 <!-- Step 3 -->
-<div class="verve-3d-card p-6 flex flex-col justify-between">
+<div class="verve-3d-card border-t-4 border-t-violet-600 p-6 flex flex-col justify-between">
 <div>
 <div class="flex items-center justify-between mb-6">
-<span class="font-mono text-2xl font-bold text-tertiary">03</span>
-<span class="material-symbols-outlined text-on-surface text-2xl">insights</span>
+<span class="font-mono text-2xl font-bold text-violet-600">03</span>
+<span class="material-symbols-outlined text-violet-700 text-2xl">insights</span>
 </div>
 <h3 class="font-headline font-bold text-lg text-on-surface mb-3 uppercase tracking-tight">Fix Skill Gaps</h3>
 <p class="font-body text-xs text-on-surface-variant font-medium leading-relaxed">
@@ -240,15 +262,15 @@ Every drive check shows exact met and unmet rules in plain English, with direct 
 </div>
 <div class="mt-6 pt-4 border-t border-outline-variant text-[11px] font-mono text-on-surface font-semibold flex items-center justify-between">
 <span>Optimization</span>
-<span class="text-tertiary font-bold">+18% Avg. Uplift</span>
+<span class="text-violet-700 font-bold">+18% Avg. Uplift</span>
 </div>
 </div>
 <!-- Step 4 -->
-<div class="verve-3d-card p-6 flex flex-col justify-between">
+<div class="verve-3d-card border-t-4 border-t-amber-500 p-6 flex flex-col justify-between">
 <div>
 <div class="flex items-center justify-between mb-6">
-<span class="font-mono text-2xl font-bold text-secondary">04</span>
-<span class="material-symbols-outlined text-on-surface text-2xl">handshake</span>
+<span class="font-mono text-2xl font-bold text-amber-600">04</span>
+<span class="material-symbols-outlined text-amber-600 text-2xl">handshake</span>
 </div>
 <h3 class="font-headline font-bold text-lg text-on-surface mb-3 uppercase tracking-tight">Fair Placements</h3>
 <p class="font-body text-xs text-on-surface-variant font-medium leading-relaxed">
@@ -257,22 +279,22 @@ Every drive check shows exact met and unmet rules in plain English, with direct 
 </div>
 <div class="mt-6 pt-4 border-t border-outline-variant text-[11px] font-mono text-on-surface font-semibold flex items-center justify-between">
 <span>Outcome</span>
-<span class="text-secondary font-bold">Deterministic Offer</span>
+<span class="text-amber-700 font-bold">Deterministic Offer</span>
 </div>
 </div>
 </div>
 </div>
 </section>
 <!-- Interactive Role Switcher Tabs -->
-<section class="w-full bg-surface-container-low border-y border-slate-200 px-6 lg:px-12 py-16 lg:py-20">
+<section class="w-full bg-white/65 backdrop-blur-sm border-y border-slate-200 px-6 lg:px-12 py-16 lg:py-20">
 <div class="max-w-7xl mx-auto flex flex-col">
 <div class="mb-8">
-<span class="font-label text-xs font-bold text-primary tracking-widest uppercase block mb-1">Tailored for Every Stakeholder</span>
+<span class="font-label text-xs font-bold text-sky-700 tracking-widest uppercase block mb-1">Tailored for Every Stakeholder</span>
 <h2 class="font-headline font-bold text-3xl sm:text-4xl text-on-surface tracking-tight">One Platform, Complete Transparency</h2>
 </div>
 <!-- Tab Buttons Group -->
 <div class="flex flex-wrap gap-2 mb-6" id="role-tab-group">
-<button class="verve-3d-btn px-5 py-2.5 font-headline font-bold text-xs uppercase tracking-wider bg-on-surface text-surface" id="tab-btn-student" onclick="switchTab('student')">
+<button class="verve-3d-btn px-5 py-2.5 font-headline font-bold text-xs uppercase tracking-wider bg-emerald-600 text-white" id="tab-btn-student" onclick="switchTab('student')">
           1. Student
         </button>
 <button class="verve-3d-btn-light px-5 py-2.5 font-headline font-bold text-xs uppercase tracking-wider text-on-surface" id="tab-btn-tpo" onclick="switchTab('tpo')">
@@ -500,28 +522,28 @@ Every drive check shows exact met and unmet rules in plain English, with direct 
 </div>
 </section>
 <!-- Clean Bottom Privacy Promise Bar -->
-<section class="w-full bg-surface px-6 lg:px-12 py-16">
+<section class="w-full px-6 lg:px-12 py-16">
 <div class="max-w-7xl mx-auto">
-<div class="verve-3d-card p-8 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+<div class="verve-3d-card bg-gradient-to-r from-emerald-50/70 via-white to-sky-50/70 p-8 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
 <div class="flex flex-col gap-4 max-w-3xl">
 <div class="inline-flex items-center gap-2">
-<span class="material-symbols-outlined text-primary text-xl">gavel</span>
-<span class="font-label text-xs font-bold uppercase tracking-wider text-primary">Data Sovereignty Commitment</span>
+<span class="material-symbols-outlined text-emerald-600 text-xl">gavel</span>
+<span class="font-label text-xs font-bold uppercase tracking-wider text-emerald-700">Data Sovereignty Commitment</span>
 </div>
 <h3 class="font-headline font-bold text-2xl sm:text-3xl text-on-surface leading-tight">
             Your code stays yours. Private by college. Compliant with India DPDP Act 2023.
           </h3>
 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 text-xs font-body text-on-surface font-medium">
 <div class="flex items-start gap-2">
-<span class="material-symbols-outlined text-primary text-base mt-0.5">verified_user</span>
+<span class="material-symbols-outlined text-emerald-600 text-base mt-0.5">verified_user</span>
 <span>Zero data selling or commercial third-party brokering.</span>
 </div>
 <div class="flex items-start gap-2">
-<span class="material-symbols-outlined text-primary text-base mt-0.5">lock</span>
+<span class="material-symbols-outlined text-sky-600 text-base mt-0.5">lock</span>
 <span>Hermetic row-level tenant college isolation.</span>
 </div>
 <div class="flex items-start gap-2">
-<span class="material-symbols-outlined text-primary text-base mt-0.5">delete_sweep</span>
+<span class="material-symbols-outlined text-violet-600 text-base mt-0.5">delete_sweep</span>
 <span>One-click right to erasure and audit ledger export.</span>
 </div>
 </div>
@@ -536,6 +558,14 @@ Every drive check shows exact met and unmet rules in plain English, with direct 
 </section>
 <!-- Interactive Script for Tab Switching -->
 <script>
+    const TAB_COLORS = {
+      student: ['bg-emerald-600', 'text-white'],
+      tpo: ['bg-sky-600', 'text-white'],
+      recruiter: ['bg-violet-600', 'text-white'],
+      faculty: ['bg-amber-600', 'text-white']
+    };
+    const ALL_ACTIVE_CLASSES = ['verve-3d-btn', 'bg-emerald-600', 'bg-sky-600', 'bg-violet-600', 'bg-amber-600', 'bg-on-surface', 'text-white', 'text-surface'];
+
     function switchTab(role) {
       // 1. Hide all panes
       const panes = document.querySelectorAll('.tab-pane');
@@ -547,7 +577,7 @@ Every drive check shows exact met and unmet rules in plain English, with direct 
       // 2. Reset all buttons to inactive styling
       const buttons = document.querySelectorAll('#role-tab-group button');
       buttons.forEach(btn => {
-        btn.classList.remove('verve-3d-btn', 'bg-on-surface', 'text-surface');
+        ALL_ACTIVE_CLASSES.forEach(c => btn.classList.remove(c));
         btn.classList.add('verve-3d-btn-light', 'text-on-surface');
       });
 
@@ -558,11 +588,12 @@ Every drive check shows exact met and unmet rules in plain English, with direct 
         targetPane.classList.add('grid');
       }
 
-      // 4. Highlight active button
+      // 4. Highlight active button with role color
       const activeBtn = document.getElementById('tab-btn-' + role);
       if (activeBtn) {
-        activeBtn.classList.remove('verve-3d-btn-light');
-        activeBtn.classList.add('verve-3d-btn', 'bg-on-surface', 'text-surface');
+        activeBtn.classList.remove('verve-3d-btn-light', 'text-on-surface');
+        activeBtn.classList.add('verve-3d-btn');
+        (TAB_COLORS[role] || ['bg-emerald-600', 'text-white']).forEach(c => activeBtn.classList.add(c));
       }
     }
 
