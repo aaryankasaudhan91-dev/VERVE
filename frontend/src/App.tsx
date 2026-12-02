@@ -588,10 +588,10 @@ export default function App() {
                       setRegisterType(t.id);
                       setRegStatus(null);
                     }}
-                    className={`p-4 text-left border-2 border-[var(--verve-border)] transition-all ${
+                    className={`p-4 text-left border border-b-[3px] rounded-md transition-all ${
                       active
-                        ? "bg-[var(--verve-primary)] text-white shadow-[4px_4px_0px_var(--verve-shadow)]"
-                        : "bg-[var(--verve-surface)] hover:bg-[var(--verve-surface-elevated)]"
+                        ? "bg-[var(--verve-primary)] text-white border-emerald-900/40 border-b-emerald-950/60 -translate-y-0.5"
+                        : "bg-[var(--verve-surface)] border-[var(--verve-border)] border-b-[var(--verve-bevel)] hover:bg-[var(--verve-surface-elevated)] hover:-translate-y-0.5"
                     }`}
                   >
                     <div className="font-mono text-[10px] uppercase font-bold opacity-80">{t.tag}</div>
@@ -886,12 +886,12 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-[var(--verve-bg)] text-[var(--verve-text)]">
       {/* Sharp Minimalist Top Navbar with Custom SVG Logo Everywhere */}
-      <header className="sticky top-0 z-50 border-b-2 border-[var(--verve-border)] bg-[var(--verve-surface)] px-4 py-2 flex flex-wrap items-center justify-between gap-3">
+      <header className="sticky top-0 z-50 border-b border-[var(--verve-border)] bg-[var(--verve-surface)] px-4 py-2 flex flex-wrap items-center justify-between gap-3">
         <button onClick={() => setRoute("/")} className="flex items-center gap-2.5 text-left">
           <img
             src="/verve-logo.svg"
             alt="VERVE Logo"
-            className="w-9 h-9 object-contain bg-slate-950 p-1 border-2 border-[var(--verve-border)] shadow-[2px_2px_0px_var(--verve-shadow)]"
+            className="w-9 h-9 object-contain bg-slate-950 p-1 rounded-md border border-[var(--verve-border)] border-b-2 border-b-[var(--verve-bevel)]"
           />
           <div className="leading-tight">
             <div className="font-headline font-bold text-sm tracking-tight">VERVE</div>
@@ -905,9 +905,9 @@ export default function App() {
         <nav className="flex flex-wrap items-center gap-1">
           <button
             onClick={() => setRoute("/")}
-            className={`px-2.5 py-1.5 text-xs font-headline font-bold border-2 transition-colors ${
+            className={`px-3 py-1.5 text-xs font-headline font-bold rounded-md border transition-all ${
               route === "/"
-                ? "border-[var(--verve-border)] bg-[var(--verve-primary)] text-white shadow-[2px_2px_0px_var(--verve-shadow)]"
+                ? "border-emerald-800/40 border-b-[3px] border-b-emerald-950/60 bg-[var(--verve-primary)] text-white"
                 : "border-transparent text-[var(--verve-text-muted)] hover:border-[var(--verve-border)] hover:text-[var(--verve-text)]"
             }`}
           >
