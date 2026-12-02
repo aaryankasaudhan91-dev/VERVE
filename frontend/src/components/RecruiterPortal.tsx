@@ -195,26 +195,26 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
       {activeTab === "dashboard" && (
         <div className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="spatial-card p-5 shadow-sm">
               <div className="text-sm font-semibold uppercase text-slate-500">Active Drives</div>
               <div className="text-3xl font-bold text-slate-900 mt-1">{drivesData.drives.length}</div>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="spatial-card p-5 shadow-sm">
               <div className="text-sm font-semibold uppercase text-slate-500">Eligible Candidates</div>
               <div className="text-3xl font-bold text-[#0F766E] mt-1">{candidates.length}</div>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="spatial-card p-5 shadow-sm">
               <div className="text-sm font-semibold uppercase text-slate-500">Shortlisted</div>
               <div className="text-3xl font-bold text-[#4338CA] mt-1">{shortlistedCount}</div>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="spatial-card p-5 shadow-sm">
               <div className="text-sm font-semibold uppercase text-slate-500">Offers Issued</div>
               <div className="text-3xl font-bold text-emerald-700 mt-1">{offeredCount || drivesData.offers.length}</div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div className="lg:col-span-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+            <div className="lg:col-span-6 spatial-card p-5 shadow-sm space-y-3">
               <h3 className="font-bold text-slate-900">Active Campus Drives</h3>
               {drivesData.drives.map((d) => (
                 <div key={d.id} className="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between">
@@ -231,7 +231,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
                 </div>
               ))}
             </div>
-            <div className="lg:col-span-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+            <div className="lg:col-span-6 spatial-card p-5 shadow-sm space-y-3">
               <h3 className="font-bold text-slate-900">Upcoming Interviews</h3>
               {drivesData.interviews.length === 0 ? (
                 <p className="text-sm text-slate-500">No interviews scheduled yet. Schedule one from Talent Discovery or Drive Pipeline.</p>
@@ -249,7 +249,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
       )}
 
       {activeTab === "roles" && (
-        <form onSubmit={handleCreateRole} className="rounded-2xl border border-slate-200 bg-white p-6 max-w-2xl space-y-4 shadow-sm">
+        <form onSubmit={handleCreateRole} className="spatial-card p-6 max-w-2xl space-y-4 shadow-sm">
           <h3 className="font-bold text-lg text-slate-900">Role & Requirement Builder</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -281,7 +281,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
 
       {activeTab === "candidates" && (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 flex flex-wrap items-center gap-3 justify-between shadow-sm">
+          <div className="spatial-card p-4 flex flex-wrap items-center gap-3 justify-between shadow-sm">
             <div className="flex flex-wrap items-center gap-2">
               <select value={selectedDriveId} onChange={(e) => setSelectedDriveId(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold">
                 {drivesData.drives.map((d) => (
@@ -329,7 +329,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
               const totalSkills = (c.verified_skills || []).length;
               const provenCount = (c.verified_skills || []).filter((s: any) => s.status === "VERIFIED" || s.status === "ASSESSED").length;
               return (
-                <div key={c.student_id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:shadow-md transition-shadow space-y-3">
+                <div key={c.student_id} className="spatial-card p-5 shadow-sm hover:shadow-md transition-shadow space-y-3">
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-lg bg-emerald-100 text-[#0F766E] font-bold text-sm flex items-center justify-center">
@@ -408,14 +408,14 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-            <div className="md:col-span-4 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm flex items-center justify-between">
+            <div className="md:col-span-4 spatial-card p-3.5 shadow-sm flex items-center justify-between">
               <div>
                 <div className="text-sm font-bold uppercase text-slate-400">Eligibility Rule</div>
                 <div className="text-sm font-semibold text-slate-800">Rule v1.0 · CGPA ≥ 7.0 · 0 Backlogs</div>
               </div>
               <span className="px-2 py-0.5 rounded bg-emerald-50 text-[#0F766E] text-sm font-bold">Deterministic</span>
             </div>
-            <div className="md:col-span-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm flex items-center">
+            <div className="md:col-span-3 spatial-card p-3.5 shadow-sm flex items-center">
               <input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -423,7 +423,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
                 className="w-full text-sm bg-transparent outline-none text-slate-800"
               />
             </div>
-            <div className="md:col-span-2 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm flex items-center justify-center">
+            <div className="md:col-span-2 spatial-card p-3.5 shadow-sm flex items-center justify-center">
               <button
                 onClick={() => setBlindMode(!blindMode)}
                 className={`w-full py-1 px-2 rounded-lg text-sm font-semibold border ${blindMode ? "bg-[#4338CA] text-white border-[#4338CA]" : "bg-slate-50 text-slate-700 border-slate-200"}`}
@@ -431,7 +431,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
                 {blindMode ? "Blind Mode: ON" : "Blind Mode: OFF"}
               </button>
             </div>
-            <div className="md:col-span-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm flex items-center justify-around text-center">
+            <div className="md:col-span-3 spatial-card p-3.5 shadow-sm flex items-center justify-around text-center">
               <div>
                 <div className="text-sm font-bold uppercase text-slate-400">Eligible</div>
                 <div className="text-sm font-bold text-slate-900">{driveApps.length}</div>
@@ -514,24 +514,24 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
                               <button onClick={() => setDrawerCandidate(c)} className="text-sm font-semibold text-[#0F766E] hover:underline">
                                 View Proof
                               </button>
-                              <div className="flex gap-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
                                 {col.key === "ELIGIBLE" && (
-                                  <button onClick={() => handleStageChange(c.student_id, "SHORTLISTED")} className="px-2 py-1 rounded bg-[#0F766E] text-white text-sm font-semibold">
-                                    → Shortlist
+                                  <button onClick={() => handleStageChange(c.student_id, "SHORTLISTED")} className="px-2.5 py-1 rounded-lg bg-[#0F766E] text-white text-xs font-semibold whitespace-nowrap">
+                                    Shortlist
                                   </button>
                                 )}
                                 {col.key === "SHORTLISTED" && (
-                                  <button onClick={() => handleScheduleInterview(c.student_id)} className="px-2 py-1 rounded bg-[#4338CA] text-white text-sm font-semibold">
-                                    → Interview
+                                  <button onClick={() => handleScheduleInterview(c.student_id)} className="px-2.5 py-1 rounded-lg bg-[#4338CA] text-white text-xs font-semibold whitespace-nowrap">
+                                    Interview
                                   </button>
                                 )}
                                 {col.key === "INTERVIEWING" && (
-                                  <button onClick={() => handleIssueOffer(c.student_id)} className="px-2 py-1 rounded bg-[#059669] text-white text-sm font-semibold">
-                                    → Offer
+                                  <button onClick={() => handleIssueOffer(c.student_id)} className="px-2.5 py-1 rounded-lg bg-[#059669] text-white text-xs font-semibold whitespace-nowrap">
+                                    Offer
                                   </button>
                                 )}
                                 {col.key !== "DECLINED" && col.key !== "OFFERED" && (
-                                  <button onClick={() => setRetroCandidate(c)} className="px-2 py-1 rounded border border-rose-300 text-[#BE123C] text-sm font-semibold">
+                                  <button onClick={() => setRetroCandidate(c)} className="px-2 py-1 rounded-lg border border-rose-300 text-[#BE123C] text-xs font-semibold whitespace-nowrap">
                                     Decline
                                   </button>
                                 )}
@@ -550,7 +550,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
       )}
 
       {activeTab === "profile" && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 max-w-2xl space-y-4 shadow-sm">
+        <div className="spatial-card p-6 max-w-2xl space-y-4 shadow-sm">
           <h3 className="font-bold text-lg text-slate-900">Recruiter Profile</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
@@ -567,7 +567,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
       )}
 
       {activeTab === "settings" && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 max-w-2xl space-y-4 shadow-sm">
+        <div className="spatial-card p-6 max-w-2xl space-y-4 shadow-sm">
           <h3 className="font-bold text-lg text-slate-900">Account & Portal Settings</h3>
           <div className="space-y-3 text-sm">
             <div className="p-4 rounded-xl border border-slate-200 flex items-center justify-between">
