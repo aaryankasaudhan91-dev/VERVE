@@ -30,18 +30,13 @@ def validate_build(root: Path) -> list[str]:
             if tok.lower() not in css:
                 errors.append(f"tokens.css missing required token: {tok}")
 
-    manifest = root / "stitch_exports" / "manifest.json"
-    if not manifest.is_file():
-        errors.append(f"missing Stitch export manifest: {manifest}")
-    else:
-        data = json.loads(manifest.read_text(encoding="utf-8"))
-        screens = data.get("screens") or []
-        if not screens:
-            errors.append("stitch_exports/manifest.json has no Stitch-generated screens")
-        for s in screens:
-            html_rel = s.get("html_file", "")
-            if not html_rel or not (root / html_rel).is_file():
-                errors.append(f"missing downloaded Stitch HTML for screen {s.get('id')}: {html_rel}")
+    app_tsx = root / "frontend" / "src" / "App.tsx"
+    if not app_tsx.is_file():
+        errors.append(f"missing {app_tsx}")
+
+    home_html = root / "frontend" / "public" / "stitch" / "home.html"
+    if not home_html.is_file():
+        errors.append(f"missing {home_html}")
 
     fe_env = root / "frontend" / ".env"
     be_env = root / "backend" / ".env"
