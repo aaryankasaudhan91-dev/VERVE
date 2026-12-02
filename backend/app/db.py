@@ -188,6 +188,36 @@ def init_db(db_path: Path | None = None) -> None:
                 canonical_skill TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS recruiter_interviews (
+                id TEXT PRIMARY KEY,
+                college_id TEXT NOT NULL REFERENCES colleges(id),
+                drive_id TEXT NOT NULL REFERENCES placement_drives(id),
+                student_id TEXT NOT NULL REFERENCES student_profiles(id),
+                round_name TEXT NOT NULL,
+                scheduled_at TEXT NOT NULL,
+                rubric_feedback TEXT DEFAULT '',
+                status TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS recruiter_offers (
+                id TEXT PRIMARY KEY,
+                college_id TEXT NOT NULL REFERENCES colleges(id),
+                drive_id TEXT NOT NULL REFERENCES placement_drives(id),
+                student_id TEXT NOT NULL REFERENCES student_profiles(id),
+                role_title TEXT NOT NULL,
+                ctc_lpa REAL NOT NULL,
+                status TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS company_role_templates (
+                id TEXT PRIMARY KEY,
+                college_id TEXT NOT NULL REFERENCES colleges(id),
+                company_name TEXT NOT NULL,
+                role_title TEXT NOT NULL,
+                min_cgpa REAL NOT NULL,
+                requirements_json TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS mock_attempts (
                 id TEXT PRIMARY KEY,
                 college_id TEXT NOT NULL REFERENCES colleges(id),

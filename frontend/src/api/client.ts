@@ -155,6 +155,17 @@ export const verveApi = {
   universityAggregate: (token: string) => request<any>("/api/admin/university/aggregate", {}, token),
   recruiterCandidates: (token: string, minCgpa = 0.0, verifiedOnly = true) =>
     request<any>(`/api/recruiter/candidates?min_cgpa=${minCgpa}&verified_only=${verifiedOnly}`, {}, token),
+  createRecruiterRole: (token: string, payload: { company_name: string; role_title: string; slot_date: string; min_cgpa: number; required_skills: any[] }) =>
+    request<any>("/api/recruiter/roles", { method: "POST", body: JSON.stringify(payload) }, token),
+  scheduleRecruiterInterview: (token: string, payload: { drive_id: string; student_id: string; round_name: string; scheduled_at: string; rubric_feedback?: string }) =>
+    request<any>("/api/recruiter/interviews", { method: "POST", body: JSON.stringify(payload) }, token),
+  issueRecruiterOffer: (token: string, payload: { drive_id: string; student_id: string; role_title: string; ctc_lpa: number }) =>
+    request<any>("/api/recruiter/offers", { method: "POST", body: JSON.stringify(payload) }, token),
+  createRoleTemplate: (token: string, payload: { company_name: string; role_title: string; min_cgpa: number; required_skills: any[] }) =>
+    request<any>("/api/recruiter/templates", { method: "POST", body: JSON.stringify(payload) }, token),
+  listRoleTemplates: (token: string) => request<any>("/api/recruiter/templates", {}, token),
+  inviteRecruiterMember: (token: string, email: string, full_name: string) =>
+    request<any>("/api/recruiter/team/invite", { method: "POST", body: JSON.stringify({ email, full_name }) }, token),
   evaluatorQueue: (token: string) => request<any>("/api/evaluator/queue", {}, token),
   submitEvaluatorReview: (token: string, verificationId: string, decision: "VERIFIED" | "NEEDS_MORE_EVIDENCE", level: number, feedback: string) =>
     request<any>(`/api/evaluator/review/${verificationId}`, { method: "POST", body: JSON.stringify({ decision, level, feedback }) }, token),

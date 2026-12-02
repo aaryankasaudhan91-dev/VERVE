@@ -445,5 +445,17 @@ def test_security_privacy_compliance_controls():
                 assert client.get("/api/tp/naac-export/csv", headers={"Authorization": f"Bearer {tp_tok}"}).headers.get("content-type", "").startswith("text/csv")
                 assert client.post("/api/tp/integrations/skill-aliases", json={"alias_name": "Py3", "canonical_skill": "Python"}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
                 assert client.get("/api/admin/university/aggregate", headers={"Authorization": f"Bearer {sa_tok2}"}).status_code == 200
+
+                # 9. Recruiter & Company Admin MVP + Phase 2 endpoints
+                rec_role = client.post("/api/recruiter/roles", json={"company_name": "Acme", "role_title": "SDE-1", "slot_date": "2026-11-15", "min_cgpa": 7.0, "required_skills": [{"skill": "Python", "min_level": 3.0, "weight": 1.0}]}, headers={"Authorization": f"Bearer {tp_tok}"})
+                assert rec_role.status_code == 200
+                drv_id = rec_role.json()["id"]
+                cands = client.get("/api/recruiter/candidates", headers={"Authorization": f"Bearer {tp_tok}"})
+                assert cands.status_code == 200 and len(cands.json()["candidates"]) >= 1
+                stu_id = cands.json()["candidates"][0]["student_id"]
+                assert client.post("/api/recruiter/interviews", json={"drive_id": drv_id, "student_id": stu_id, "round_name": "Tech 1", "scheduled_at": "2026-11-20T10:00:00Z"}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
+                assert client.post("/api/recruiter/offers", json={"drive_id": drv_id, "student_id": stu_id, "role_title": "SDE-1", "ctc_lpa": 14.5}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
+                rec_inv = client.post("/api/recruiter/team/invite", json={"email": "recruiter2@acme.io", "full_name": "Recruiter Two"}, headers={"Authorization": f"Bearer {tp_tok}"})
+                assert rec_inv.status_code == 403 or rec_inv.status_code == 200
         finally:
             main_mod.STORAGE_ROOT = orig_storage

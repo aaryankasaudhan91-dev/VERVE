@@ -1530,6 +1530,134 @@ def recruiter_candidates(
         return {"college_id": college_id, "candidates": cards}
 
 
+@app.post("/api/recruiter/roles")
+def create_recruiter_role(
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("RECRUITER", "TP_OFFICER", "COLLEGE_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    drive_id = f"drv-{secrets.token_hex(4)}"
+    company_name = str(body.get("company_name", "Partner Corp")).strip()
+    role_title = str(body.get("role_title", "Software Engineer")).strip()
+    slot_date = str(body.get("slot_date", "2026-11-15")).strip()
+    min_cgpa = float(body.get("min_cgpa", 7.0))
+    max_backlogs = int(body.get("max_backlogs", 0))
+    allowed_branches = [str(b).upper() for b in body.get("allowed_branches", ["CSE", "IT", "ECE"])]
+    required_skills = body.get("required_skills", [])
+    rules = {
+        "version": "v1.0",
+        "min_cgpa": min_cgpa,
+        "max_backlogs": max_backlogs,
+        "allowed_branches": allowed_branches,
+        "required_verified_skills": {s["skill"]: s.get("min_level", 3.0) for s in required_skills if isinstance(s, dict) and "skill" in s},
+    }
+    with db.get_conn() as conn:
+        conn.execute(
+            "INSERT INTO placement_drives (id, college_id, company_name, role_title, slot_date, rules_json, requirements_json, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'PUBLISHED')",
+            (drive_id, college_id, company_name, role_title, slot_date, json.dumps(rules), json.dumps(required_skills)),
+        )
+        db.append_ledger(conn, college_id, "RECRUITER_ROLE_CREATED", claims["user_id"], {"drive_id": drive_id, "role_title": role_title})
+    return {"id": drive_id, "company_name": company_name, "role_title": role_title, "status": "PUBLISHED"}
+
+
+@app.post("/api/recruiter/interviews")
+def schedule_recruiter_interview(
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("RECRUITER", "TP_OFFICER", "COLLEGE_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    drive_id = str(body.get("drive_id", "")).strip()
+    student_id = str(body.get("student_id", "")).strip()
+    round_name = str(body.get("round_name", "Technical Round 1")).strip()
+    scheduled_at = str(body.get("scheduled_at", "2026-11-20T10:00:00Z")).strip()
+    rubric_feedback = str(body.get("rubric_feedback", "")).strip()
+    iid = f"int-{secrets.token_hex(4)}"
+    now = datetime.now(timezone.utc).isoformat()
+    with db.get_conn() as conn:
+        conn.execute(
+            "INSERT INTO recruiter_interviews (id, college_id, drive_id, student_id, round_name, scheduled_at, rubric_feedback, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'SCHEDULED', ?)",
+            (iid, college_id, drive_id, student_id, round_name, scheduled_at, rubric_feedback, now),
+        )
+        db.append_ledger(conn, college_id, "INTERVIEW_SCHEDULED", claims["user_id"], {"interview_id": iid, "student_id": student_id})
+    return {"id": iid, "drive_id": drive_id, "student_id": student_id, "round_name": round_name, "status": "SCHEDULED"}
+
+
+@app.post("/api/recruiter/offers")
+def issue_recruiter_offer(
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("RECRUITER", "TP_OFFICER", "COLLEGE_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    drive_id = str(body.get("drive_id", "")).strip()
+    student_id = str(body.get("student_id", "")).strip()
+    role_title = str(body.get("role_title", "Software Engineer")).strip()
+    ctc_lpa = float(body.get("ctc_lpa", 12.0))
+    oid = f"off-{secrets.token_hex(4)}"
+    now = datetime.now(timezone.utc).isoformat()
+    with db.get_conn() as conn:
+        conn.execute(
+            "INSERT INTO recruiter_offers (id, college_id, drive_id, student_id, role_title, ctc_lpa, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'ISSUED', ?)",
+            (oid, college_id, drive_id, student_id, role_title, ctc_lpa, now),
+        )
+        db.append_ledger(conn, college_id, "OFFER_ISSUED", claims["user_id"], {"offer_id": oid, "student_id": student_id, "ctc_lpa": ctc_lpa})
+    return {"id": oid, "drive_id": drive_id, "student_id": student_id, "role_title": role_title, "ctc_lpa": ctc_lpa, "status": "ISSUED"}
+
+
+@app.post("/api/recruiter/templates")
+def create_role_template(
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("RECRUITER", "COLLEGE_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    tid = f"tpl-{secrets.token_hex(4)}"
+    company_name = str(body.get("company_name", "Partner Corp")).strip()
+    role_title = str(body.get("role_title", "Backend Engineer")).strip()
+    min_cgpa = float(body.get("min_cgpa", 7.0))
+    reqs = body.get("required_skills", [])
+    now = datetime.now(timezone.utc).isoformat()
+    with db.get_conn() as conn:
+        conn.execute(
+            "INSERT INTO company_role_templates (id, college_id, company_name, role_title, min_cgpa, requirements_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (tid, college_id, company_name, role_title, min_cgpa, json.dumps(reqs), now),
+        )
+        db.append_ledger(conn, college_id, "ROLE_TEMPLATE_SAVED", claims["user_id"], {"template_id": tid, "role_title": role_title})
+    return {"id": tid, "company_name": company_name, "role_title": role_title, "min_cgpa": min_cgpa}
+
+
+@app.get("/api/recruiter/templates")
+def list_role_templates(claims: dict[str, Any] = Depends(_require_roles("RECRUITER", "COLLEGE_ADMIN"))) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        rows = [dict(r) for r in conn.execute("SELECT * FROM company_role_templates WHERE college_id = ? ORDER BY created_at DESC", (college_id,)).fetchall()]
+    return {"templates": rows}
+
+
+@app.post("/api/recruiter/team/invite")
+def invite_recruiter_member(
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("RECRUITER", "COLLEGE_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    email = str(body.get("email", "")).strip().lower()
+    full_name = str(body.get("full_name", "Recruiter Member")).strip()
+    if not email or "@" not in email:
+        raise HTTPException(status_code=400, detail="Valid email is required.")
+    uid = f"usr-{secrets.token_hex(4)}"
+    with db.get_conn() as conn:
+        if conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone():
+            raise HTTPException(status_code=409, detail="Email already registered.")
+        conn.execute(
+            "INSERT INTO users (id, email, full_name, password_hash, mfa_enabled) VALUES (?, ?, ?, ?, 0)",
+            (uid, email, full_name, db.hash_password("RecruiterInvite#2026")),
+        )
+        conn.execute(
+            "INSERT INTO memberships (id, user_id, college_id, role, status) VALUES (?, ?, ?, 'RECRUITER', 'ACTIVE')",
+            (f"mem-{secrets.token_hex(4)}", uid, college_id),
+        )
+        db.append_ledger(conn, college_id, "RECRUITER_TEAM_INVITED", claims["user_id"], {"member_id": uid})
+    return {"id": uid, "email": email, "role": "RECRUITER", "status": "ACTIVE"}
+
+
 @app.get("/api/evaluator/queue")
 def evaluator_queue(claims: dict[str, Any] = Depends(_require_roles("EVALUATOR", "COLLEGE_ADMIN"))) -> dict[str, Any]:
     college_id = claims["college_id"]
