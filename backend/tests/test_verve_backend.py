@@ -84,9 +84,9 @@ def test_cross_tenant_isolation_and_mfa_and_ledger():
         dev_pass = os.environ.get("VERVE_SYNTHETIC_DEV_PASS", "Verve#Campus2026!")
 
         with db.get_conn() as conn:
-            # Verify initial seed has zero mock data
-            assert conn.execute("SELECT COUNT(*) FROM skill_verifications").fetchone()[0] == 0
-            assert conn.execute("SELECT COUNT(*) FROM placement_drives").fetchone()[0] == 0
+            # Verify seeded synthetic students & skills exist
+            assert conn.execute("SELECT COUNT(*) FROM skill_verifications").fetchone()[0] >= 12
+            assert conn.execute("SELECT COUNT(*) FROM placement_drives").fetchone()[0] >= 2
             assert conn.execute("SELECT COUNT(*) FROM hitl_approvals").fetchone()[0] == 0
             # Create one isolated drive inside College B solely for cross-tenant test
             conn.execute(
@@ -120,7 +120,7 @@ def test_cross_tenant_isolation_and_mfa_and_ledger():
                 headers={"Authorization": f"Bearer {tok_a}", "X-College-Id": "college-apex-tech"},
             ).json()
             assert dash_a["college_id"] == "college-nit-demo"
-            assert dash_a["student"]["full_name"] == "Demo Student"
+            assert dash_a["student"]["full_name"] == "Aarav Sharma"
             assert dash_a["skills"] == []
             assert all(d["id"] != "drv-apex-only" for d in dash_a["drives"])
 
