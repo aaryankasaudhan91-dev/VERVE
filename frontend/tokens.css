@@ -1,77 +1,105 @@
 :root {
   --verve-primary: #0f766e;
-  --verve-primary-hover: #0d9488;
-  --verve-primary-subtle: #f0fdfa;
+  --verve-primary-hover: #059669;
+  --verve-primary-subtle: #ecfdf5;
   --verve-secondary: #4338ca;
 
   --verve-bg: #f8fafc;
+  --verve-bg-grid: rgba(15, 23, 42, 0.045);
   --verve-surface: #ffffff;
   --verve-surface-elevated: #f1f5f9;
-  --verve-border: #e2e8f0;
+  --verve-border: #0f172a;
+  --verve-shadow: #0f172a;
 
   --verve-text: #0f172a;
   --verve-text-muted: #475569;
 
   --status-verified-bg: #ecfdf5;
   --status-verified-text: #065f46;
-  --status-verified-border: #a7f3d0;
+  --status-verified-border: #059669;
 
   --status-assessed-bg: #eff6ff;
   --status-assessed-text: #1e40af;
-  --status-assessed-border: #bfdbfe;
+  --status-assessed-border: #0284c7;
 
   --status-pending-bg: #fffbeb;
   --status-pending-text: #92400e;
-  --status-pending-border: #fde68a;
+  --status-pending-border: #d97706;
 
   --status-declared-bg: #f1f5f9;
   --status-declared-text: #334155;
-  --status-declared-border: #cbd5e1;
+  --status-declared-border: #64748b;
 
   --status-expired-bg: #fff7ed;
   --status-expired-text: #9a3412;
-  --status-expired-border: #fed7aa;
+  --status-expired-border: #ea580c;
 
   --status-disputed-bg: #fef2f2;
   --status-disputed-text: #9f1239;
-  --status-disputed-border: #fecdd3;
+  --status-disputed-border: #e11d48;
 }
 
 .dark {
-  --verve-primary: #14b8a6;
-  --verve-primary-hover: #2dd4bf;
-  --verve-primary-subtle: rgba(20, 184, 166, 0.14);
+  --verve-primary: #10b981;
+  --verve-primary-hover: #34d399;
+  --verve-primary-subtle: rgba(16, 185, 129, 0.14);
   --verve-secondary: #818cf8;
 
-  --verve-bg: #0b1120;
-  --verve-surface: #111827;
+  --verve-bg: #070a12;
+  --verve-bg-grid: rgba(56, 189, 248, 0.06);
+  --verve-surface: #0f172a;
   --verve-surface-elevated: #1e293b;
-  --verve-border: #1f2937;
+  --verve-border: #38bdf8;
+  --verve-shadow: #0284c7;
 
   --verve-text: #f8fafc;
   --verve-text-muted: #94a3b8;
 
   --status-verified-bg: rgba(16, 185, 129, 0.14);
   --status-verified-text: #6ee7b7;
-  --status-verified-border: rgba(16, 185, 129, 0.3);
+  --status-verified-border: #10b981;
 
   --status-assessed-bg: rgba(59, 130, 246, 0.14);
   --status-assessed-text: #93c5fd;
-  --status-assessed-border: rgba(59, 130, 246, 0.3);
+  --status-assessed-border: #38bdf8;
 
   --status-pending-bg: rgba(245, 158, 11, 0.14);
   --status-pending-text: #fcd34d;
-  --status-pending-border: rgba(245, 158, 11, 0.3);
+  --status-pending-border: #f59e0b;
 
   --status-declared-bg: rgba(148, 163, 184, 0.14);
   --status-declared-text: #cbd5e1;
-  --status-declared-border: rgba(148, 163, 184, 0.25);
+  --status-declared-border: #64748b;
 
   --status-expired-bg: rgba(249, 115, 22, 0.14);
   --status-expired-text: #fdba74;
-  --status-expired-border: rgba(249, 115, 22, 0.3);
+  --status-expired-border: #f97316;
 
   --status-disputed-bg: rgba(244, 63, 94, 0.14);
   --status-disputed-text: #fda4af;
-  --status-disputed-border: rgba(244, 63, 94, 0.3);
+  --status-disputed-border: #f43f5e;
+}
+
+.sharp-card {
+  background-color: var(--verve-surface);
+  border: 2px solid var(--verve-border);
+  box-shadow: 4px 4px 0px var(--verve-shadow);
+  border-radius: 2px;
+}
+
+.sharp-btn {
+  border: 2px solid var(--verve-border);
+  box-shadow: 3px 3px 0px var(--verve-shadow);
+  border-radius: 2px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.sharp-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px var(--verve-shadow);
+}
+
+.sharp-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px var(--verve-shadow);
 }

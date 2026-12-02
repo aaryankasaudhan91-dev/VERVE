@@ -31,15 +31,22 @@ async function request<T>(path: string, options: RequestInit = {}, token?: strin
 
 export const verveApi = {
   health: () => request<{ status: string; env: string; dpdp_mode: string }>("/api/health"),
-  login: (email: string, password: string) =>
+  listColleges: () =>
+    request<{ colleges: Array<{ id: string; name: string; domain: string; status: string }> }>("/api/public/colleges"),
+  login: (email: string, password: string, role?: string) =>
     request<{ mfa_required: boolean; challenge_token?: string; access_token?: string; user?: AuthUser; role?: string }>(
       "/api/auth/login",
-      { method: "POST", body: JSON.stringify({ email, password }) }
+      { method: "POST", body: JSON.stringify({ email, password, role }) }
     ),
   verifyMfa: (challenge_token: string, otp_code: string) =>
     request<{ access_token: string; user: AuthUser }>("/api/auth/mfa/verify", {
       method: "POST",
       body: JSON.stringify({ challenge_token, otp_code })
+    }),
+  forgotPassword: (email: string) =>
+    request<{ status: string; message: string }>("/api/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email })
     }),
   registerCollege: (payload: {
     name: string;
@@ -49,10 +56,53 @@ export const verveApi = {
     tp_name: string;
     tp_email: string;
     password: string;
-  }) => request<{ college_id: string; status: string; message: string }>("/api/auth/register-college", {
-    method: "POST",
-    body: JSON.stringify(payload)
-  }),
+  }) =>
+    request<{ college_id: string; status: string; message: string }>("/api/auth/register-college", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
+  registerStudent: (payload: {
+    full_name: string;
+    email: string;
+    college_id: string;
+    roll_number: string;
+    branch: string;
+    batch_year: number;
+    cgpa: number;
+    onboarding_mode: "INVITE" | "DOMAIN";
+    invite_code: string;
+    password: string;
+    dpdp_consent: boolean;
+  }) =>
+    request<{ user_id: string; college_id: string; status: string; message: string }>("/api/auth/register-student", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
+  registerStaff: (payload: {
+    full_name: string;
+    email: string;
+    college_id: string;
+    role: "TP_OFFICER" | "EVALUATOR";
+    department: string;
+    invite_code: string;
+    password: string;
+  }) =>
+    request<{ user_id: string; role: string; status: string; message: string }>("/api/auth/register-staff", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
+  registerRecruiter: (payload: {
+    company_name: string;
+    full_name: string;
+    email: string;
+    college_id: string;
+    website: string;
+    password: string;
+  }) =>
+    request<{ user_id: string; college_id: string; status: string; message: string }>("/api/auth/register-recruiter", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
   studentDashboard: (token: string) => request<any>("/api/student/dashboard", {}, token),
   submitAppeal: (token: string, driveId: string, reason: string) =>
     request<any>(`/api/student/drives/${driveId}/appeal`, { method: "POST", body: JSON.stringify({ reason }) }, token),

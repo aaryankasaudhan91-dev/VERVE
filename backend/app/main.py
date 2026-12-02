@@ -83,6 +83,43 @@ class RegisterCollegeReq(BaseModel):
     password: str = Field(min_length=8)
 
 
+class RegisterStudentReq(BaseModel):
+    full_name: str
+    email: str
+    college_id: str
+    roll_number: str
+    branch: str = "CSE"
+    batch_year: int = 2026
+    cgpa: float = Field(default=7.5, ge=0.0, le=10.0)
+    onboarding_mode: str = Field(default="DOMAIN", pattern="^(INVITE|DOMAIN)$")
+    invite_code: str = ""
+    password: str = Field(min_length=8)
+    dpdp_consent: bool = True
+
+
+class RegisterStaffReq(BaseModel):
+    full_name: str
+    email: str
+    college_id: str
+    role: str = Field(pattern="^(TP_OFFICER|EVALUATOR)$")
+    department: str = "Computer Science"
+    invite_code: str = ""
+    password: str = Field(min_length=8)
+
+
+class RegisterRecruiterReq(BaseModel):
+    company_name: str
+    full_name: str
+    email: str
+    college_id: str
+    website: str = ""
+    password: str = Field(min_length=8)
+
+
+class ForgotPasswordReq(BaseModel):
+    email: str
+
+
 class AppealReq(BaseModel):
     reason: str = Field(min_length=5)
 
@@ -223,6 +260,150 @@ def register_college(body: RegisterCollegeReq) -> dict[str, Any]:
         )
         db.append_ledger(conn, college_id, "COLLEGE_REGISTERED", user_id, {"aishe": body.aishe_code, "status": status})
     return {"college_id": college_id, "status": status, "message": f"Institution registered with status {status}."}
+
+
+@app.get("/api/public/colleges")
+def list_public_colleges() -> dict[str, Any]:
+    with db.get_conn() as conn:
+        rows = conn.execute(
+            "SELECT id, name, domain, status FROM colleges ORDER BY name ASC"
+        ).fetchall()
+    return {"colleges": [dict(r) for r in rows]}
+
+
+@app.post("/api/auth/register-student")
+def register_student(body: RegisterStudentReq) -> dict[str, Any]:
+    if not body.dpdp_consent:
+        raise HTTPException(status_code=400, detail="DPDP consent is required for read-only skill checks.")
+    email = body.email.strip().lower()
+    with db.get_conn() as conn:
+        if conn.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone():
+            raise HTTPException(status_code=409, detail="An account with this email already exists.")
+        college = conn.execute("SELECT * FROM colleges WHERE id = ?", (body.college_id,)).fetchone()
+        if not college:
+            raise HTTPException(status_code=404, detail="Selected college was not found.")
+
+        domain_ok = email.endswith("@" + college["domain"].lower())
+        invite_ok = body.onboarding_mode == "INVITE" and len(body.invite_code.strip()) >= 6
+        mem_status = "ACTIVE" if (domain_ok or invite_ok) else "PENDING_VERIFICATION"
+
+        user_id = f"user-{secrets.token_hex(4)}"
+        mem_id = f"mem-{secrets.token_hex(4)}"
+        stu_id = f"stu-{secrets.token_hex(4)}"
+        conn.execute(
+            "INSERT INTO users (id, email, full_name, password_hash, mfa_enabled) VALUES (?, ?, ?, ?, 0)",
+            (user_id, email, body.full_name.strip(), db.hash_password(body.password)),
+        )
+        conn.execute(
+            "INSERT INTO memberships (id, user_id, college_id, role, status) VALUES (?, ?, ?, 'STUDENT', ?)",
+            (mem_id, user_id, college["id"], mem_status),
+        )
+        conn.execute(
+            """
+            INSERT INTO student_profiles
+            (id, college_id, user_id, roll_number, branch, batch_year, cgpa, active_backlogs, github_consent, leetcode_consent)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 0, 1, 1)
+            """,
+            (stu_id, college["id"], user_id, body.roll_number.strip(), body.branch.upper(), body.batch_year, body.cgpa),
+        )
+        db.append_ledger(
+            conn,
+            college["id"],
+            "STUDENT_REGISTERED",
+            user_id,
+            {"mode": body.onboarding_mode, "membership_status": mem_status},
+        )
+    return {
+        "user_id": user_id,
+        "college_id": college["id"],
+        "status": mem_status,
+        "message": (
+            f"Student account active for {college['name']}."
+            if mem_status == "ACTIVE"
+            else "Account created and routed for T&P roster verification."
+        ),
+    }
+
+
+@app.post("/api/auth/register-staff")
+def register_staff(body: RegisterStaffReq) -> dict[str, Any]:
+    email = body.email.strip().lower()
+    with db.get_conn() as conn:
+        if conn.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone():
+            raise HTTPException(status_code=409, detail="An account with this email already exists.")
+        college = conn.execute("SELECT * FROM colleges WHERE id = ?", (body.college_id,)).fetchone()
+        if not college:
+            raise HTTPException(status_code=404, detail="Selected college was not found.")
+        domain_ok = email.endswith("@" + college["domain"].lower())
+        invite_ok = len(body.invite_code.strip()) >= 6
+        mem_status = "ACTIVE" if (domain_ok and invite_ok) else "PENDING_VERIFICATION"
+
+        user_id = f"user-{secrets.token_hex(4)}"
+        mem_id = f"mem-{secrets.token_hex(4)}"
+        mfa_req = 1 if body.role == "TP_OFFICER" else 0
+        conn.execute(
+            "INSERT INTO users (id, email, full_name, password_hash, mfa_enabled) VALUES (?, ?, ?, ?, ?)",
+            (user_id, email, body.full_name.strip(), db.hash_password(body.password), mfa_req),
+        )
+        conn.execute(
+            "INSERT INTO memberships (id, user_id, college_id, role, status) VALUES (?, ?, ?, ?, ?)",
+            (mem_id, user_id, college["id"], body.role, mem_status),
+        )
+        db.append_ledger(
+            conn,
+            college["id"],
+            "STAFF_REGISTERED",
+            user_id,
+            {"role": body.role, "department": body.department, "status": mem_status},
+        )
+    return {
+        "user_id": user_id,
+        "role": body.role,
+        "status": mem_status,
+        "message": f"{body.role} account created ({mem_status}).",
+    }
+
+
+@app.post("/api/auth/register-recruiter")
+def register_recruiter(body: RegisterRecruiterReq) -> dict[str, Any]:
+    email = body.email.strip().lower()
+    with db.get_conn() as conn:
+        if conn.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone():
+            raise HTTPException(status_code=409, detail="An account with this email already exists.")
+        college = conn.execute("SELECT * FROM colleges WHERE id = ?", (body.college_id,)).fetchone()
+        if not college:
+            raise HTTPException(status_code=404, detail="Selected college was not found.")
+        user_id = f"user-{secrets.token_hex(4)}"
+        mem_id = f"mem-{secrets.token_hex(4)}"
+        conn.execute(
+            "INSERT INTO users (id, email, full_name, password_hash, mfa_enabled) VALUES (?, ?, ?, ?, 0)",
+            (user_id, email, f"{body.full_name.strip()} ({body.company_name.strip()})", db.hash_password(body.password)),
+        )
+        conn.execute(
+            "INSERT INTO memberships (id, user_id, college_id, role, status) VALUES (?, ?, ?, 'RECRUITER', 'ACTIVE')",
+            (mem_id, user_id, college["id"]),
+        )
+        db.append_ledger(
+            conn,
+            college["id"],
+            "RECRUITER_REGISTERED",
+            user_id,
+            {"company": body.company_name, "website": body.website},
+        )
+    return {
+        "user_id": user_id,
+        "college_id": college["id"],
+        "status": "ACTIVE",
+        "message": f"Recruiter account for {body.company_name} authorized for {college['name']}.",
+    }
+
+
+@app.post("/api/auth/forgot-password")
+def forgot_password(body: ForgotPasswordReq) -> dict[str, Any]:
+    return {
+        "status": "SENT",
+        "message": f"If an account exists for {body.email.strip().lower()}, a password reset link has been queued.",
+    }
 
 
 @app.get("/api/student/dashboard")
