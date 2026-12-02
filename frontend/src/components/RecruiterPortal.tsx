@@ -323,68 +323,69 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
             ))}
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredCandidates.map((c) => {
               const verifiedPct = Math.round((c.match?.verified_match_score ?? 0.82) * 100);
               const totalSkills = (c.verified_skills || []).length;
               const provenCount = (c.verified_skills || []).filter((s: any) => s.status === "VERIFIED" || s.status === "ASSESSED").length;
               return (
-                <div key={c.student_id} className="spatial-card p-5 shadow-sm hover:shadow-md transition-shadow space-y-3">
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-emerald-100 text-[#0F766E] font-bold text-sm flex items-center justify-center">
-                        {blindMode ? "ID" : initials(c.full_name)}
+                <div key={c.student_id} className="rounded-2xl overflow-hidden bg-slate-950 text-white shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between border border-slate-800">
+                  {/* Portrait / Visual Gradient Header */}
+                  <div className="relative h-36 bg-gradient-to-br from-emerald-800 via-slate-800 to-indigo-900 flex items-center justify-center">
+                    <div className="w-20 h-20 rounded-full bg-white/15 backdrop-blur-md border border-white/30 flex items-center justify-center text-2xl font-bold tracking-wider text-white shadow-lg">
+                      {blindMode ? "ID" : initials(c.full_name)}
+                    </div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent" />
+                    <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold">
+                      {verifiedPct}% Match · {provenCount}/{Math.max(1, totalSkills)} Proven
+                    </span>
+                  </div>
+
+                  {/* Card Body */}
+                  <div className="p-5 pt-2 flex-1 flex flex-col justify-between space-y-4">
+                    <div className="space-y-3">
+                      <p className="text-sm font-medium text-slate-100 leading-relaxed">
+                        “{(c.verified_skills?.[0]?.evidence_summary) || "Verified academic & coding evidence on file."}”
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(c.verified_skills || []).slice(0, 3).map((s: any) => (
+                          <span key={s.id} className="px-2 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-semibold text-emerald-300">
+                            {s.skill} · {s.status}
+                          </span>
+                        ))}
                       </div>
-                      <div>
-                        <div className="font-bold text-slate-900">
-                          {blindMode ? `Candidate #${c.roll_number}` : c.full_name}
+                    </div>
+
+                    <div className="pt-3 border-t border-white/15 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <div className="font-semibold text-sm text-white">
+                            — {blindMode ? `Candidate #${c.roll_number}` : c.full_name}
+                          </div>
+                          <div className="text-xs text-rose-300/90 font-medium">
+                            {c.branch} · CGPA {c.cgpa}
+                          </div>
                         </div>
-                        <div className="text-sm text-slate-500">{c.branch} · CGPA {c.cgpa}</div>
+                        <button onClick={() => setDrawerCandidate(c)} className="text-xs font-semibold text-emerald-400 hover:underline">
+                          View Proof →
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        <button onClick={() => handleStageChange(c.student_id, "SHORTLISTED")} className="px-2.5 py-1 rounded-lg bg-[#0F766E] text-white text-xs font-semibold hover:bg-emerald-600">
+                          Shortlist
+                        </button>
+                        <button onClick={() => handleScheduleInterview(c.student_id)} className="px-2.5 py-1 rounded-lg bg-[#4338CA] text-white text-xs font-semibold hover:bg-indigo-600">
+                          Interview
+                        </button>
+                        <button onClick={() => handleIssueOffer(c.student_id)} className="px-2.5 py-1 rounded-lg border border-emerald-500/60 text-emerald-300 text-xs font-semibold hover:bg-emerald-500/10">
+                          Offer
+                        </button>
+                        <button onClick={() => setRetroCandidate(c)} className="px-2.5 py-1 rounded-lg border border-rose-500/60 text-rose-300 text-xs font-semibold hover:bg-rose-500/10">
+                          Decline
+                        </button>
                       </div>
                     </div>
-                    <button onClick={() => setDrawerCandidate(c)} className="text-sm font-semibold text-[#0F766E] hover:underline">
-                      View Proof →
-                    </button>
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="font-semibold text-slate-700">{verifiedPct}% Match</span>
-                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">
-                        {provenCount}/{Math.max(1, totalSkills)} Proven
-                      </span>
-                    </div>
-                    <div className="w-full h-2 rounded bg-slate-100 overflow-hidden">
-                      <div className="h-full bg-[#0F766E]" style={{ width: `${verifiedPct}%` }} />
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {(c.verified_skills || []).slice(0, 3).map((s: any) => (
-                      <span key={s.id} className={`px-2 py-0.5 rounded border text-sm font-semibold ${statusChipClass(s.status)}`}>
-                        {s.skill} · {s.status}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="p-2.5 rounded-lg bg-indigo-50/70 border border-indigo-100 text-sm text-indigo-900">
-                    <span className="font-semibold">Why this match:</span>{" "}
-                    {(c.verified_skills?.[0]?.evidence_summary) || "Verified academic & coding evidence on file."}
-                  </div>
-
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <button onClick={() => handleStageChange(c.student_id, "SHORTLISTED")} className="px-2.5 py-1.5 rounded-lg bg-[#0F766E] text-white text-sm font-semibold hover:bg-emerald-800">
-                      Shortlist
-                    </button>
-                    <button onClick={() => handleScheduleInterview(c.student_id)} className="px-2.5 py-1.5 rounded-lg bg-[#4338CA] text-white text-sm font-semibold hover:bg-indigo-800">
-                      → Interview
-                    </button>
-                    <button onClick={() => handleIssueOffer(c.student_id)} className="px-2.5 py-1.5 rounded-lg border border-[#059669] text-[#059669] text-sm font-semibold hover:bg-emerald-50">
-                      → Offer
-                    </button>
-                    <button onClick={() => setRetroCandidate(c)} className="px-2.5 py-1.5 rounded-lg border border-[#BE123C] text-[#BE123C] text-sm font-semibold hover:bg-rose-50">
-                      Decline
-                    </button>
                   </div>
                 </div>
               );
