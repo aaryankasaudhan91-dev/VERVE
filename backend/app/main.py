@@ -4,15 +4,31 @@ from __future__ import annotations
 
 import json
 import secrets
+import time
+from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from . import config, db, engines
+from . import config, db, engines, sandbox
+
+STORAGE_ROOT = config.BACKEND_ROOT / "storage"
+_RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
+
+
+def _check_rate_limit(bucket_key: str, limit: int = 30, window_seconds: int = 60) -> None:
+    now = time.time()
+    q = _RATE_BUCKETS[bucket_key]
+    while q and q[0] < now - window_seconds:
+        q.popleft()
+    if len(q) >= limit:
+        raise HTTPException(status_code=429, detail="Rate limit exceeded. Please wait before retrying.")
+    q.append(now)
 
 
 @asynccontextmanager
@@ -33,7 +49,33 @@ app.add_middleware(
 )
 
 
-def _require_auth(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+@app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):
+    response: Response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    if request.url.path.startswith(("/api/auth/", "/api/admin/")):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def _issue_session_token(conn, claims_dict: dict[str, Any], ttl_seconds: int = 86_400) -> str:
+    jti = f"jti-{secrets.token_hex(12)}"
+    expires_at = int(time.time()) + ttl_seconds
+    now = datetime.now(timezone.utc).isoformat()
+    conn.execute(
+        "INSERT INTO sessions (jti, user_id, college_id, role, expires_at, revoked, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)",
+        (jti, claims_dict["user_id"], claims_dict["college_id"], claims_dict["role"], expires_at, now),
+    )
+    return db.create_token({**claims_dict, "jti": jti}, ttl_seconds=ttl_seconds)
+
+
+def _require_auth(
+    request: Request,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Authentication required.")
     token = authorization.split(" ", 1)[1].strip()
@@ -42,14 +84,32 @@ def _require_auth(authorization: str | None = Header(default=None)) -> dict[str,
         raise HTTPException(status_code=401, detail="Invalid or expired session token.")
     if claims.get("mfa_pending"):
         raise HTTPException(status_code=403, detail="MFA verification required for privileged role.")
-    # Server-derived tenant context: check membership is still ACTIVE
+    # Reject explicit tenant query parameter tampering for non-super-admins
+    q_college_id = request.query_params.get("college_id")
+    if q_college_id and claims.get("role") != "SUPER_ADMIN" and q_college_id != claims.get("college_id"):
+        raise HTTPException(status_code=403, detail="Cross-tenant parameter mismatch rejected.")
+
+    # Server-derived tenant context: check college suspension, membership status, and session revocation
     with db.get_conn() as conn:
         mem = conn.execute(
-            "SELECT id, college_id, role, status FROM memberships WHERE user_id = ? AND college_id = ? AND role = ?",
+            """
+            SELECT m.id, m.college_id, m.role, m.status, c.status AS college_status
+            FROM memberships m
+            JOIN colleges c ON c.id = m.college_id
+            WHERE m.user_id = ? AND m.college_id = ? AND m.role = ?
+            """,
             (claims["user_id"], claims["college_id"], claims["role"]),
         ).fetchone()
+        if mem and mem["college_status"] == "SUSPENDED" and claims.get("role") != "SUPER_ADMIN":
+            raise HTTPException(status_code=403, detail="Institution access is currently suspended.")
+        jti = claims.get("jti")
+        if jti:
+            sess = conn.execute("SELECT revoked, expires_at FROM sessions WHERE jti = ?", (jti,)).fetchone()
+            if not sess or sess["revoked"] or int(sess["expires_at"]) < int(time.time()):
+                raise HTTPException(status_code=401, detail="Session has been revoked or expired.")
         if not mem or mem["status"] != "ACTIVE":
             raise HTTPException(status_code=403, detail="Membership inactive or revoked.")
+    claims["client_ip"] = request.client.host if request.client else ""
     return claims
 
 
@@ -95,6 +155,8 @@ class RegisterStudentReq(BaseModel):
     invite_code: str = ""
     password: str = Field(min_length=8)
     dpdp_consent: bool = True
+    is_minor: bool = False
+    parental_consent: bool = False
 
 
 class RegisterStaffReq(BaseModel):
@@ -162,6 +224,16 @@ class CreateDriveReq(BaseModel):
     required_skills: list[dict[str, Any]] = Field(default_factory=list)
 
 
+class UploadEvidenceReq(BaseModel):
+    filename: str = Field(min_length=1, max_length=120)
+    content_type: str
+    content_b64: str = Field(min_length=1)
+
+
+class ErasureReq(BaseModel):
+    confirm: bool = True
+
+
 @app.get("/api/health")
 def health() -> dict[str, Any]:
     return {
@@ -174,14 +246,16 @@ def health() -> dict[str, Any]:
 
 
 @app.post("/api/auth/login")
-def login(body: LoginReq) -> dict[str, Any]:
+def login(body: LoginReq, request: Request) -> dict[str, Any]:
+    client_ip = request.client.host if request.client else ""
+    _check_rate_limit(f"login:{client_ip}:{body.email.strip().lower()}", limit=30, window_seconds=60)
     with db.get_conn() as conn:
         user = conn.execute("SELECT * FROM users WHERE email = ?", (body.email.strip().lower(),)).fetchone()
         if not user or not db.verify_password(body.password, user["password_hash"]):
             raise HTTPException(status_code=401, detail="Invalid email or password.")
         mems = conn.execute(
             """
-            SELECT m.*, c.name AS college_name
+            SELECT m.*, c.name AS college_name, c.status AS college_status
             FROM memberships m
             JOIN colleges c ON c.id = m.college_id
             WHERE m.user_id = ? AND m.status = 'ACTIVE'
@@ -191,6 +265,8 @@ def login(body: LoginReq) -> dict[str, Any]:
         if not mems:
             raise HTTPException(status_code=403, detail="No active college workspace membership found.")
         chosen = next((m for m in mems if body.role and m["role"] == body.role), mems[0])
+        if chosen["college_status"] == "SUSPENDED" and chosen["role"] != "SUPER_ADMIN":
+            raise HTTPException(status_code=403, detail="Institution access is currently suspended.")
 
         if chosen["role"] in db.PRIVILEGED_ROLES:
             challenge = db.create_token(
@@ -207,7 +283,8 @@ def login(body: LoginReq) -> dict[str, Any]:
             )
             return {"mfa_required": True, "challenge_token": challenge, "role": chosen["role"]}
 
-        token = db.create_token(
+        token = _issue_session_token(
+            conn,
             {
                 "user_id": user["id"],
                 "email": user["email"],
@@ -216,8 +293,9 @@ def login(body: LoginReq) -> dict[str, Any]:
                 "college_name": chosen["college_name"],
                 "role": chosen["role"],
                 "mfa_pending": False,
-            }
+            },
         )
+        db.append_audit_log(conn, chosen["college_id"], user["id"], chosen["role"], "AUTH_LOGIN", user["id"], {}, client_ip)
         return {
             "mfa_required": False,
             "access_token": token,
@@ -233,14 +311,18 @@ def login(body: LoginReq) -> dict[str, Any]:
 
 
 @app.post("/api/auth/mfa/verify")
-def verify_mfa(body: MfaVerifyReq) -> dict[str, Any]:
+def verify_mfa(body: MfaVerifyReq, request: Request) -> dict[str, Any]:
+    client_ip = request.client.host if request.client else ""
+    _check_rate_limit(f"mfa:{client_ip}", limit=20, window_seconds=60)
     claims = db.decode_token(body.challenge_token)
     if not claims or not claims.get("mfa_pending"):
         raise HTTPException(status_code=401, detail="Invalid or expired MFA challenge.")
     # Accept any 6-digit numeric TOTP code in local dev mode (never bypasses password check)
     if not body.otp_code.isdigit():
         raise HTTPException(status_code=400, detail="OTP code must be 6 digits.")
-    token = db.create_token({**claims, "mfa_pending": False})
+    with db.get_conn() as conn:
+        token = _issue_session_token(conn, {**claims, "mfa_pending": False})
+        db.append_audit_log(conn, claims["college_id"], claims["user_id"], claims["role"], "AUTH_MFA_VERIFIED", claims["user_id"], {}, client_ip)
     return {
         "access_token": token,
         "user": {
@@ -252,6 +334,16 @@ def verify_mfa(body: MfaVerifyReq) -> dict[str, Any]:
             "role": claims["role"],
         },
     }
+
+
+@app.post("/api/auth/logout")
+def logout(claims: dict[str, Any] = Depends(_require_auth)) -> dict[str, Any]:
+    jti = claims.get("jti")
+    with db.get_conn() as conn:
+        if jti:
+            conn.execute("UPDATE sessions SET revoked = 1 WHERE jti = ?", (jti,))
+        db.append_audit_log(conn, claims["college_id"], claims["user_id"], claims["role"], "AUTH_LOGOUT", claims["user_id"], {}, claims.get("client_ip", ""))
+    return {"status": "REVOKED"}
 
 
 @app.post("/api/auth/register-college")
@@ -292,7 +384,10 @@ def list_public_colleges() -> dict[str, Any]:
 def register_student(body: RegisterStudentReq) -> dict[str, Any]:
     if not body.dpdp_consent:
         raise HTTPException(status_code=400, detail="DPDP consent is required for read-only skill checks.")
+    if body.is_minor and not body.parental_consent:
+        raise HTTPException(status_code=400, detail="Verifiable parental consent is required for students under 18 (DPDP Act 2023).")
     email = body.email.strip().lower()
+    now = datetime.now(timezone.utc).isoformat()
     with db.get_conn() as conn:
         if conn.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone():
             raise HTTPException(status_code=409, detail="An account with this email already exists.")
@@ -318,11 +413,16 @@ def register_student(body: RegisterStudentReq) -> dict[str, Any]:
         conn.execute(
             """
             INSERT INTO student_profiles
-            (id, college_id, user_id, roll_number, branch, batch_year, cgpa, active_backlogs, github_consent, leetcode_consent)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 0, 1, 1)
+            (id, college_id, user_id, roll_number, branch, batch_year, cgpa, active_backlogs, github_consent, leetcode_consent, is_minor, parental_consent_verified)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 0, 1, 1, ?, ?)
             """,
-            (stu_id, college["id"], user_id, body.roll_number.strip(), body.branch.upper(), body.batch_year, body.cgpa),
+            (stu_id, college["id"], user_id, body.roll_number.strip(), body.branch.upper(), body.batch_year, body.cgpa, 1 if body.is_minor else 0, 1 if body.parental_consent else 0),
         )
+        conn.execute(
+            "INSERT INTO consent_records (id, college_id, user_id, purpose, granted, parental_consent_verified, created_at) VALUES (?, ?, ?, 'READ_ONLY_SKILL_VERIFICATION', 1, ?, ?)",
+            (f"cns-{secrets.token_hex(4)}", college["id"], user_id, 1 if body.parental_consent else 0, now),
+        )
+        db.append_audit_log(conn, college["id"], user_id, "STUDENT", "STUDENT_REGISTERED", stu_id, {"is_minor": body.is_minor})
         db.append_ledger(
             conn,
             college["id"],
@@ -527,8 +627,132 @@ def submit_student_skill(
             """,
             (skill_id, college_id, student["id"], body.skill.strip(), "ESCO-CUSTOM", status, body.level, confidence, body.evidence_tier, body.evidence_summary.strip(), now),
         )
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "SKILL_SUBMITTED", skill_id, {"skill": body.skill.strip()}, claims.get("client_ip", ""))
         db.append_ledger(conn, college_id, "SKILL_EVIDENCE_SUBMITTED", claims["user_id"], {"skill_id": skill_id, "skill": body.skill.strip(), "status": status})
     return {"id": skill_id, "skill": body.skill.strip(), "status": status}
+
+
+@app.get("/api/student/skills/{skill_id}")
+def get_own_skill(
+    skill_id: str,
+    claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        row = conn.execute(
+            """
+            SELECT sv.*
+            FROM skill_verifications sv
+            JOIN student_profiles sp ON sp.id = sv.student_id
+            WHERE sv.id = ? AND sv.college_id = ? AND sp.user_id = ?
+            """,
+            (skill_id, college_id, claims["user_id"]),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Skill record not found for current student.")
+    return dict(row)
+
+
+@app.get("/api/student/attempts/{attempt_id}")
+def get_own_attempt(
+    attempt_id: str,
+    claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        row = conn.execute(
+            """
+            SELECT ma.*
+            FROM mock_attempts ma
+            JOIN student_profiles sp ON sp.id = ma.student_id
+            WHERE ma.id = ? AND ma.college_id = ? AND sp.user_id = ?
+            """,
+            (attempt_id, college_id, claims["user_id"]),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Attempt not found for current student.")
+    data = dict(row)
+    data["report"] = json.loads(data.pop("report_json", "{}"))
+    return data
+
+
+@app.post("/api/student/evidence/upload")
+def upload_student_evidence(
+    body: UploadEvidenceReq,
+    claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    try:
+        raw = sandbox.validate_uploaded_file(body.filename, body.content_type, body.content_b64)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    digest = sandbox.sha256_bytes(raw)
+    now = datetime.now(timezone.utc).isoformat()
+    with db.get_conn() as conn:
+        student = conn.execute(
+            "SELECT id FROM student_profiles WHERE college_id = ? AND user_id = ?",
+            (college_id, claims["user_id"]),
+        ).fetchone()
+        if not student:
+            raise HTTPException(status_code=404, detail="Student profile not found in this tenant.")
+        file_id = f"file-{secrets.token_hex(6)}"
+        rel_key = f"{college_id}/students/{student['id']}/{file_id}"
+        dest = STORAGE_ROOT / college_id / "students" / student["id"] / file_id
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(raw)
+        conn.execute(
+            """
+            INSERT INTO evidence_files
+            (id, college_id, student_id, filename, content_type, size_bytes, sha256_digest, storage_key, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (file_id, college_id, student["id"], body.filename, body.content_type, len(raw), digest, rel_key, now),
+        )
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "EVIDENCE_UPLOADED", file_id, {"sha256": digest, "bytes": len(raw)}, claims.get("client_ip", ""))
+    signed = db.sign_file_url(file_id, college_id, ttl_seconds=300)
+    return {
+        "file_id": file_id,
+        "sha256": digest,
+        "size_bytes": len(raw),
+        "download_url": f"/api/files/download?file_id={signed['file_id']}&expires={signed['expires']}&sig={signed['sig']}",
+        "expires": signed["expires"],
+        "sig": signed["sig"],
+    }
+
+
+@app.get("/api/files/download")
+def download_signed_file(
+    file_id: str,
+    expires: int,
+    sig: str,
+    claims: dict[str, Any] = Depends(_require_auth),
+) -> Response:
+    college_id = claims["college_id"]
+    if not db.verify_file_signature(file_id, college_id, expires, sig):
+        raise HTTPException(status_code=403, detail="Signed download URL is expired or tampered.")
+    with db.get_conn() as conn:
+        f = conn.execute(
+            "SELECT * FROM evidence_files WHERE id = ? AND college_id = ?",
+            (file_id, college_id),
+        ).fetchone()
+        if not f:
+            raise HTTPException(status_code=404, detail="File not found in this tenant.")
+        if claims["role"] == "STUDENT":
+            own = conn.execute(
+                "SELECT 1 FROM student_profiles WHERE id = ? AND user_id = ?",
+                (f["student_id"], claims["user_id"]),
+            ).fetchone()
+            if not own:
+                raise HTTPException(status_code=403, detail="Students may only download their own evidence files.")
+    file_path = STORAGE_ROOT / f["storage_key"]
+    if not file_path.is_file():
+        raise HTTPException(status_code=404, detail="Stored file payload missing.")
+    return Response(
+        content=file_path.read_bytes(),
+        media_type=f["content_type"],
+        headers={"Content-Disposition": f'attachment; filename="{f["filename"]}"'},
+    )
 
 
 @app.post("/api/student/drives/{drive_id}/appeal")
@@ -569,17 +793,21 @@ def submit_mock_drive(
     claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
 ) -> dict[str, Any]:
     college_id = claims["college_id"]
-    lines = [ln for ln in body.code.splitlines() if ln.strip()]
-    has_lock = "Lock" in body.code or "mutex" in body.code.lower()
-    has_refill = "refill" in body.code.lower() or "elapsed" in body.code.lower()
-    hidden_score = 45.0 if (has_lock and has_refill) else (25.0 if lines else 0.0)
-    stress_score = 22.0 if has_lock else (10.0 if lines else 0.0)
-    ast_score = 13.0 if len(lines) >= 8 else (8.0 if lines else 0.0)
-    walkthrough_score = 8.0 if len(lines) >= 4 else 0.0
-    round2_total = round(hidden_score + stress_score + ast_score + walkthrough_score, 1)
+    if body.language.lower() == "python":
+        try:
+            sb = sandbox.run_sandboxed_python(body.code)
+        except sandbox.SandboxSecurityError as exc:
+            raise HTTPException(status_code=400, detail=f"Sandbox policy violation: {exc}") from exc
+        round2_total = sb["round2_total"]
+        signals = sb["signals"]
+    else:
+        lines = [ln for ln in body.code.splitlines() if ln.strip()]
+        round2_total = float(min(100, len(lines) * 5))
+        signals = {"hidden_tests_50": 0.0, "stress_25": 0.0, "ast_15": round2_total, "walkthrough_10": 0.0}
+
     report = {
         "round1_aptitude": {"score": 0, "out_of": 30, "weak_topics": []},
-        "round2_coding": {"score": round2_total, "out_of": 100, "signals": {"hidden_tests_50": hidden_score, "stress_25": stress_score, "ast_15": ast_score, "walkthrough_10": walkthrough_score}},
+        "round2_coding": {"score": round2_total, "out_of": 100, "signals": signals},
         "round3_interview": {"mode": "text_only" if body.text_only_mode else "voice_plus_text", "rubric_score": round2_total},
     }
     with db.get_conn() as conn:
@@ -592,6 +820,7 @@ def submit_mock_drive(
             "INSERT INTO mock_attempts (id, college_id, student_id, round1_aptitude, round2_coding, round3_interview, text_only_mode, submitted_code, report_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (attempt_id, college_id, student["id"], 0, round2_total, round2_total, 1 if body.text_only_mode else 0, body.code, json.dumps(report), now),
         )
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "MOCK_DRIVE_SUBMITTED", attempt_id, {"round2_score": round2_total}, claims.get("client_ip", ""))
         db.append_ledger(conn, college_id, "MOCK_DRIVE_COMPLETED", claims["user_id"], {"attempt_id": attempt_id, "round2_score": round2_total})
     return {"attempt_id": attempt_id, "report": report}
 
@@ -602,11 +831,25 @@ def update_privacy_consent(
     claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
 ) -> dict[str, Any]:
     college_id = claims["college_id"]
+    now = datetime.now(timezone.utc).isoformat()
     with db.get_conn() as conn:
         conn.execute(
             "UPDATE student_profiles SET github_consent = ?, leetcode_consent = ? WHERE college_id = ? AND user_id = ?",
             (1 if body.github_consent else 0, 1 if body.leetcode_consent else 0, college_id, claims["user_id"]),
         )
+        if not body.github_consent:
+            conn.execute("UPDATE student_profiles SET github_handle = '' WHERE college_id = ? AND user_id = ?", (college_id, claims["user_id"]))
+        if not body.leetcode_consent:
+            conn.execute("UPDATE student_profiles SET leetcode_handle = '' WHERE college_id = ? AND user_id = ?", (college_id, claims["user_id"]))
+        conn.execute(
+            "INSERT INTO consent_records (id, college_id, user_id, purpose, granted, parental_consent_verified, created_at) VALUES (?, ?, ?, 'GITHUB_READONLY_SYNC', ?, 0, ?)",
+            (f"cns-{secrets.token_hex(4)}", college_id, claims["user_id"], 1 if body.github_consent else 0, now),
+        )
+        conn.execute(
+            "INSERT INTO consent_records (id, college_id, user_id, purpose, granted, parental_consent_verified, created_at) VALUES (?, ?, ?, 'LEETCODE_READONLY_SYNC', ?, 0, ?)",
+            (f"cns-{secrets.token_hex(4)}", college_id, claims["user_id"], 1 if body.leetcode_consent else 0, now),
+        )
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "DPDP_CONSENT_UPDATED", claims["user_id"], {"github": body.github_consent, "leetcode": body.leetcode_consent}, claims.get("client_ip", ""))
         db.append_ledger(
             conn,
             college_id,
@@ -615,6 +858,71 @@ def update_privacy_consent(
             {"github_consent": body.github_consent, "leetcode_consent": body.leetcode_consent},
         )
     return {"github_consent": body.github_consent, "leetcode_consent": body.leetcode_consent}
+
+
+@app.get("/api/student/privacy/consent-history")
+def get_consent_history(claims: dict[str, Any] = Depends(_require_roles("STUDENT"))) -> dict[str, Any]:
+    with db.get_conn() as conn:
+        rows = conn.execute(
+            "SELECT * FROM consent_records WHERE college_id = ? AND user_id = ? ORDER BY created_at DESC",
+            (claims["college_id"], claims["user_id"]),
+        ).fetchall()
+    return {"college_id": claims["college_id"], "records": [dict(r) for r in rows]}
+
+
+@app.get("/api/student/privacy/export")
+def export_student_data(claims: dict[str, Any] = Depends(_require_roles("STUDENT"))) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        profile = conn.execute(
+            "SELECT sp.*, u.email, u.full_name FROM student_profiles sp JOIN users u ON u.id = sp.user_id WHERE sp.college_id = ? AND sp.user_id = ?",
+            (college_id, claims["user_id"]),
+        ).fetchone()
+        if not profile:
+            raise HTTPException(status_code=404, detail="Student profile not found.")
+        skills = [dict(r) for r in conn.execute("SELECT * FROM skill_verifications WHERE college_id = ? AND student_id = ?", (college_id, profile["id"])).fetchall()]
+        consents = [dict(r) for r in conn.execute("SELECT * FROM consent_records WHERE college_id = ? AND user_id = ?", (college_id, claims["user_id"])).fetchall()]
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "DPDP_DATA_EXPORTED", profile["id"], {}, claims.get("client_ip", ""))
+    return {
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "profile": dict(profile),
+        "skills": skills,
+        "consent_records": consents,
+    }
+
+
+@app.post("/api/student/privacy/erasure")
+def request_student_erasure(
+    body: ErasureReq,
+    claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
+) -> dict[str, Any]:
+    if not body.confirm:
+        raise HTTPException(status_code=400, detail="Explicit confirmation is required for erasure.")
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        profile = conn.execute(
+            "SELECT id FROM student_profiles WHERE college_id = ? AND user_id = ?",
+            (college_id, claims["user_id"]),
+        ).fetchone()
+        if profile:
+            conn.execute("DELETE FROM evidence_files WHERE college_id = ? AND student_id = ?", (college_id, profile["id"]))
+            conn.execute("DELETE FROM mock_attempts WHERE college_id = ? AND student_id = ?", (college_id, profile["id"]))
+            conn.execute("DELETE FROM eligibility_appeals WHERE college_id = ? AND student_id = ?", (college_id, profile["id"]))
+            conn.execute("DELETE FROM skill_verifications WHERE college_id = ? AND student_id = ?", (college_id, profile["id"]))
+            conn.execute(
+                "UPDATE student_profiles SET github_handle = '', leetcode_handle = '', github_consent = 0, leetcode_consent = 0 WHERE id = ? AND college_id = ?",
+                (profile["id"], college_id),
+            )
+        conn.execute(
+            "UPDATE users SET full_name = 'Erased User', email = ? WHERE id = ?",
+            (f"erased-{claims['user_id']}@redacted.local", claims["user_id"]),
+        )
+        conn.execute("UPDATE memberships SET status = 'REVOKED' WHERE user_id = ? AND college_id = ?", (claims["user_id"], college_id))
+        conn.execute("UPDATE sessions SET revoked = 1 WHERE user_id = ? AND college_id = ?", (claims["user_id"], college_id))
+        # Preserve immutable audit_logs and ledger_records per DPDP accountability
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "DPDP_ERASURE_COMPLETED", claims["user_id"], {"audit_preserved": True}, claims.get("client_ip", ""))
+        db.append_ledger(conn, college_id, "DPDP_ERASURE_COMPLETED", claims["user_id"], {"audit_preserved": True})
+    return {"status": "ERASED", "audit_and_ledger_preserved": True}
 
 
 @app.get("/api/student/resume")
@@ -817,9 +1125,11 @@ def evaluator_queue(claims: dict[str, Any] = Depends(_require_roles("EVALUATOR",
             FROM skill_verifications sv
             JOIN student_profiles sp ON sp.id = sv.student_id
             JOIN users u ON u.id = sp.user_id
-            WHERE sv.college_id = ? AND sv.status IN ('EVIDENCE_SUBMITTED', 'DISPUTED')
+            WHERE sv.college_id = ?
+              AND sv.status IN ('EVIDENCE_SUBMITTED', 'DISPUTED')
+              AND (sv.assigned_evaluator_id = '' OR sv.assigned_evaluator_id = ? OR ? = 'COLLEGE_ADMIN')
             """,
-            (college_id,),
+            (college_id, claims["user_id"], claims["role"]),
         ).fetchall()
     return {"college_id": college_id, "queue": [dict(r) for r in rows]}
 
@@ -839,11 +1149,14 @@ def submit_evaluator_review(
         ).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="Verification item not found in this tenant.")
+        if row["assigned_evaluator_id"] and row["assigned_evaluator_id"] != claims["user_id"]:
+            raise HTTPException(status_code=403, detail="Verification item is assigned to another evaluator.")
         conf = 0.95 if body.decision == "VERIFIED" else 0.55
         conn.execute(
             "UPDATE skill_verifications SET status = ?, level = ?, confidence = ?, evaluator_name = ?, updated_at = ? WHERE id = ? AND college_id = ?",
             (body.decision, body.level, conf, claims["full_name"], now, verification_id, college_id),
         )
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "EVALUATOR_REVIEW", verification_id, {"decision": body.decision, "level": body.level}, claims.get("client_ip", ""))
         db.append_ledger(
             conn,
             college_id,
@@ -854,6 +1167,77 @@ def submit_evaluator_review(
     return {"id": verification_id, "status": body.decision, "level": body.level}
 
 
+@app.post("/api/tp/memberships/{membership_id}/revoke")
+def revoke_membership(
+    membership_id: str,
+    claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        mem = conn.execute("SELECT * FROM memberships WHERE id = ? AND college_id = ?", (membership_id, college_id)).fetchone()
+        if not mem:
+            raise HTTPException(status_code=404, detail="Membership not found in your college tenant.")
+        conn.execute("UPDATE memberships SET status = 'REVOKED' WHERE id = ? AND college_id = ?", (membership_id, college_id))
+        conn.execute("UPDATE sessions SET revoked = 1 WHERE user_id = ? AND college_id = ?", (mem["user_id"], college_id))
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "MEMBERSHIP_REVOKED", membership_id, {"revoked_user": mem["user_id"]}, claims.get("client_ip", ""))
+        db.append_ledger(conn, college_id, "MEMBERSHIP_REVOKED", claims["user_id"], {"membership_id": membership_id})
+    return {"membership_id": membership_id, "status": "REVOKED"}
+
+
+@app.post("/api/admin/colleges/{college_id}/suspend")
+def suspend_college(
+    college_id: str,
+    claims: dict[str, Any] = Depends(_require_roles("SUPER_ADMIN")),
+) -> dict[str, Any]:
+    with db.get_conn() as conn:
+        col = conn.execute("SELECT * FROM colleges WHERE id = ?", (college_id,)).fetchone()
+        if not col:
+            raise HTTPException(status_code=404, detail="College not found.")
+        conn.execute("UPDATE colleges SET status = 'SUSPENDED' WHERE id = ?", (college_id,))
+        conn.execute("UPDATE sessions SET revoked = 1 WHERE college_id = ? AND role != 'SUPER_ADMIN'", (college_id,))
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "COLLEGE_SUSPENDED", college_id, {}, claims.get("client_ip", ""))
+        db.append_ledger(conn, college_id, "COLLEGE_SUSPENDED", claims["user_id"], {"college_id": college_id})
+    return {"college_id": college_id, "status": "SUSPENDED"}
+
+
+@app.post("/api/admin/colleges/{college_id}/activate")
+def activate_college(
+    college_id: str,
+    claims: dict[str, Any] = Depends(_require_roles("SUPER_ADMIN")),
+) -> dict[str, Any]:
+    with db.get_conn() as conn:
+        col = conn.execute("SELECT * FROM colleges WHERE id = ?", (college_id,)).fetchone()
+        if not col:
+            raise HTTPException(status_code=404, detail="College not found.")
+        conn.execute("UPDATE colleges SET status = 'ACTIVE' WHERE id = ?", (college_id,))
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "COLLEGE_ACTIVATED", college_id, {}, claims.get("client_ip", ""))
+        db.append_ledger(conn, college_id, "COLLEGE_ACTIVATED", claims["user_id"], {"college_id": college_id})
+    return {"college_id": college_id, "status": "ACTIVE"}
+
+
+@app.get("/api/ledger/verify")
+def verify_ledger_endpoint(claims: dict[str, Any] = Depends(_require_roles("SUPER_ADMIN", "COLLEGE_ADMIN", "TP_OFFICER"))) -> dict[str, Any]:
+    with db.get_conn() as conn:
+        blocks = [
+            {**dict(r), "payload": json.loads(r["payload_json"])}
+            for r in conn.execute("SELECT * FROM ledger_records ORDER BY block_index ASC").fetchall()
+        ]
+    return engines.verify_ledger_chain(blocks)
+
+
+@app.get("/api/audit-logs")
+def list_audit_logs(claims: dict[str, Any] = Depends(_require_roles("SUPER_ADMIN", "COLLEGE_ADMIN", "TP_OFFICER"))) -> dict[str, Any]:
+    with db.get_conn() as conn:
+        if claims["role"] == "SUPER_ADMIN":
+            rows = conn.execute("SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 100").fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM audit_logs WHERE college_id = ? ORDER BY created_at DESC LIMIT 100",
+                (claims["college_id"],),
+            ).fetchall()
+    return {"logs": [dict(r) for r in rows]}
+
+
 @app.get("/api/admin/dashboard")
 def admin_dashboard(claims: dict[str, Any] = Depends(_require_roles("SUPER_ADMIN"))) -> dict[str, Any]:
     with db.get_conn() as conn:
@@ -862,9 +1246,11 @@ def admin_dashboard(claims: dict[str, Any] = Depends(_require_roles("SUPER_ADMIN
             {**dict(r), "payload": json.loads(r["payload_json"])}
             for r in conn.execute("SELECT * FROM ledger_records ORDER BY block_index ASC").fetchall()
         ]
+        logs = [dict(r) for r in conn.execute("SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 50").fetchall()]
     verification = engines.verify_ledger_chain(blocks)
     return {
         "colleges": colleges,
         "ledger_verification": verification,
         "ledger_blocks": list(reversed(blocks)),
+        "audit_logs": logs,
     }

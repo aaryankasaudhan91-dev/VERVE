@@ -242,3 +242,178 @@ def test_multi_type_registrations_and_login():
             fp = client.post("/api/auth/forgot-password", json={"email": "kiran@minimaltech.ac.in"})
             assert fp.status_code == 200
             assert fp.json()["status"] == "SENT"
+
+
+def test_security_privacy_compliance_controls():
+    import base64
+    from app import main as main_mod
+
+    with tempfile.TemporaryDirectory(dir=BACKEND_DIR) as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        _setup_temp_db(tmp_path)
+        orig_storage = main_mod.STORAGE_ROOT
+        main_mod.STORAGE_ROOT = tmp_path / "storage"
+        dev_pass = os.environ.get("VERVE_SYNTHETIC_DEV_PASS", "Verve#Campus2026!")
+
+        try:
+            with TestClient(app) as client:
+                # 0. Security headers & query-param tenant tampering rejection
+                health_res = client.get("/api/health")
+                assert health_res.headers.get("X-Content-Type-Options") == "nosniff"
+                assert health_res.headers.get("X-Frame-Options") == "DENY"
+
+                # Log in Student A (NIT Demo)
+                s_a = client.post("/api/auth/login", json={"email": "aarav.sharma@nitdemo.ac.in", "password": dev_pass}).json()
+                tok_a = s_a["access_token"]
+
+                tamper_q = client.get(
+                    "/api/student/dashboard?college_id=college-apex-tech",
+                    headers={"Authorization": f"Bearer {tok_a}"},
+                )
+                assert tamper_q.status_code == 403
+
+                # 1. Peer isolation: Register Student B in same college, verify A cannot read B's skill/attempt
+                reg_b = client.post(
+                    "/api/auth/register-student",
+                    json={
+                        "full_name": "Peer Student B",
+                        "email": "peerb@nitdemo.ac.in",
+                        "college_id": "college-nit-demo",
+                        "roll_number": "22CS099",
+                        "branch": "CSE",
+                        "batch_year": 2026,
+                        "cgpa": 8.1,
+                        "onboarding_mode": "DOMAIN",
+                        "password": "PeerPass#2026",
+                        "dpdp_consent": True,
+                    },
+                )
+                assert reg_b.status_code == 200
+                tok_b = client.post("/api/auth/login", json={"email": "peerb@nitdemo.ac.in", "password": "PeerPass#2026"}).json()["access_token"]
+
+                sk_a = client.post(
+                    "/api/student/skills",
+                    json={"skill": "Python", "level": 4.0, "evidence_tier": "LIVE_CODING", "evidence_summary": "Unit-tested lab code"},
+                    headers={"Authorization": f"Bearer {tok_a}"},
+                ).json()
+                assert client.get(f"/api/student/skills/{sk_a['id']}", headers={"Authorization": f"Bearer {tok_a}"}).status_code == 200
+                assert client.get(f"/api/student/skills/{sk_a['id']}", headers={"Authorization": f"Bearer {tok_b}"}).status_code == 404
+
+                # 2. Sandbox escape prevention: reject network/subprocess/eval code, allow safe code
+                bad_net = client.post(
+                    "/api/student/mock-drive/submit",
+                    json={"code": "import socket\nsocket.socket()", "language": "python"},
+                    headers={"Authorization": f"Bearer {tok_a}"},
+                )
+                assert bad_net.status_code == 400
+                bad_proc = client.post(
+                    "/api/student/mock-drive/submit",
+                    json={"code": "import subprocess\nsubprocess.run(['ls'])", "language": "python"},
+                    headers={"Authorization": f"Bearer {tok_a}"},
+                )
+                assert bad_proc.status_code == 400
+                ok_code = client.post(
+                    "/api/student/mock-drive/submit",
+                    json={
+                        "code": "import threading\nclass TokenBucket:\n    def __init__(self, cap, rate):\n        self.lock = threading.Lock()\n    def allow_request(self):\n        with self.lock:\n            return True\n",
+                        "language": "python",
+                    },
+                    headers={"Authorization": f"Bearer {tok_a}"},
+                )
+                assert ok_code.status_code == 200
+                att_id = ok_code.json()["attempt_id"]
+                assert client.get(f"/api/student/attempts/{att_id}", headers={"Authorization": f"Bearer {tok_b}"}).status_code == 404
+
+                # 3. Signed URL upload, expiry & tamper rejection, and executable rejection
+                exe_up = client.post(
+                    "/api/student/evidence/upload",
+                    json={"filename": "bad.pdf", "content_type": "application/pdf", "content_b64": base64.b64encode(b"MZ_FAKE_EXE").decode()},
+                    headers={"Authorization": f"Bearer {tok_a}"},
+                )
+                assert exe_up.status_code == 400
+
+                pdf_bytes = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n"
+                good_up = client.post(
+                    "/api/student/evidence/upload",
+                    json={"filename": "proof.pdf", "content_type": "application/pdf", "content_b64": base64.b64encode(pdf_bytes).decode()},
+                    headers={"Authorization": f"Bearer {tok_a}"},
+                )
+                assert good_up.status_code == 200
+                dl_url = good_up.json()["download_url"]
+                assert client.get(dl_url, headers={"Authorization": f"Bearer {tok_a}"}).status_code == 200
+                # Peer student cannot download Student A's file
+                assert client.get(dl_url, headers={"Authorization": f"Bearer {tok_b}"}).status_code == 403
+                # Tampered signature or expired URL rejected
+                assert client.get(dl_url[:-4] + "0000", headers={"Authorization": f"Bearer {tok_a}"}).status_code == 403
+                assert client.get(
+                    f"/api/files/download?file_id={good_up.json()['file_id']}&expires=1&sig={good_up.json()['sig']}",
+                    headers={"Authorization": f"Bearer {tok_a}"},
+                ).status_code == 403
+
+                # 4. DPDP under-18 parental consent, consent history, export & erasure preserving audit/ledger
+                minor_fail = client.post(
+                    "/api/auth/register-student",
+                    json={
+                        "full_name": "Minor Student",
+                        "email": "minor@nitdemo.ac.in",
+                        "college_id": "college-nit-demo",
+                        "roll_number": "26CS001",
+                        "branch": "CSE",
+                        "batch_year": 2029,
+                        "cgpa": 8.0,
+                        "onboarding_mode": "DOMAIN",
+                        "password": "MinorPass#2026",
+                        "dpdp_consent": True,
+                        "is_minor": True,
+                        "parental_consent": False,
+                    },
+                )
+                assert minor_fail.status_code == 400
+
+                client.post(
+                    "/api/student/privacy/consent",
+                    json={"github_consent": False, "leetcode_consent": True},
+                    headers={"Authorization": f"Bearer {tok_a}"},
+                )
+                hist = client.get("/api/student/privacy/consent-history", headers={"Authorization": f"Bearer {tok_a}"}).json()
+                assert len(hist["records"]) >= 2
+                exp = client.get("/api/student/privacy/export", headers={"Authorization": f"Bearer {tok_a}"})
+                assert exp.status_code == 200
+                assert exp.json()["profile"]["email"] == "aarav.sharma@nitdemo.ac.in"
+
+                # Erasure revokes Student A's session & deletes skills while preserving audit_logs + ledger_records
+                erase = client.post("/api/student/privacy/erasure", json={"confirm": True}, headers={"Authorization": f"Bearer {tok_a}"})
+                assert erase.status_code == 200
+                assert client.get("/api/student/dashboard", headers={"Authorization": f"Bearer {tok_a}"}).status_code == 401
+
+                # 5. Immediate revocation on college suspension & session logout
+                assert client.get("/api/student/dashboard", headers={"Authorization": f"Bearer {tok_b}"}).status_code == 200
+                sa_login = client.post("/api/auth/login", json={"email": "governance@verve.example", "password": dev_pass}).json()
+                sa_tok = client.post(
+                    "/api/auth/mfa/verify",
+                    json={"challenge_token": sa_login["challenge_token"], "otp_code": "654321"},
+                ).json()["access_token"]
+
+                # Clean ledger verifies True
+                assert client.get("/api/ledger/verify", headers={"Authorization": f"Bearer {sa_tok}"}).json()["valid"] is True
+
+                # Suspend college -> Student B immediately blocked
+                assert client.post("/api/admin/colleges/college-nit-demo/suspend", headers={"Authorization": f"Bearer {sa_tok}"}).status_code == 200
+                assert client.get("/api/student/dashboard", headers={"Authorization": f"Bearer {tok_b}"}).status_code == 403
+                # Reactivate & logout Super Admin session -> revoked session rejected
+                assert client.post("/api/admin/colleges/college-nit-demo/activate", headers={"Authorization": f"Bearer {sa_tok}"}).status_code == 200
+                assert client.post("/api/auth/logout", headers={"Authorization": f"Bearer {sa_tok}"}).status_code == 200
+                assert client.get("/api/admin/dashboard", headers={"Authorization": f"Bearer {sa_tok}"}).status_code == 401
+
+                # 6. Tamper detection on ledger_records
+                sa_login2 = client.post("/api/auth/login", json={"email": "governance@verve.example", "password": dev_pass}).json()
+                sa_tok2 = client.post(
+                    "/api/auth/mfa/verify",
+                    json={"challenge_token": sa_login2["challenge_token"], "otp_code": "111222"},
+                ).json()["access_token"]
+                with db.get_conn() as conn:
+                    conn.execute("UPDATE ledger_records SET event_type = 'TAMPERED_EVENT' WHERE block_index = 1")
+                tamper_chk = client.get("/api/ledger/verify", headers={"Authorization": f"Bearer {sa_tok2}"}).json()
+                assert tamper_chk["valid"] is False
+        finally:
+            main_mod.STORAGE_ROOT = orig_storage
