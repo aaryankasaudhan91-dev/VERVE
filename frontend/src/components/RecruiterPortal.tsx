@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { api } from "../api/client";
+import { verveApi as api } from "../api/client";
 
 type RecruiterSubRoute = "dashboard" | "roles" | "candidates" | "pipeline";
 

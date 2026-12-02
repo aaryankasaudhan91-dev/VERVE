@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { AuthUser, verveApi } from "./api/client";
 import AboutUsPage from "./AboutUsPage";
+import { RecruiterPortal } from "./components/RecruiterPortal";
 
 type PortalRoute =
   | "/"
@@ -206,6 +207,7 @@ const INFO_PAGES: InfoPageContent[] = [
 
 export default function App() {
   const [route, setRoute] = useState<PortalRoute>("/");
+  const [recruiterTab, setRecruiterTab] = useState<"dashboard" | "roles" | "candidates" | "pipeline">("candidates");
   const [darkMode, setDarkMode] = useState(false);
   const [backendStatus, setBackendStatus] = useState<"checking" | "online" | "offline">("checking");
 
@@ -1721,6 +1723,36 @@ export default function App() {
           renderRegisterWorkspace()
         ) : route === "/privacy" || route === "/terms" || route === "/security" ? (
           renderInfoPage(route)
+        ) : user?.role === "RECRUITER" && token ? (
+          <div className="flex flex-1 min-h-[calc(100vh-56px)]">
+            <aside className="w-60 border-r border-slate-200 bg-white p-4 flex flex-col justify-between">
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2 pb-1">Recruiter Portal</div>
+                {[
+                  { id: "dashboard", label: "Dashboard & KPIs" },
+                  { id: "roles", label: "Create Jobs & Roles" },
+                  { id: "candidates", label: "Student Info & Skills" },
+                  { id: "pipeline", label: "Recruited & Rejected Queue" },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    onClick={() => setRecruiterTab(item.id as any)}
+                    className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                      recruiterTab === item.id ? "bg-emerald-700 text-white" : "text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              <button onClick={handleLogout} className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                Sign Out
+              </button>
+            </aside>
+            <main className="flex-1 p-6 bg-slate-50 overflow-y-auto">
+              <RecruiterPortal token={token} activeTab={recruiterTab} onSelectTab={setRecruiterTab} />
+            </main>
+          </div>
         ) : (
           renderPortalWorkspace()
         )}
