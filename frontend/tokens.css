@@ -1,0 +1,77 @@
+:root {
+  --verve-primary: #0f766e;
+  --verve-primary-hover: #0d9488;
+  --verve-primary-subtle: #f0fdfa;
+  --verve-secondary: #4338ca;
+
+  --verve-bg: #f8fafc;
+  --verve-surface: #ffffff;
+  --verve-surface-elevated: #f1f5f9;
+  --verve-border: #e2e8f0;
+
+  --verve-text: #0f172a;
+  --verve-text-muted: #475569;
+
+  --status-verified-bg: #ecfdf5;
+  --status-verified-text: #065f46;
+  --status-verified-border: #a7f3d0;
+
+  --status-assessed-bg: #eff6ff;
+  --status-assessed-text: #1e40af;
+  --status-assessed-border: #bfdbfe;
+
+  --status-pending-bg: #fffbeb;
+  --status-pending-text: #92400e;
+  --status-pending-border: #fde68a;
+
+  --status-declared-bg: #f1f5f9;
+  --status-declared-text: #334155;
+  --status-declared-border: #cbd5e1;
+
+  --status-expired-bg: #fff7ed;
+  --status-expired-text: #9a3412;
+  --status-expired-border: #fed7aa;
+
+  --status-disputed-bg: #fef2f2;
+  --status-disputed-text: #9f1239;
+  --status-disputed-border: #fecdd3;
+}
+
+.dark {
+  --verve-primary: #14b8a6;
+  --verve-primary-hover: #2dd4bf;
+  --verve-primary-subtle: rgba(20, 184, 166, 0.14);
+  --verve-secondary: #818cf8;
+
+  --verve-bg: #0b1120;
+  --verve-surface: #111827;
+  --verve-surface-elevated: #1e293b;
+  --verve-border: #1f2937;
+
+  --verve-text: #f8fafc;
+  --verve-text-muted: #94a3b8;
+
+  --status-verified-bg: rgba(16, 185, 129, 0.14);
+  --status-verified-text: #6ee7b7;
+  --status-verified-border: rgba(16, 185, 129, 0.3);
+
+  --status-assessed-bg: rgba(59, 130, 246, 0.14);
+  --status-assessed-text: #93c5fd;
+  --status-assessed-border: rgba(59, 130, 246, 0.3);
+
+  --status-pending-bg: rgba(245, 158, 11, 0.14);
+  --status-pending-text: #fcd34d;
+  --status-pending-border: rgba(245, 158, 11, 0.3);
+
+  --status-declared-bg: rgba(148, 163, 184, 0.14);
+  --status-declared-text: #cbd5e1;
+  --status-declared-border: rgba(148, 163, 184, 0.25);
+
+  --status-expired-bg: rgba(249, 115, 22, 0.14);
+  --status-expired-text: #fdba74;
+  --status-expired-border: rgba(249, 115, 22, 0.3);
+
+  --status-disputed-bg: rgba(244, 63, 94, 0.14);
+  --status-disputed-text: #fda4af;
+  --status-disputed-border: rgba(244, 63, 94, 0.3);
+}

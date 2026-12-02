@@ -1,0 +1,20 @@
+# Dependencies & build outputs
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Local runtime state & environment secrets
+*.db
+backend/.env
+frontend/.env
+harness2_runs/
+verve_harness/runs/
+verve_harness/executions/
+verve_harness/library/
+
+# Upstream harness2 clone (kept local only; never pushed)
+harness2/

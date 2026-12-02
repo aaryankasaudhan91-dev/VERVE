@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"tertiary":"#7d4200","tertiary-fixed-dim":"#ffb77d","outline-variant":"#bdc9c6","on-primary-fixed":"#00201d","secondary-fixed":"#e3dfff","surface-tint":"#006a63","primary-fixed-dim":"#80d5cb","error-container":"#ffdad6","surface-container-high":"#e6e8ea","on-primary-container":"#a3faef","on-secondary-container":"#fffbff","tertiary-container":"#a15600","inverse-on-surface":"#eff1f3","on-tertiary-container":"#ffe6d5","surface-container-low":"#f2f4f6","on-error-container":"#93000a","surface":"#f7f9fb","surface-dim":"#d8dadc","on-secondary":"#ffffff","on-error":"#ffffff","on-tertiary-fixed-variant":"#6e3900","secondary-fixed-dim":"#c3c0ff","secondary":"#4e45d5","on-tertiary-fixed":"#2f1500","surface-container-lowest":"#ffffff","primary-container":"#0f766e","tertiary-fixed":"#ffdcc3","surface-variant":"#e0e3e5","surface-container-highest":"#e0e3e5","on-surface-variant":"#3e4947","on-primary":"#ffffff","inverse-primary":"#80d5cb","on-primary-fixed-variant":"#00504a","primary-fixed":"#9cf2e8","on-secondary-fixed":"#100069","primary":"#005c55","surface-bright":"#f7f9fb","error":"#ba1a1a","on-surface":"#191c1e","surface-container":"#eceef0","secondary-container":"#6860ef","inverse-surface":"#2d3133","on-tertiary":"#ffffff","outline":"#6e7977","on-background":"#191c1e","on-secondary-fixed-variant":"#372abf","background":"#f7f9fb"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{},"fontFamily":{"headline":["Plus Jakarta Sans"],"display":["Plus Jakarta Sans"],"body":["Inter"],"label":["Inter"]},"fontSize":{}}}};</script></head><body class="bg-surface font-body text-on-surface"><aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low z-50 flex flex-col pt-5 pb-6 shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="px-6 mb-8 flex items-center gap-3"><div class="w-9 h-9 rounded-xl bg-primary-container flex items-center justify-center text-on-primary-container"><span class="material-symbols-outlined text-[20px]">verified_user</span></div><div><div class="text-lg font-headline font-bold tracking-tight text-on-surface leading-none">VERVE</div><div class="text-[11px] font-medium text-on-surface-variant mt-1">Recruiter Suite</div></div></div><nav class="flex-1 px-4 space-y-1.5" data-active-classes="bg-primary-container text-on-primary-container font-bold"><a class="flex items-center px-4 py-3 rounded-xl text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="dashboard" href="#"><span class="material-symbols-outlined mr-3 text-[20px]">dashboard</span>Dashboard</a><a class="flex items-center px-4 py-3 rounded-xl text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="job-roles" href="#"><span class="material-symbols-outlined mr-3 text-[20px]">work_outline</span>Job Roles</a><a aria-current="page" class="flex items-center px-4 py-3 rounded-xl transition-all bg-primary-container text-on-primary-container font-bold" data-path="talent-discovery" href="#"><span class="material-symbols-outlined mr-3 text-[20px]">person_search</span>Talent Discovery</a><a class="flex items-center px-4 py-3 rounded-xl text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="drive-pipeline-and-offers" href="#"><span class="material-symbols-outlined mr-3 text-[20px]">fact_check</span>Drive Pipeline &amp; Offers</a><a class="flex items-center px-4 py-3 rounded-xl text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="company-team" href="#"><span class="material-symbols-outlined mr-3 text-[20px]">groups</span>Company Team</a></nav><div class="px-4 mt-auto"><div class="p-3.5 rounded-xl bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex items-start gap-2.5"><span class="material-symbols-outlined text-primary text-[18px] mt-0.5">lock</span><div><div class="text-xs font-semibold text-on-surface">DPDP 100% Hermetic</div><div class="text-[11px] text-on-surface-variant">Read-Only Evidence</div></div></div></div></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-16 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 px-8 flex items-center justify-between"><div class="flex items-center gap-3"><div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low text-xs font-medium text-on-surface"><span class="material-symbols-outlined text-primary text-[16px]">verified_user</span><span>Acme Cloud Systems · Authorized for NIT Demo Institute</span></div></div><div class="flex items-center gap-3"><button class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container-lowest text-xs font-medium text-on-surface hover:bg-surface-container-high hover:text-on-surface transition-colors shadow-[0_1px_8px_rgba(0,0,0,0.04)]" type="button"><span>Backend Engineer · SDE-1</span><span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span></button><button aria-label="Toggle theme" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">dark_mode</span></button><button aria-label="Notifications" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">notifications</span></button><button class="px-4 py-2 rounded-lg bg-primary-container text-on-primary-container text-xs font-semibold hover:bg-primary hover:text-on-primary transition-colors" type="button">Publish Role Rules</button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="relative pt-16 bg-surface w-full px-8"><div class="flex flex-col w-full">
+<!-- Page Header -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4 py-6">
+<div class="min-w-0">
+<div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary mb-1.5">
+<span class="material-symbols-outlined text-[16px]">verified</span>
+<span>Deterministic Skill-Graph</span>
+</div>
+<h1 class="text-2xl md:text-3xl font-headline font-bold tracking-tight text-on-surface">
+        Evidence-Backed Talent Discovery
+      </h1>
+<p class="text-sm text-on-surface-variant mt-1">
+        Deterministic skill-graph matching for <span class="font-semibold text-on-surface">Backend Engineer · SDE-1</span> (NIT Demo Institute · Batch 2026)
+      </p>
+</div>
+<div class="shrink-0">
+<div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-primary-fixed text-on-primary-fixed text-xs font-semibold shadow-sm">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+<span>42 Eligible Candidates · 100% Cryptographic Proof</span>
+</div>
+</div>
+</div>
+<!-- Two-Column Workspace Layout -->
+<div class="flex flex-col lg:flex-row items-start gap-6 pb-10">
+<!-- Left Filter Rail (~280px fixed width on desktop) -->
+<aside class="w-full lg:w-[280px] shrink-0 bg-surface-container-lowest rounded-xl shadow-sm p-5 sticky top-20">
+<div class="flex items-center justify-between mb-5">
+<h2 class="text-sm font-headline font-bold text-on-surface">Deterministic Must-Have Floors</h2>
+<button class="text-xs font-semibold text-primary hover:text-primary-container transition-colors" id="reset-filters-btn" type="button">
+          Reset
+        </button>
+</div>
+<!-- Skill Floor Sliders -->
+<div class="space-y-5 mb-6">
+<div>
+<div class="flex items-center justify-between text-xs mb-2">
+<span class="font-medium text-on-surface">Python &gt;= <span class="font-bold text-primary" id="val-python">3</span> (Verified)</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-[10px] font-semibold">L3+</span>
+</div>
+<input class="w-full accent-primary-container cursor-pointer h-1.5 bg-surface-container-high rounded-lg" id="slider-python" max="5" min="1" type="range" value="3"/>
+</div>
+<div>
+<div class="flex items-center justify-between text-xs mb-2">
+<span class="font-medium text-on-surface">FastAPI &gt;= <span class="font-bold text-primary" id="val-fastapi">2</span> (Verified)</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-[10px] font-semibold">L2+</span>
+</div>
+<input class="w-full accent-primary-container cursor-pointer h-1.5 bg-surface-container-high rounded-lg" id="slider-fastapi" max="5" min="1" type="range" value="2"/>
+</div>
+<div>
+<div class="flex items-center justify-between text-xs mb-2">
+<span class="font-medium text-on-surface">SQL &gt;= <span class="font-bold text-primary" id="val-sql">3</span> (Verified)</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-[10px] font-semibold">L3+</span>
+</div>
+<input class="w-full accent-primary-container cursor-pointer h-1.5 bg-surface-container-high rounded-lg" id="slider-sql" max="5" min="1" type="range" value="3"/>
+</div>
+</div>
+<!-- Academic & Policy Cutoffs -->
+<div class="pt-4 bg-surface-container-low rounded-xl p-4 mb-5 space-y-3.5">
+<div class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+          Academic &amp; Policy Cutoffs
+        </div>
+<div class="flex items-center justify-between">
+<label class="text-xs font-medium text-on-surface" for="input-cgpa">Minimum CGPA</label>
+<input class="w-16 px-2.5 py-1 rounded-lg bg-surface-container-lowest text-xs font-semibold text-on-surface text-right shadow-sm focus:outline-none" id="input-cgpa" max="10" min="0" step="0.1" type="number" value="7.0"/>
+</div>
+<div class="flex items-center justify-between">
+<label class="text-xs font-medium text-on-surface" for="input-backlogs">Max Active Backlogs</label>
+<input class="w-16 px-2.5 py-1 rounded-lg bg-surface-container-lowest text-xs font-semibold text-on-surface text-right shadow-sm focus:outline-none" id="input-backlogs" max="5" min="0" type="number" value="0"/>
+</div>
+</div>
+<!-- Verified Evidence Only Toggle -->
+<div class="flex items-start justify-between gap-3 mb-6">
+<div>
+<div class="text-xs font-semibold text-on-surface">Verified Evidence Only</div>
+<div class="text-[11px] text-on-surface-variant mt-0.5 leading-snug">
+            Excludes self-declared or expired skills
+          </div>
+</div>
+<button aria-checked="true" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-primary-container transition-colors duration-200 focus:outline-none" id="verified-toggle" role="switch" type="button">
+<span class="translate-x-5 pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary shadow-sm transition duration-200 mt-0.5 ml-0.5" id="verified-toggle-knob"></span>
+</button>
+</div>
+<!-- Apply Button -->
+<button class="w-full py-2.5 px-4 rounded-xl bg-primary-container text-on-primary-container text-xs font-semibold hover:bg-primary hover:text-on-primary transition-colors shadow-sm flex items-center justify-center gap-2" id="apply-filter-btn" type="button">
+<span class="material-symbols-outlined text-[16px]">filter_list</span>
+<span>Apply Deterministic Filter</span>
+</button>
+</aside>
+<!-- Main Candidate Grid -->
+<div class="flex-1 min-w-0 flex flex-col gap-5">
+<!-- Candidate Card 1 -->
+<article class="bg-surface-container-lowest rounded-xl shadow-sm p-6 transition-all hover:shadow-md">
+<!-- Top Row -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+<div class="min-w-0">
+<div class="flex items-center gap-2.5 flex-wrap">
+<h3 class="text-base font-headline font-bold text-on-surface truncate">
+                Candidate #NIT-26-041 · Aarav Sharma (Approved)
+              </h3>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-[11px] font-semibold">
+<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+                Shortlist Ready
+              </span>
+</div>
+<p class="text-xs text-on-surface-variant mt-1">
+              B.Tech CSE · CGPA 8.4 · 0 Backlogs
+            </p>
+</div>
+<div class="text-right shrink-0 hidden sm:block">
+<span class="text-[11px] font-mono text-on-surface-variant">Proof Hash: 0x9f4a...c81e</span>
+</div>
+</div>
+<!-- Verified Skill Chips -->
+<div class="flex flex-wrap gap-2 mb-5">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium">
+<span class="material-symbols-outlined text-[14px]">verified</span>
+            Python · Live Coding 1.0x
+          </span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium">
+<span class="material-symbols-outlined text-[14px]">verified</span>
+            FastAPI · Mentor 0.9x
+          </span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium">
+<span class="material-symbols-outlined text-[14px]">verified</span>
+            SQL · Lab Rubric 0.95x
+          </span>
+</div>
+<!-- 2-Part Match Bar -->
+<div class="bg-surface-container-low rounded-xl p-4 mb-4">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<div>
+<div class="flex items-center justify-between text-xs mb-1.5">
+<span class="font-semibold text-on-surface">Verified Match</span>
+<span class="font-bold text-primary">88%</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
+<div class="h-full bg-primary-container rounded-full transition-all duration-500" style="width: 88%;"></div>
+</div>
+</div>
+<div>
+<div class="flex items-center justify-between text-xs mb-1.5">
+<span class="font-semibold text-on-surface">Evidence Completeness</span>
+<span class="font-bold text-secondary">95%</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
+<div class="h-full bg-secondary rounded-full transition-all duration-500" style="width: 95%;"></div>
+</div>
+</div>
+</div>
+<p class="text-[11px] text-on-surface-variant mt-2.5 flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant">info</span>
+            Relative coverage against role rules — never hiring probability.
+          </p>
+</div>
+<!-- Explainable Reason Strip -->
+<div class="relative flex rounded-xl bg-secondary-fixed/50 p-4 mb-5 overflow-hidden">
+<div class="w-1 bg-secondary rounded-full shrink-0 mr-3.5"></div>
+<div class="min-w-0 flex-1">
+<div class="flex items-center gap-1.5 text-xs font-bold text-on-secondary-fixed mb-1">
+<span class="material-symbols-outlined text-[16px] text-secondary">auto_awesome</span>
+<span>Explainable Reason Strip</span>
+</div>
+<p class="text-xs text-on-surface leading-relaxed">
+              Passed 3/3 Must-Have Floors: Python L4 (1.0x), FastAPI L3 (0.9x), SQL L4 (0.95x) · CGPA 8.4 &gt;= 7.0
+            </p>
+<div class="flex flex-wrap items-center gap-3 mt-2.5">
+<button class="inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:underline" onclick="openEvidenceDrawer('Candidate #NIT-26-041 · Aarav Sharma', 'GitHub Raft Consensus PR (14 commits)')" type="button">
+<span class="material-symbols-outlined text-[14px]">code</span>
+                GitHub Raft Consensus PR (14 commits)
+              </button>
+<button class="inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:underline" onclick="openEvidenceDrawer('Candidate #NIT-26-041 · Aarav Sharma', 'OS Lab 98/100')" type="button">
+<span class="material-symbols-outlined text-[14px]">assignment_turned_in</span>
+                OS Lab 98/100
+              </button>
+</div>
+</div>
+</div>
+<!-- Action Footer -->
+<div class="flex flex-wrap items-center justify-between gap-3">
+<div class="flex flex-wrap items-center gap-2.5">
+<button class="px-4 py-2 rounded-lg bg-primary-container text-on-primary-container text-xs font-semibold hover:bg-primary hover:text-on-primary transition-colors flex items-center gap-1.5 shadow-sm" onclick="toggleShortlist(this)" type="button">
+<span class="material-symbols-outlined text-[16px]">how_to_reg</span>
+<span>Shortlist (HITL)</span>
+</button>
+<button class="px-4 py-2 rounded-lg bg-surface-container-low text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors flex items-center gap-1.5" onclick="openEvidenceDrawer('Candidate #NIT-26-041 · Aarav Sharma', 'Full Cryptographic Evidence Bundle')" type="button">
+<span class="material-symbols-outlined text-[16px]">folder_open</span>
+<span>View Evidence Drawer</span>
+</button>
+</div>
+<button class="px-3.5 py-2 rounded-lg bg-surface-container-lowest text-on-surface-variant text-xs font-medium hover:bg-surface-container-low hover:text-on-surface transition-colors flex items-center gap-1.5" onclick="openRubricModal('Candidate #NIT-26-041 · Aarav Sharma')" type="button">
+<span class="material-symbols-outlined text-[16px]">sell</span>
+<span>Submit Structured Rubric Feedback</span>
+<span class="hidden md:inline text-[10px] text-on-surface-variant/80 ml-1">(Structured tags · No black-box rejection)</span>
+</button>
+</div>
+</article>
+<!-- Candidate Card 2 -->
+<article class="bg-surface-container-lowest rounded-xl shadow-sm p-6 transition-all hover:shadow-md">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+<div class="min-w-0">
+<div class="flex items-center gap-2.5 flex-wrap">
+<h3 class="text-base font-headline font-bold text-on-surface truncate">
+                Candidate #NIT-26-089 · Diya Nair (Approved)
+              </h3>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-[11px] font-semibold">
+<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+                Shortlist Ready
+              </span>
+</div>
+<p class="text-xs text-on-surface-variant mt-1">
+              B.Tech IT · CGPA 8.9 · 0 Backlogs
+            </p>
+</div>
+<div class="text-right shrink-0 hidden sm:block">
+<span class="text-[11px] font-mono text-on-surface-variant">Proof Hash: 0x3b1c...e902</span>
+</div>
+</div>
+<div class="flex flex-wrap gap-2 mb-5">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium">
+<span class="material-symbols-outlined text-[14px]">verified</span>
+            Python · Live Coding 1.0x
+          </span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium">
+<span class="material-symbols-outlined text-[14px]">verified</span>
+            FastAPI · Capstone 0.95x
+          </span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium">
+<span class="material-symbols-outlined text-[14px]">verified</span>
+            SQL · Lab Rubric 0.9x
+          </span>
+</div>
+<div class="bg-surface-container-low rounded-xl p-4 mb-4">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<div>
+<div class="flex items-center justify-between text-xs mb-1.5">
+<span class="font-semibold text-on-surface">Verified Match</span>
+<span class="font-bold text-primary">92%</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
+<div class="h-full bg-primary-container rounded-full transition-all duration-500" style="width: 92%;"></div>
+</div>
+</div>
+<div>
+<div class="flex items-center justify-between text-xs mb-1.5">
+<span class="font-semibold text-on-surface">Evidence Completeness</span>
+<span class="font-bold text-secondary">98%</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
+<div class="h-full bg-secondary rounded-full transition-all duration-500" style="width: 98%;"></div>
+</div>
+</div>
+</div>
+<p class="text-[11px] text-on-surface-variant mt-2.5 flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant">info</span>
+            Relative coverage against role rules — never hiring probability.
+          </p>
+</div>
+<div class="relative flex rounded-xl bg-secondary-fixed/50 p-4 mb-5 overflow-hidden">
+<div class="w-1 bg-secondary rounded-full shrink-0 mr-3.5"></div>
+<div class="min-w-0 flex-1">
+<div class="flex items-center gap-1.5 text-xs font-bold text-on-secondary-fixed mb-1">
+<span class="material-symbols-outlined text-[16px] text-secondary">auto_awesome</span>
+<span>Explainable Reason Strip</span>
+</div>
+<p class="text-xs text-on-surface leading-relaxed">
+              Passed 3/3 Must-Have Floors: Python L5 (1.0x), FastAPI L4 (0.95x), SQL L4 (0.9x) · CGPA 8.9 &gt;= 7.0
+            </p>
+<div class="flex flex-wrap items-center gap-3 mt-2.5">
+<button class="inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:underline" onclick="openEvidenceDrawer('Candidate #NIT-26-089 · Diya Nair', 'Distributed KV Store Benchmark (99.9% SLA)')" type="button">
+<span class="material-symbols-outlined text-[14px]">code</span>
+                Distributed KV Store Benchmark (99.9% SLA)
+              </button>
+<button class="inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:underline" onclick="openEvidenceDrawer('Candidate #NIT-26-089 · Diya Nair', 'DBMS Lab 96/100')" type="button">
+<span class="material-symbols-outlined text-[14px]">assignment_turned_in</span>
+                DBMS Lab 96/100
+              </button>
+</div>
+</div>
+</div>
+<div class="flex flex-wrap items-center justify-between gap-3">
+<div class="flex flex-wrap items-center gap-2.5">
+<button class="px-4 py-2 rounded-lg bg-primary-container text-on-primary-container text-xs font-semibold hover:bg-primary hover:text-on-primary transition-colors flex items-center gap-1.5 shadow-sm" onclick="toggleShortlist(this)" type="button">
+<span class="material-symbols-outlined text-[16px]">how_to_reg</span>
+<span>Shortlist (HITL)</span>
+</button>
+<button class="px-4 py-2 rounded-lg bg-surface-container-low text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors flex items-center gap-1.5" onclick="openEvidenceDrawer('Candidate #NIT-26-089 · Diya Nair', 'Full Cryptographic Evidence Bundle')" type="button">
+<span class="material-symbols-outlined text-[16px]">folder_open</span>
+<span>View Evidence Drawer</span>
+</button>
+</div>
+<button class="px-3.5 py-2 rounded-lg bg-surface-container-lowest text-on-surface-variant text-xs font-medium hover:bg-surface-container-low hover:text-on-surface transition-colors flex items-center gap-1.5" onclick="openRubricModal('Candidate #NIT-26-089 · Diya Nair')" type="button">
+<span class="material-symbols-outlined text-[16px]">sell</span>
+<span>Submit Structured Rubric Feedback</span>
+<span class="hidden md:inline text-[10px] text-on-surface-variant/80 ml-1">(Structured tags · No black-box rejection)</span>
+</button>
+</div>
+</article>
+<!-- Candidate Card 3 -->
+<article class="bg-surface-container-lowest rounded-xl shadow-sm p-6 transition-all hover:shadow-md">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+<div class="min-w-0">
+<div class="flex items-center gap-2.5 flex-wrap">
+<h3 class="text-base font-headline font-bold text-on-surface truncate">
+                Candidate #NIT-26-112 · Rohan Kulkarni (Approved)
+              </h3>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed text-[11px] font-semibold">
+<span class="material-symbols-outlined text-[13px]">pending_actions</span>
+                HITL Pending
+              </span>
+</div>
+<p class="text-xs text-on-surface-variant mt-1">
+              B.Tech CSE · CGPA 7.8 · 0 Backlogs
+            </p>
+</div>
+<div class="text-right shrink-0 hidden sm:block">
+<span class="text-[11px] font-mono text-on-surface-variant">Proof Hash: 0x7d2e...a419</span>
+</div>
+</div>
+<div class="flex flex-wrap gap-2 mb-5">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium">
+<span class="material-symbols-outlined text-[14px]">verified</span>
+            Python · Live Coding 1.0x
+          </span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium">
+<span class="material-symbols-outlined text-[14px]">verified</span>
+            FastAPI · Mentor 0.9x
+          </span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium">
+<span class="material-symbols-outlined text-[14px]">verified</span>
+            SQL · Lab Rubric 0.95x
+          </span>
+</div>
+<div class="bg-surface-container-low rounded-xl p-4 mb-4">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<div>
+<div class="flex items-center justify-between text-xs mb-1.5">
+<span class="font-semibold text-on-surface">Verified Match</span>
+<span class="font-bold text-primary">81%</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
+<div class="h-full bg-primary-container rounded-full transition-all duration-500" style="width: 81%;"></div>
+</div>
+</div>
+<div>
+<div class="flex items-center justify-between text-xs mb-1.5">
+<span class="font-semibold text-on-surface">Evidence Completeness</span>
+<span class="font-bold text-secondary">89%</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
+<div class="h-full bg-secondary rounded-full transition-all duration-500" style="width: 89%;"></div>
+</div>
+</div>
+</div>
+<p class="text-[11px] text-on-surface-variant mt-2.5 flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant">info</span>
+            Relative coverage against role rules — never hiring probability.
+          </p>
+</div>
+<div class="relative flex rounded-xl bg-secondary-fixed/50 p-4 mb-5 overflow-hidden">
+<div class="w-1 bg-secondary rounded-full shrink-0 mr-3.5"></div>
+<div class="min-w-0 flex-1">
+<div class="flex items-center gap-1.5 text-xs font-bold text-on-secondary-fixed mb-1">
+<span class="material-symbols-outlined text-[16px] text-secondary">auto_awesome</span>
+<span>Explainable Reason Strip</span>
+</div>
+<p class="text-xs text-on-surface leading-relaxed">
+              Passed 3/3 Must-Have Floors: Python L3 (1.0x), FastAPI L3 (0.9x), SQL L3 (0.95x) · CGPA 7.8 &gt;= 7.0
+            </p>
+<div class="flex flex-wrap items-center gap-3 mt-2.5">
+<button class="inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:underline" onclick="openEvidenceDrawer('Candidate #NIT-26-112 · Rohan Kulkarni', 'Async Worker Queue PR (9 commits)')" type="button">
+<span class="material-symbols-outlined text-[14px]">code</span>
+                Async Worker Queue PR (9 commits)
+              </button>
+<button class="inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:underline" onclick="openEvidenceDrawer('Candidate #NIT-26-112 · Rohan Kulkarni', 'CN Lab 91/100')" type="button">
+<span class="material-symbols-outlined text-[14px]">assignment_turned_in</span>
+                CN Lab 91/100
+              </button>
+</div>
+</div>
+</div>
+<div class="flex flex-wrap items-center justify-between gap-3">
+<div class="flex flex-wrap items-center gap-2.5">
+<button class="px-4 py-2 rounded-lg bg-primary-container text-on-primary-container text-xs font-semibold hover:bg-primary hover:text-on-primary transition-colors flex items-center gap-1.5 shadow-sm" onclick="toggleShortlist(this)" type="button">
+<span class="material-symbols-outlined text-[16px]">how_to_reg</span>
+<span>Shortlist (HITL)</span>
+</button>
+<button class="px-4 py-2 rounded-lg bg-surface-container-low text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors flex items-center gap-1.5" onclick="openEvidenceDrawer('Candidate #NIT-26-112 · Rohan Kulkarni', 'Full Cryptographic Evidence Bundle')" type="button">
+<span class="material-symbols-outlined text-[16px]">folder_open</span>
+<span>View Evidence Drawer</span>
+</button>
+</div>
+<button class="px-3.5 py-2 rounded-lg bg-surface-container-lowest text-on-surface-variant text-xs font-medium hover:bg-surface-container-low hover:text-on-surface transition-colors flex items-center gap-1.5" onclick="openRubricModal('Candidate #NIT-26-112 · Rohan Kulkarni')" type="button">
+<span class="material-symbols-outlined text-[16px]">sell</span>
+<span>Submit Structured Rubric Feedback</span>
+<span class="hidden md:inline text-[10px] text-on-surface-variant/80 ml-1">(Structured tags · No black-box rejection)</span>
+</button>
+</div>
+</article>
+</div>
+</div>
+<!-- Evidence Drawer Slide-Over -->
+<div class="fixed inset-0 z-50 hidden" id="evidence-drawer">
+<div class="absolute inset-0 bg-on-surface/30 backdrop-blur-sm" onclick="closeEvidenceDrawer()"></div>
+<div class="absolute right-0 top-0 h-full w-full max-w-md bg-surface-container-lowest shadow-xl p-6 flex flex-col">
+<div class="flex items-center justify-between mb-5">
+<div>
+<span class="text-[11px] font-semibold uppercase tracking-wider text-primary">Read-Only Cryptographic Proof</span>
+<h3 class="text-lg font-headline font-bold text-on-surface mt-0.5" id="drawer-candidate-name">Candidate</h3>
+</div>
+<button class="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high" onclick="closeEvidenceDrawer()" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<div class="bg-surface-container-low rounded-xl p-4 mb-4">
+<div class="text-xs font-semibold text-on-surface mb-1">Artifact Selected</div>
+<div class="text-sm font-medium text-secondary" id="drawer-artifact-name">Artifact</div>
+</div>
+<div class="space-y-3 text-xs text-on-surface-variant flex-1 overflow-y-auto">
+<div class="p-3.5 rounded-xl bg-primary-fixed/40 text-on-primary-fixed">
+<div class="font-semibold mb-1">DPDP 100% Hermetic Verification</div>
+<p>Signed by NIT Demo Institute Placement Cell &amp; Faculty Mentor. Zero PII leakage outside authorized drive scope.</p>
+</div>
+<div class="p-3.5 rounded-xl bg-surface-container-low">
+<div class="font-semibold text-on-surface mb-1">Rubric Breakdown</div>
+<ul class="space-y-1.5 list-disc list-inside">
+<li>Code Modularity &amp; Concurrency: 9.4 / 10</li>
+<li>SQL Query Optimization: 9.2 / 10</li>
+<li>API Latency &amp; Error Handling: 9.0 / 10</li>
+</ul>
+</div>
+</div>
+<button class="mt-4 w-full py-2.5 rounded-xl bg-primary-container text-on-primary-container text-xs font-semibold hover:bg-primary transition-colors" onclick="closeEvidenceDrawer()" type="button">
+        Close Evidence Drawer
+      </button>
+</div>
+</div>
+</div>
+<script>
+  const sliders = [
+    { input: 'slider-python', label: 'val-python', default: 3 },
+    { input: 'slider-fastapi', label: 'val-fastapi', default: 2 },
+    { input: 'slider-sql', label: 'val-sql', default: 3 }
+  ];
+
+  sliders.forEach(s => {
+    const el = document.getElementById(s.input);
+    const lbl = document.getElementById(s.label);
+    if (el && lbl) {
+      el.addEventListener('input', () => {
+        lbl.textContent = el.value;
+      });
+    }
+  });
+
+  const toggleBtn = document.getElementById('verified-toggle');
+  const toggleKnob = document.getElementById('verified-toggle-knob');
+  let isVerifiedOnly = true;
+
+  if (toggleBtn && toggleKnob) {
+    toggleBtn.addEventListener('click', () => {
+      isVerifiedOnly = !isVerifiedOnly;
+      toggleBtn.setAttribute('aria-checked', isVerifiedOnly);
+      if (isVerifiedOnly) {
+        toggleBtn.classList.remove('bg-surface-container-highest');
+        toggleBtn.classList.add('bg-primary-container');
+        toggleKnob.classList.add('translate-x-5');
+        toggleKnob.classList.remove('translate-x-0');
+      } else {
+        toggleBtn.classList.remove('bg-primary-container');
+        toggleBtn.classList.add('bg-surface-container-highest');
+        toggleKnob.classList.remove('translate-x-5');
+        toggleKnob.classList.add('translate-x-0');
+      }
+    });
+  }
+
+  const resetBtn = document.getElementById('reset-filters-btn');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      sliders.forEach(s => {
+        const el = document.getElementById(s.input);
+        const lbl = document.getElementById(s.label);
+        if (el && lbl) {
+          el.value = s.default;
+          lbl.textContent = s.default;
+        }
+      });
+      document.getElementById('input-cgpa').value = '7.0';
+      document.getElementById('input-backlogs').value = '0';
+    });
+  }
+
+  function toggleShortlist(btn) {
+    const isShortlisted = btn.dataset.shortlisted === 'true';
+    if (!isShortlisted) {
+      btn.dataset.shortlisted = 'true';
+      btn.classList.remove('bg-primary-container', 'text-on-primary-container');
+      btn.classList.add('bg-primary-fixed', 'text-on-primary-fixed');
+      btn.innerHTML = '<span class="material-symbols-outlined text-[16px]">check_circle</span><span>Shortlisted (HITL)</span>';
+    } else {
+      btn.dataset.shortlisted = 'false';
+      btn.classList.add('bg-primary-container', 'text-on-primary-container');
+      btn.classList.remove('bg-primary-fixed', 'text-on-primary-fixed');
+      btn.innerHTML = '<span class="material-symbols-outlined text-[16px]">how_to_reg</span><span>Shortlist (HITL)</span>';
+    }
+  }
+
+  function openEvidenceDrawer(candidate, artifact) {
+    document.getElementById('drawer-candidate-name').textContent = candidate;
+    document.getElementById('drawer-artifact-name').textContent = artifact;
+    document.getElementById('evidence-drawer').classList.remove('hidden');
+  }
+
+  function closeEvidenceDrawer() {
+    document.getElementById('evidence-drawer').classList.add('hidden');
+  }
+
+  function openRubricModal(candidate) {
+    openEvidenceDrawer(candidate, 'Structured Rubric Feedback (Tags: System Design, Concurrency, SQL)');
+  }
+</script></main></div></body></html>

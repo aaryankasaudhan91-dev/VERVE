@@ -1,0 +1,55 @@
+{
+  "projectId": "15807083756262855677",
+  "designSystem": "assets/17403042469827564062",
+  "screens": [
+    {
+      "id": "8fdc80452d7e43479e808aa0c68ebdc0",
+      "title": "Home Page",
+      "route": "/",
+      "html_file": "stitch_exports/home.html",
+      "bytes": 48622
+    },
+    {
+      "id": "209acb730fc84ee1bf0eb4fc7e0146b4",
+      "title": "Student Portal Dashboard",
+      "route": "/student/dashboard",
+      "html_file": "stitch_exports/student_dashboard.html",
+      "bytes": 40470
+    },
+    {
+      "id": "124c47f0bd2f4ff1ac8785c03154dee6",
+      "title": "Student 3-Round Mock Drive",
+      "route": "/student/mock-drive",
+      "html_file": "stitch_exports/student_mock_drive.html",
+      "bytes": 40914
+    },
+    {
+      "id": "cb8e4bba7c134e0c859fd61cde18d840",
+      "title": "T&P Officer Dashboard",
+      "route": "/tp/dashboard",
+      "html_file": "stitch_exports/tp_dashboard.html",
+      "bytes": 44040
+    },
+    {
+      "id": "00acab8b52ad4fe49c7159a7de4c2ee6",
+      "title": "Recruiter Talent Discovery",
+      "route": "/recruiter/candidates",
+      "html_file": "stitch_exports/recruiter_candidates.html",
+      "bytes": 35548
+    },
+    {
+      "id": "6bda915528024f0a80fe5de58d0406f9",
+      "title": "Evaluator Split-Screen Review",
+      "route": "/evaluator/review/1",
+      "html_file": "stitch_exports/evaluator_review.html",
+      "bytes": 32491
+    },
+    {
+      "id": "c7958b8a0d264178a8bdbb0a1d193b6b",
+      "title": "Super Admin Governance & Audit",
+      "route": "/admin/dashboard",
+      "html_file": "stitch_exports/admin_dashboard.html",
+      "bytes": 45124
+    }
+  ]
+}
