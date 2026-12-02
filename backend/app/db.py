@@ -172,6 +172,22 @@ def init_db(db_path: Path | None = None) -> None:
                 status TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS recruiter_invitations (
+                id TEXT PRIMARY KEY,
+                college_id TEXT NOT NULL REFERENCES colleges(id),
+                recruiter_email TEXT NOT NULL,
+                company_name TEXT NOT NULL,
+                proposed_slot TEXT NOT NULL,
+                reply_status TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS college_skill_aliases (
+                id TEXT PRIMARY KEY,
+                college_id TEXT NOT NULL REFERENCES colleges(id),
+                alias_name TEXT NOT NULL,
+                canonical_skill TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS mock_attempts (
                 id TEXT PRIMARY KEY,
                 college_id TEXT NOT NULL REFERENCES colleges(id),

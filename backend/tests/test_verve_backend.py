@@ -417,15 +417,33 @@ def test_security_privacy_compliance_controls():
                 assert tamper_chk["valid"] is False
 
                 # 7. Student MVP & Phase 2 endpoints: PDF resume, 30-Q mock drive, VC export, transfer, connector import
-                assert client.get("/api/student/resume/pdf", headers={"Authorization": f"Bearer {tok_b}"}).headers.get("content-type") == "application/pdf"
-                qs = client.get("/api/student/mock-drive/questions?role=Backend+Engineer", headers={"Authorization": f"Bearer {tok_b}"}).json()
+                tok_b2 = client.post("/api/auth/login", json={"email": "peerb@nitdemo.ac.in", "password": "PeerPass#2026"}).json()["access_token"]
+                assert client.get("/api/student/resume/pdf", headers={"Authorization": f"Bearer {tok_b2}"}).headers.get("content-type") == "application/pdf"
+                qs = client.get("/api/student/mock-drive/questions?role=Backend+Engineer", headers={"Authorization": f"Bearer {tok_b2}"}).json()
                 assert len(qs["round1_aptitude"]) == 30
                 assert len(qs["round2_coding"]) == 2
-                vc = client.get("/api/student/credentials/vc", headers={"Authorization": f"Bearer {tok_b}"}).json()
+                vc = client.get("/api/student/credentials/vc", headers={"Authorization": f"Bearer {tok_b2}"}).json()
                 assert "OpenBadgeCredential" in vc["type"]
-                tr = client.post("/api/student/transfer", json={"target_college_id": "college-apex-tech", "consent": True}, headers={"Authorization": f"Bearer {tok_b}"})
+                tr = client.post("/api/student/transfer", json={"target_college_id": "college-apex-tech", "consent": True}, headers={"Authorization": f"Bearer {tok_b2}"})
                 assert tr.status_code == 200
-                imp = client.post("/api/student/connectors/import", json={"github_handle": "peerb-dev", "leetcode_handle": "peerb_lc"}, headers={"Authorization": f"Bearer {tok_b}"})
+                imp = client.post("/api/student/connectors/import", json={"github_handle": "peerb-dev", "leetcode_handle": "peerb_lc"}, headers={"Authorization": f"Bearer {tok_b2}"})
                 assert imp.status_code == 200
+
+                # 8. T&P Officer & College Admin MVP + Phase 2 endpoints
+                tp_reg = client.post("/api/auth/login", json={"email": "rajesh.rao@nitdemo.ac.in", "password": dev_pass})
+                assert tp_reg.status_code == 200
+                tp_tok = tp_reg.json()["access_token"]
+                csv_res = client.post("/api/tp/roster/import-csv", json={"csv_text": "name,email,branch,cgpa\nRiya Sharma,riya@nitdemo.ac.in,CSE,8.6"}, headers={"Authorization": f"Bearer {tp_tok}"})
+                assert csv_res.status_code == 200 and csv_res.json()["imported"] == 1
+                inv_res = client.post("/api/tp/staff/invite", json={"email": "eval2@nitdemo.ac.in", "full_name": "Eval Two", "role": "EVALUATOR"}, headers={"Authorization": f"Bearer {tp_tok}"})
+                assert inv_res.status_code == 200
+                gap_res = client.post("/api/tp/industry-gap/scan", json={"jd_text": "Looking for Docker and Kubernetes engineers"}, headers={"Authorization": f"Bearer {tp_tok}"})
+                assert gap_res.status_code == 200 and "Docker" in gap_res.json()["detected_skills"]
+                blk_res = client.post("/api/tp/drives/bulk-invite", json={"invitations": [{"recruiter_email": "hr@acme.io", "company_name": "Acme", "proposed_slot": "2026-11-01"}]}, headers={"Authorization": f"Bearer {tp_tok}"})
+                assert blk_res.status_code == 200 and blk_res.json()["sent_count"] == 1
+                assert client.get("/api/tp/calendar", headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
+                assert client.get("/api/tp/naac-export/csv", headers={"Authorization": f"Bearer {tp_tok}"}).headers.get("content-type", "").startswith("text/csv")
+                assert client.post("/api/tp/integrations/skill-aliases", json={"alias_name": "Py3", "canonical_skill": "Python"}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
+                assert client.get("/api/admin/university/aggregate", headers={"Authorization": f"Bearer {sa_tok2}"}).status_code == 200
         finally:
             main_mod.STORAGE_ROOT = orig_storage

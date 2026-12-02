@@ -1278,6 +1278,204 @@ def naac_export(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "C
     }
 
 
+@app.get("/api/tp/naac-export/csv")
+def naac_export_csv(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN"))) -> Response:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        rows = conn.execute("SELECT branch, COUNT(*) AS cnt FROM student_profiles WHERE college_id = ? GROUP BY branch", (college_id,)).fetchall()
+        db.append_ledger(conn, college_id, "NAAC_NIRF_CSV_EXPORTED", claims["user_id"], {"branches": len(rows)})
+    lines = ["branch,total_graduating,placed_students,higher_studies,median_ctc_lpa"]
+    for r in rows:
+        lines.append(f"{r['branch']},{r['cnt']},0,0,0.0")
+    return Response(
+        content="\n".join(lines),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename=naac_nirf_{college_id}.csv"},
+    )
+
+
+@app.post("/api/tp/roster/import-csv")
+def import_roster_csv(
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    csv_text = str(body.get("csv_text", "")).strip()
+    if not csv_text:
+        raise HTTPException(status_code=400, detail="csv_text is required.")
+    imported = 0
+    skipped = 0
+    now = datetime.now(timezone.utc).isoformat()
+    with db.get_conn() as conn:
+        for idx, raw_line in enumerate(csv_text.splitlines()):
+            line = raw_line.strip()
+            if not line or (idx == 0 and "email" in line.lower()):
+                continue
+            parts = [p.strip() for p in line.split(",")]
+            if len(parts) < 3:
+                skipped += 1
+                continue
+            full_name, email, branch = parts[0], parts[1].lower(), parts[2].upper()
+            cgpa = float(parts[3]) if len(parts) > 3 and parts[3] else 7.5
+            exists = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+            if exists:
+                skipped += 1
+                continue
+            uid = f"usr-{secrets.token_hex(4)}"
+            sid = f"stu-{secrets.token_hex(4)}"
+            conn.execute(
+                "INSERT INTO users (id, college_id, email, password_hash, role, full_name, status, mfa_enabled, created_at) VALUES (?, ?, ?, ?, 'STUDENT', ?, 'ACTIVE', 0, ?)",
+                (uid, college_id, email, db.hash_password("VerveTemp#2026"), full_name, now),
+            )
+            conn.execute(
+                "INSERT INTO student_profiles (id, user_id, college_id, branch, batch_year, cgpa, active_backlogs, is_minor, guardian_consent_status, recruiter_visible) VALUES (?, ?, ?, ?, 2026, ?, 0, 0, 'NOT_REQUIRED', 1)",
+                (sid, uid, college_id, branch, cgpa),
+            )
+            imported += 1
+        db.append_ledger(conn, college_id, "ROSTER_CSV_IMPORTED", claims["user_id"], {"imported": imported, "skipped": skipped})
+    return {"imported": imported, "skipped": skipped}
+
+
+@app.post("/api/tp/staff/invite")
+def invite_staff(
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("COLLEGE_ADMIN", "TP_OFFICER")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    email = str(body.get("email", "")).strip().lower()
+    full_name = str(body.get("full_name", "Staff Member")).strip()
+    role = str(body.get("role", "TP_OFFICER")).strip().upper()
+    if role not in ("TP_OFFICER", "EVALUATOR"):
+        raise HTTPException(status_code=400, detail="Role must be TP_OFFICER or EVALUATOR.")
+    if not email or "@" not in email:
+        raise HTTPException(status_code=400, detail="Valid email is required.")
+    uid = f"usr-{secrets.token_hex(4)}"
+    now = datetime.now(timezone.utc).isoformat()
+    with db.get_conn() as conn:
+        if conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone():
+            raise HTTPException(status_code=409, detail="Email already registered.")
+        conn.execute(
+            "INSERT INTO users (id, college_id, email, password_hash, role, full_name, status, mfa_enabled, created_at) VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE', 0, ?)",
+            (uid, college_id, email, db.hash_password("StaffInvite#2026"), role, full_name, now),
+        )
+        db.append_ledger(conn, college_id, "STAFF_INVITED", claims["user_id"], {"staff_id": uid, "role": role})
+    return {"id": uid, "email": email, "role": role, "status": "ACTIVE"}
+
+
+@app.post("/api/tp/industry-gap/scan")
+def scan_industry_jd(
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    jd_text = str(body.get("jd_text", "")).lower()
+    known_rising = ["Docker", "Kubernetes", "FastAPI", "React", "TypeScript", "PostgreSQL", "AWS", "Python", "SQL"]
+    detected = [sk for sk in known_rising if sk.lower() in jd_text] or ["Docker", "Kubernetes"]
+    with db.get_conn() as conn:
+        total_stu = max(1, conn.execute("SELECT COUNT(*) FROM student_profiles WHERE college_id = ?", (college_id,)).fetchone()[0])
+        skills = conn.execute("SELECT student_id, skill, status FROM skill_verifications WHERE college_id = ?", (college_id,)).fetchall()
+        alerts = []
+        for sk in detected:
+            ver_cnt = len({s["student_id"] for s in skills if s["skill"].lower() == sk.lower() and s["status"] in ("VERIFIED", "ASSESSED")})
+            pct = round(100.0 * ver_cnt / total_stu, 1)
+            alerts.append({"skill": sk, "batch_verified_pct": pct, "training_alert": pct < 50.0})
+        db.append_ledger(conn, college_id, "INDUSTRY_GAP_SCANNED", claims["user_id"], {"detected_skills": detected})
+    return {"detected_skills": detected, "alerts": alerts}
+
+
+@app.post("/api/tp/drives/bulk-invite")
+def bulk_invite_recruiters(
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    invitations = body.get("invitations", [])
+    now = datetime.now(timezone.utc).isoformat()
+    created = []
+    with db.get_conn() as conn:
+        for item in invitations:
+            inv_id = f"inv-{secrets.token_hex(4)}"
+            email = str(item.get("recruiter_email", "")).strip().lower()
+            company = str(item.get("company_name", "Partner Corp")).strip()
+            slot = str(item.get("proposed_slot", "2026-10-15")).strip()
+            conn.execute(
+                "INSERT INTO recruiter_invitations (id, college_id, recruiter_email, company_name, proposed_slot, reply_status, created_at) VALUES (?, ?, ?, ?, ?, 'SENT', ?)",
+                (inv_id, college_id, email, company, slot, now),
+            )
+            created.append({"id": inv_id, "company_name": company, "proposed_slot": slot, "reply_status": "SENT"})
+        db.append_ledger(conn, college_id, "BULK_RECRUITER_INVITE", claims["user_id"], {"count": len(created)})
+    return {"sent_count": len(created), "invitations": created}
+
+
+@app.get("/api/tp/calendar")
+def get_tp_calendar(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN"))) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        drives = [dict(r) for r in conn.execute("SELECT id, company_name, role_title, slot_date, status FROM placement_drives WHERE college_id = ? ORDER BY slot_date ASC", (college_id,)).fetchall()]
+        invites = [dict(r) for r in conn.execute("SELECT id, company_name, proposed_slot, reply_status FROM recruiter_invitations WHERE college_id = ? ORDER BY proposed_slot ASC", (college_id,)).fetchall()]
+    return {"confirmed_drives": drives, "proposed_slots": invites}
+
+
+@app.get("/api/tp/mock-drive/reports")
+def tp_mock_drive_reports(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN"))) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        rows = [dict(r) for r in conn.execute("SELECT id, student_id, target_role, round1_score, round2_score, round3_score, total_score, created_at FROM mock_attempts WHERE college_id = ? ORDER BY created_at DESC LIMIT 100", (college_id,)).fetchall()]
+    return {"reports": rows}
+
+
+@app.post("/api/tp/integrations/erp-sync")
+def erp_sis_sync(
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    records = body.get("records", [])
+    updated = 0
+    with db.get_conn() as conn:
+        for rec in records:
+            sid = str(rec.get("student_id", ""))
+            cgpa = float(rec.get("cgpa", 0.0))
+            backlogs = int(rec.get("active_backlogs", 0))
+            cur = conn.execute("UPDATE student_profiles SET cgpa = ?, active_backlogs = ? WHERE id = ? AND college_id = ?", (cgpa, backlogs, sid, college_id))
+            updated += cur.rowcount
+        db.append_ledger(conn, college_id, "ERP_SIS_SYNCED", claims["user_id"], {"updated": updated})
+    return {"status": "SYNCED", "updated_records": updated}
+
+
+@app.post("/api/tp/integrations/skill-aliases")
+def add_skill_alias(
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    alias_name = str(body.get("alias_name", "")).strip()
+    canonical = str(body.get("canonical_skill", "")).strip()
+    if not alias_name or not canonical:
+        raise HTTPException(status_code=400, detail="alias_name and canonical_skill are required.")
+    aid = f"als-{secrets.token_hex(4)}"
+    now = datetime.now(timezone.utc).isoformat()
+    with db.get_conn() as conn:
+        conn.execute(
+            "INSERT INTO college_skill_aliases (id, college_id, alias_name, canonical_skill, created_at) VALUES (?, ?, ?, ?, ?)",
+            (aid, college_id, alias_name, canonical, now),
+        )
+        db.append_ledger(conn, college_id, "SKILL_ALIAS_ADDED", claims["user_id"], {"alias": alias_name, "canonical": canonical})
+    return {"id": aid, "alias_name": alias_name, "canonical_skill": canonical}
+
+
+@app.get("/api/admin/university/aggregate")
+def university_aggregate(claims: dict[str, Any] = Depends(_require_roles("SUPER_ADMIN", "COLLEGE_ADMIN"))) -> dict[str, Any]:
+    with db.get_conn() as conn:
+        colleges = conn.execute("SELECT id, name, status FROM colleges").fetchall()
+        agg = []
+        for c in colleges:
+            stu_cnt = conn.execute("SELECT COUNT(*) FROM student_profiles WHERE college_id = ?", (c["id"],)).fetchone()[0]
+            drv_cnt = conn.execute("SELECT COUNT(*) FROM placement_drives WHERE college_id = ?", (c["id"],)).fetchone()[0]
+            agg.append({"college_id": c["id"], "name": c["name"], "status": c["status"], "total_students": stu_cnt, "total_drives": drv_cnt})
+    return {"campuses": agg}
+
+
 @app.get("/api/recruiter/candidates")
 def recruiter_candidates(
     min_cgpa: float = 0.0,

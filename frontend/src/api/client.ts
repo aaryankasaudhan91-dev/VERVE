@@ -138,6 +138,21 @@ export const verveApi = {
   decideHitl: (token: string, hitlId: string, decision: "APPROVED" | "ADJUSTED" | "DISMISSED") =>
     request<any>(`/api/tp/hitl/${hitlId}/decide`, { method: "POST", body: JSON.stringify({ decision }) }, token),
   naacExport: (token: string) => request<any>("/api/tp/naac-export", {}, token),
+  importRosterCsv: (token: string, csv_text: string) =>
+    request<any>("/api/tp/roster/import-csv", { method: "POST", body: JSON.stringify({ csv_text }) }, token),
+  inviteStaff: (token: string, email: string, full_name: string, role: "TP_OFFICER" | "EVALUATOR") =>
+    request<any>("/api/tp/staff/invite", { method: "POST", body: JSON.stringify({ email, full_name, role }) }, token),
+  scanIndustryJd: (token: string, jd_text: string) =>
+    request<any>("/api/tp/industry-gap/scan", { method: "POST", body: JSON.stringify({ jd_text }) }, token),
+  bulkInviteRecruiters: (token: string, invitations: Array<{ recruiter_email: string; company_name: string; proposed_slot: string }>) =>
+    request<any>("/api/tp/drives/bulk-invite", { method: "POST", body: JSON.stringify({ invitations }) }, token),
+  getTpCalendar: (token: string) => request<any>("/api/tp/calendar", {}, token),
+  getTpMockDriveReports: (token: string) => request<any>("/api/tp/mock-drive/reports", {}, token),
+  erpSisSync: (token: string, records: Array<{ student_id: string; cgpa: number; active_backlogs: number }>) =>
+    request<any>("/api/tp/integrations/erp-sync", { method: "POST", body: JSON.stringify({ records }) }, token),
+  addSkillAlias: (token: string, alias_name: string, canonical_skill: string) =>
+    request<any>("/api/tp/integrations/skill-aliases", { method: "POST", body: JSON.stringify({ alias_name, canonical_skill }) }, token),
+  universityAggregate: (token: string) => request<any>("/api/admin/university/aggregate", {}, token),
   recruiterCandidates: (token: string, minCgpa = 0.0, verifiedOnly = true) =>
     request<any>(`/api/recruiter/candidates?min_cgpa=${minCgpa}&verified_only=${verifiedOnly}`, {}, token),
   evaluatorQueue: (token: string) => request<any>("/api/evaluator/queue", {}, token),
