@@ -13,15 +13,6 @@ import {
 import { MockDrivePage, StudentDashboardPage } from "./pages/StudentPages";
 import { PortalRoute, RegisterType, USER_ROLES } from "./types";
 
-const PORTAL_META: Record<string, { label: string; grad: string }> = {
-  "/student/dashboard": { label: "Student Readiness Hub", grad: "from-emerald-500 to-cyan-500" },
-  "/student/mock-drive": { label: "3-Round Coding Arena", grad: "from-cyan-500 to-violet-600" },
-  "/tp/dashboard": { label: "T&P Executive Command Center", grad: "from-blue-600 to-cyan-500" },
-  "/recruiter/candidates": { label: "Recruiter Talent Discovery", grad: "from-violet-600 to-fuchsia-500" },
-  "/evaluator/review/1": { label: "Faculty Rubric Workbench", grad: "from-emerald-500 to-amber-500" },
-  "/admin/dashboard": { label: "Super Admin & Audit Console", grad: "from-fuchsia-500 to-blue-600" }
-};
-
 const PUBLIC_NAV_ITEMS: Array<{ r: PortalRoute; label: string }> = [
   { r: "/", label: "Home" },
   { r: "/register", label: "Register" },
@@ -32,55 +23,64 @@ const PUBLIC_NAV_ITEMS: Array<{ r: PortalRoute; label: string }> = [
 
 const ROLE_NAV_ITEMS: Record<AuthUser["role"], Array<{ r: PortalRoute; label: string }>> = {
   STUDENT: [
-    { r: "/", label: "Home" },
-    { r: "/student/dashboard", label: "Readiness Hub" },
+    { r: "/student/dashboard", label: "Readiness Studio" },
     { r: "/student/mock-drive", label: "Coding Arena" },
+    { r: "/", label: "Showcase Home" },
     { r: "/privacy", label: "My Privacy" },
     { r: "/security", label: "Security" }
   ],
   TP_OFFICER: [
-    { r: "/", label: "Home" },
-    { r: "/tp/dashboard", label: "Command Center" },
+    { r: "/tp/dashboard", label: "T&P Command" },
+    { r: "/", label: "Showcase Home" },
     { r: "/terms", label: "Terms & Rules" },
     { r: "/privacy", label: "Privacy" },
     { r: "/security", label: "Security" }
   ],
   COLLEGE_ADMIN: [
-    { r: "/", label: "Home" },
     { r: "/tp/dashboard", label: "College Command" },
+    { r: "/", label: "Showcase Home" },
     { r: "/terms", label: "Terms & Rules" },
     { r: "/privacy", label: "Privacy" },
     { r: "/security", label: "Security" }
   ],
   EVALUATOR: [
-    { r: "/", label: "Home" },
     { r: "/evaluator/review/1", label: "Rubric Workbench" },
+    { r: "/", label: "Showcase Home" },
     { r: "/terms", label: "Terms & Rules" },
     { r: "/security", label: "Security" }
   ],
   RECRUITER: [
-    { r: "/", label: "Home" },
-    { r: "/recruiter/candidates", label: "Talent Discovery" },
-    { r: "/privacy", label: "Privacy & DPDP" },
+    { r: "/recruiter/candidates", label: "Talent Radar" },
+    { r: "/", label: "Showcase Home" },
+    { r: "/privacy", label: "Privacy" },
     { r: "/terms", label: "Terms" }
   ],
   SUPER_ADMIN: [
-    { r: "/", label: "Home" },
     { r: "/admin/dashboard", label: "Audit & Tenants" },
-    { r: "/security", label: "Security Stack" },
-    { r: "/privacy", label: "Privacy Vault" },
+    { r: "/", label: "Showcase Home" },
+    { r: "/security", label: "Security Matrix" },
+    { r: "/privacy", label: "Privacy Flow" },
     { r: "/terms", label: "Terms" }
   ]
 };
 
 const ROLE_NAV_GRAD: Record<AuthUser["role"], string> = {
-  STUDENT: "from-emerald-500 to-cyan-500",
-  TP_OFFICER: "from-cyan-500 to-blue-600",
-  COLLEGE_ADMIN: "from-blue-600 to-indigo-600",
-  EVALUATOR: "from-emerald-500 to-amber-500",
-  RECRUITER: "from-violet-600 to-fuchsia-500",
-  SUPER_ADMIN: "from-fuchsia-500 to-blue-600"
+  STUDENT: "from-emerald-400 to-cyan-500 text-slate-950",
+  TP_OFFICER: "from-cyan-500 to-blue-600 text-white",
+  COLLEGE_ADMIN: "from-blue-600 to-indigo-600 text-white",
+  EVALUATOR: "from-emerald-400 to-amber-500 text-slate-950",
+  RECRUITER: "from-violet-600 to-fuchsia-500 text-white",
+  SUPER_ADMIN: "from-fuchsia-500 to-blue-600 text-white"
 };
+
+const PORTAL_ROUTES_SET = new Set<PortalRoute>([
+  "/student/dashboard",
+  "/student/mock-drive",
+  "/tp/dashboard",
+  "/recruiter/candidates",
+  "/evaluator/review/1",
+  "/admin/dashboard"
+]);
 
 export default function App() {
   const [route, setRoute] = useState<PortalRoute>("/");
@@ -96,7 +96,6 @@ export default function App() {
     return raw ? (JSON.parse(raw) as AuthUser) : null;
   });
 
-  // Login / MFA / Forgot Password state
   const [selectedRole, setSelectedRole] = useState<string>("STUDENT");
   const [email, setEmail] = useState("aarav.sharma@nitdemo.ac.in");
   const [password, setPassword] = useState("");
@@ -106,7 +105,6 @@ export default function App() {
   const [authMsg, setAuthMsg] = useState("");
   const [authErr, setAuthErr] = useState("");
 
-  // Registration forms state
   const [regStatus, setRegStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [stuForm, setStuForm] = useState({
     full_name: "",
@@ -150,7 +148,6 @@ export default function App() {
     password: ""
   });
 
-  // Live portal data state
   const [portalData, setPortalData] = useState<any>(null);
   const [portalErr, setPortalErr] = useState("");
   const [actionMsg, setActionMsg] = useState("");
@@ -325,7 +322,7 @@ export default function App() {
         setRegStatus({ ok: true, text: `${res.message} (Status: ${res.status})` });
       } else if (registerType === "college") {
         const res = await verveApi.registerCollege(colForm);
-        setRegStatus({ ok: true, text: `${res.message} · College ID: ${res.college_id}` });
+        setRegStatus({ ok: true, text: `${res.message} • College ID: ${res.college_id}` });
         loadColleges();
       } else if (registerType === "staff") {
         const res = await verveApi.registerStaff(staffForm);
@@ -339,235 +336,214 @@ export default function App() {
     }
   };
 
-  const renderPortalWorkspace = () => {
-    if (!user || !token) {
-      return (
-        <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
-          <div className="prism-frame-card p-8 space-y-4">
-            <h1 className="font-headline font-bold text-2xl">Sign In Required</h1>
-            <p className="text-sm text-[var(--verve-text-muted)]">
-              Sign in with a demo account or register a new institution/user to open your live workspace.
-            </p>
-            <button
-              onClick={() => setRoute("/login")}
-              className="sharp-btn px-6 py-3 bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 text-white text-xs font-bold"
-            >
-              Go to Sign In Vault →
-            </button>
-          </div>
-        </div>
-      );
-    }
+  const isPortalView = Boolean(user && token && PORTAL_ROUTES_SET.has(route));
+  const activeNavItems = user ? ROLE_NAV_ITEMS[user.role] : PUBLIC_NAV_ITEMS;
+  const activeGrad = user ? ROLE_NAV_GRAD[user.role] : "from-emerald-400 via-cyan-500 to-blue-600 text-slate-950";
 
-    const meta = PORTAL_META[route] || { label: "VERVE Workspace", grad: "from-cyan-500 to-blue-600" };
-
+  /* SHELL B: LEFT VERTICAL APP-SHELL SIDEBAR FOR LOGGED-IN PORTAL VIEWS */
+  if (isPortalView && user && token) {
     return (
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6 w-full">
-        {/* Role Workspace Top Strip */}
-        <div className="sharp-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className={`w-2 h-10 rounded-full bg-gradient-to-b ${meta.grad}`} />
-            <div>
-              <div className="font-mono text-[10px] uppercase tracking-wider font-bold text-[var(--verve-text-muted)]">
-                {meta.label} · {user.college_name}
+      <div className="min-h-screen flex flex-col lg:flex-row prism-beam-bg text-[var(--verve-text)]">
+        {/* Left Vertical Obsidian Sidebar */}
+        <aside className="lg:w-64 bg-[#060918] text-white border-b lg:border-b-0 lg:border-r border-cyan-500/25 p-5 flex flex-col justify-between gap-6 shrink-0">
+          <div className="space-y-6">
+            <button onClick={() => setRoute("/")} className="flex items-center gap-3 text-left w-full">
+              <div className="w-10 h-10 rounded-xl bg-white p-1 shrink-0">
+                <img src="/verve-logo.svg" alt="VERVE" className="w-full h-full object-contain" />
               </div>
-              <div className="font-headline font-bold text-lg">
-                {user.full_name} <span className="font-mono text-xs text-[var(--verve-text-muted)]">({user.role})</span>
+              <div>
+                <div className="font-headline font-bold text-base tracking-tight">VERVE OS</div>
+                <div className="font-mono text-[10px] text-cyan-300 flex items-center gap-1.5">
+                  <span className={`w-1.5 h-1.5 rounded-full ${backendStatus === "online" ? "bg-emerald-400 animate-pulse" : "bg-amber-400"}`} />
+                  {user.college_id}
+                </div>
               </div>
+            </button>
+
+            {/* User Identity Card */}
+            <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1">
+              <span className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-gradient-to-r ${ROLE_NAV_GRAD[user.role]}`}>
+                {user.role}
+              </span>
+              <div className="font-headline font-bold text-sm truncate pt-1">{user.full_name}</div>
+              <div className="font-mono text-[10px] text-slate-400 truncate">{user.college_name}</div>
             </div>
+
+            {/* Role-Specific Vertical Nav */}
+            <nav className="flex lg:flex-col flex-wrap gap-1.5">
+              {activeNavItems.map((item) => {
+                const active = route === item.r;
+                return (
+                  <button
+                    key={`${item.r}-${item.label}`}
+                    onClick={() => setRoute(item.r)}
+                    className={`px-3.5 py-2.5 rounded-xl text-left text-xs font-headline font-bold transition-all ${
+                      active
+                        ? `bg-gradient-to-r ${ROLE_NAV_GRAD[user.role]} shadow-lg`
+                        : "text-slate-300 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </nav>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {user.role === "STUDENT" && (
-              <>
-                <button
-                  onClick={() => setRoute("/student/dashboard")}
-                  className={`sharp-btn px-3.5 py-1.5 text-xs font-bold ${
-                    route === "/student/dashboard"
-                      ? "bg-gradient-to-r from-emerald-500 to-cyan-500 text-white"
-                      : "bg-[var(--verve-surface)]"
-                  }`}
-                >
-                  Readiness Hub
-                </button>
-                <button
-                  onClick={() => setRoute("/student/mock-drive")}
-                  className={`sharp-btn px-3.5 py-1.5 text-xs font-bold ${
-                    route === "/student/mock-drive"
-                      ? "bg-gradient-to-r from-cyan-500 to-violet-600 text-white"
-                      : "bg-[var(--verve-surface)]"
-                  }`}
-                >
-                  Coding Arena
-                </button>
-              </>
-            )}
-            <button onClick={refreshPortalData} className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]">
-              Refresh
+          <div className="flex lg:flex-col gap-2 pt-4 border-t border-white/10">
+            <button
+              onClick={() => setDarkMode((d) => !d)}
+              className="w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-bold"
+            >
+              {darkMode ? "☀ Switch to Light" : "☾ Switch to Dark"}
             </button>
             <button
               onClick={handleLogout}
-              className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)]"
+              className="w-full py-2 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-rose-200 text-xs font-bold"
             >
               Sign Out
             </button>
           </div>
-        </div>
+        </aside>
 
-        {actionMsg && (
-          <div className="p-3.5 rounded-xl border border-[var(--status-verified-border)] bg-[var(--status-verified-bg)] text-[var(--status-verified-text)] text-xs font-semibold">
-            {actionMsg}
-          </div>
-        )}
-        {portalErr && (
-          <div className="p-3.5 rounded-xl border border-[var(--status-disputed-border)] bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)] text-xs font-semibold">
-            {portalErr}
-          </div>
-        )}
+        {/* Portal Main Workspace */}
+        <main className="flex-1 p-4 sm:p-8 max-w-6xl w-full mx-auto space-y-5">
+          {actionMsg && (
+            <div className="p-3.5 rounded-2xl border border-[var(--status-verified-border)] bg-[var(--status-verified-bg)] text-[var(--status-verified-text)] text-xs font-semibold">
+              {actionMsg}
+            </div>
+          )}
+          {portalErr && (
+            <div className="p-3.5 rounded-2xl border border-[var(--status-disputed-border)] bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)] text-xs font-semibold">
+              {portalErr}
+            </div>
+          )}
 
-        {route === "/student/dashboard" && portalData && (
-          <StudentDashboardPage
-            token={token}
-            user={user}
-            portalData={portalData}
-            newSkill={newSkill}
-            setNewSkill={setNewSkill}
-            appealReason={appealReason}
-            setAppealReason={setAppealReason}
-            setActionMsg={setActionMsg}
-            refreshPortalData={refreshPortalData}
-            onLogout={handleLogout}
-            onNavigate={setRoute}
-          />
-        )}
+          {route === "/student/dashboard" && portalData && (
+            <StudentDashboardPage
+              token={token}
+              user={user}
+              portalData={portalData}
+              newSkill={newSkill}
+              setNewSkill={setNewSkill}
+              appealReason={appealReason}
+              setAppealReason={setAppealReason}
+              setActionMsg={setActionMsg}
+              refreshPortalData={refreshPortalData}
+              onLogout={handleLogout}
+              onNavigate={setRoute}
+            />
+          )}
 
-        {route === "/student/mock-drive" && portalData && (
-          <MockDrivePage
-            token={token}
-            mockCode={mockCode}
-            setMockCode={setMockCode}
-            textOnlyMock={textOnlyMock}
-            setTextOnlyMock={setTextOnlyMock}
-            setActionMsg={setActionMsg}
-            onNavigate={setRoute}
-          />
-        )}
+          {route === "/student/mock-drive" && portalData && (
+            <MockDrivePage
+              token={token}
+              mockCode={mockCode}
+              setMockCode={setMockCode}
+              textOnlyMock={textOnlyMock}
+              setTextOnlyMock={setTextOnlyMock}
+              setActionMsg={setActionMsg}
+              onNavigate={setRoute}
+            />
+          )}
 
-        {route === "/tp/dashboard" && portalData && (
-          <TpDashboardPage
-            token={token}
-            portalData={portalData}
-            newDrive={newDrive}
-            setNewDrive={setNewDrive}
-            setActionMsg={setActionMsg}
-            refreshPortalData={refreshPortalData}
-          />
-        )}
+          {route === "/tp/dashboard" && portalData && (
+            <TpDashboardPage
+              token={token}
+              portalData={portalData}
+              newDrive={newDrive}
+              setNewDrive={setNewDrive}
+              setActionMsg={setActionMsg}
+              refreshPortalData={refreshPortalData}
+            />
+          )}
 
-        {route === "/recruiter/candidates" && portalData && <RecruiterCandidatesPage portalData={portalData} />}
+          {route === "/recruiter/candidates" && portalData && <RecruiterCandidatesPage portalData={portalData} />}
 
-        {route === "/evaluator/review/1" && portalData && (
-          <EvaluatorReviewPage
-            token={token}
-            portalData={portalData}
-            setActionMsg={setActionMsg}
-            refreshPortalData={refreshPortalData}
-          />
-        )}
+          {route === "/evaluator/review/1" && portalData && (
+            <EvaluatorReviewPage
+              token={token}
+              portalData={portalData}
+              setActionMsg={setActionMsg}
+              refreshPortalData={refreshPortalData}
+            />
+          )}
 
-        {route === "/admin/dashboard" && portalData && (
-          <AdminDashboardPage
-            token={token}
-            portalData={portalData}
-            setActionMsg={setActionMsg}
-            refreshPortalData={refreshPortalData}
-          />
-        )}
+          {route === "/admin/dashboard" && portalData && (
+            <AdminDashboardPage
+              token={token}
+              portalData={portalData}
+              setActionMsg={setActionMsg}
+              refreshPortalData={refreshPortalData}
+            />
+          )}
+        </main>
       </div>
     );
-  };
+  }
 
+  /* SHELL A: FLOATING CENTERED CAPSULE DOCK FOR PUBLIC / AUTH ROUTES */
   return (
-    <div className="min-h-screen flex flex-col verve-light-bg text-[var(--verve-text)]">
-      {/* Top 3px Prism Ribbon Accent Line */}
-      <div className="prism-topbar-line w-full sticky top-0 z-50" />
-
-      {/* Glassmorphic Prism Navbar */}
-      <header className="sticky top-[3px] z-50 border-b border-[var(--verve-border)] bg-[var(--verve-surface)] backdrop-blur-xl px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        <button onClick={() => setRoute("/")} className="flex items-center gap-3 text-left group">
-          <div className="p-1 rounded-xl bg-white border border-cyan-500/40 shadow-sm group-hover:border-fuchsia-500/60 transition-colors">
-            <img src="/verve-logo.svg" alt="VERVE Logo" className="w-9 h-9 object-contain" />
-          </div>
-          <div className="leading-tight">
-            <div className="font-headline font-bold text-sm tracking-tight flex items-center gap-1.5">
-              <span>VERVE</span>
-              <span className="prism-skew-badge px-1.5 py-0.5 bg-gradient-to-r from-cyan-500/15 to-fuchsia-500/15 border border-cyan-500/35 font-mono text-[9px] font-bold text-cyan-700 dark:text-cyan-300">
-                <span>PRISM</span>
-              </span>
+    <div className="min-h-screen flex flex-col prism-beam-bg text-[var(--verve-text)]">
+      <div className="px-4 sm:px-6 pt-4 sticky top-0 z-50">
+        <header className="max-w-5xl mx-auto prism-glass px-4 py-2 rounded-full flex flex-wrap items-center justify-between gap-3">
+          <button onClick={() => setRoute("/")} className="flex items-center gap-2.5 text-left pl-1">
+            <div className="w-9 h-9 rounded-full bg-white p-1 border border-cyan-500/40 shadow-sm">
+              <img src="/verve-logo.svg" alt="VERVE" className="w-full h-full object-contain" />
             </div>
-            <div className="font-mono text-[10px] text-[var(--verve-text-muted)] flex items-center gap-1.5">
-              <span className={`w-1.5 h-1.5 rounded-full ${backendStatus === "online" ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`} />
-              <span>API {backendStatus === "online" ? "Connected" : backendStatus}</span>
+            <div className="leading-tight hidden sm:block">
+              <div className="font-headline font-extrabold text-sm tracking-tight">VERVE</div>
+              <div className="font-mono text-[9px] text-[var(--verve-text-muted)] flex items-center gap-1">
+                <span className={`w-1.5 h-1.5 rounded-full ${backendStatus === "online" ? "bg-emerald-500" : "bg-amber-500"}`} />
+                {backendStatus}
+              </div>
             </div>
-          </div>
-        </button>
-
-        {/* Account-Adaptive Top Navigation Pills */}
-        <nav className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[var(--verve-surface-elevated)] border border-[var(--verve-border)]">
-          {(user ? ROLE_NAV_ITEMS[user.role] : PUBLIC_NAV_ITEMS).map((item) => {
-            const active = route === item.r;
-            const activeGrad = user ? ROLE_NAV_GRAD[user.role] : "from-emerald-400 via-cyan-500 to-blue-600";
-            return (
-              <button
-                key={`${item.r}-${item.label}`}
-                onClick={() => setRoute(item.r)}
-                className={`px-3.5 py-1.5 text-xs font-headline font-bold rounded-lg transition-all ${
-                  active
-                    ? `bg-gradient-to-r ${activeGrad} text-white shadow-md`
-                    : "text-[var(--verve-text-muted)] hover:text-[var(--verve-text)]"
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setDarkMode((d) => !d)}
-            className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface-elevated)]"
-          >
-            {darkMode ? "☀ Light" : "☾ Dark"}
           </button>
-          {user ? (
-            <>
+
+          <nav className="flex flex-wrap items-center gap-1">
+            {activeNavItems.map((item) => {
+              const active = route === item.r;
+              return (
+                <button
+                  key={`${item.r}-${item.label}`}
+                  onClick={() => setRoute(item.r)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-headline font-bold transition-all ${
+                    active ? `bg-gradient-to-r ${activeGrad} shadow` : "text-[var(--verve-text-muted)] hover:text-[var(--verve-text)]"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => setDarkMode((d) => !d)}
+              className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface-elevated)]"
+            >
+              {darkMode ? "☀" : "☾"}
+            </button>
+            {user ? (
               <button
                 onClick={() => routeToRoleHome(user.role)}
-                className={`prism-glow-btn px-3.5 py-1.5 bg-gradient-to-r ${ROLE_NAV_GRAD[user.role]} text-white text-xs font-bold`}
+                className={`prism-glow-btn px-4 py-1.5 bg-gradient-to-r ${ROLE_NAV_GRAD[user.role]} text-xs font-bold`}
               >
-                {user.full_name} ({user.role})
+                Open Portal →
               </button>
+            ) : (
               <button
-                onClick={handleLogout}
-                className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]"
+                onClick={() => setRoute("/login")}
+                className="prism-glow-btn px-4 py-1.5 bg-gradient-to-r from-cyan-500 via-blue-600 to-fuchsia-500 text-white text-xs font-bold"
               >
-                Sign Out
+                Sign In
               </button>
-            </>
-          ) : (
-            <button
-              onClick={() => setRoute("/login")}
-              className="prism-glow-btn px-4 py-1.5 bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 text-white text-xs font-bold"
-            >
-              Sign In
-            </button>
-          )}
-        </div>
-      </header>
+            )}
+          </div>
+        </header>
+      </div>
 
-      {/* Main Content */}
-      <div className="flex-1 relative flex flex-col">
+      <div className="flex-1 flex flex-col">
         {route === "/" ? (
           <HomePage onNavigate={handleHomeNavigate} />
         ) : route === "/login" ? (
@@ -617,7 +593,18 @@ export default function App() {
         ) : route === "/privacy" || route === "/terms" || route === "/security" ? (
           <InfoPages route={route} onNavigate={setRoute} />
         ) : (
-          renderPortalWorkspace()
+          <div className="max-w-md mx-auto px-4 py-20 text-center">
+            <div className="prism-neon-card p-8 space-y-4">
+              <h1 className="font-headline font-bold text-2xl">Sign In Required</h1>
+              <p className="text-xs text-[var(--verve-text-muted)]">Sign in to enter this workspace.</p>
+              <button
+                onClick={() => setRoute("/login")}
+                className="prism-glow-btn px-6 py-3 bg-gradient-to-r from-cyan-500 to-fuchsia-500 text-white text-xs font-bold"
+              >
+                Go to Sign In →
+              </button>
+            </div>
+          </div>
         )}
       </div>
     </div>

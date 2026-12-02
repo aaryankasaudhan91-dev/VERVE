@@ -6,316 +6,212 @@ interface InfoPagesProps {
   onNavigate: (route: PortalRoute) => void;
 }
 
-const PRIVACY_ACCORDIONS = [
-  {
-    id: "consent",
-    title: "1. Granular Read-Only Consent",
-    pill: "Revocable Anytime",
-    body: "Students explicitly choose whether to connect GitHub or LeetCode evidence. You can pause, enable, or revoke connector access with a single click from your Readiness Hub."
-  },
-  {
-    id: "silos",
-    title: "2. College-Isolated Data Silos",
-    pill: "Zero Cross-Tenant Leaks",
-    body: "Each institution operates in its own isolated tenant boundary enforced at the database layer. Student portfolios, academic records, and placement drives never mix across colleges."
-  },
-  {
-    id: "erasure",
-    title: "3. Right to Erasure & Portability",
-    pill: "DPDP Act 2023",
-    body: "Students and institutions can download a full JSON portability archive or trigger account erasure with verifiable deletion confirmation in the compliance log."
-  }
-];
-
-const TERMS_CLAUSES = [
-  {
-    id: "evidence",
-    stakeholder: "Students",
-    title: "1. Authentic Skill Evidence",
-    body: "Submissions, project repositories, and lab evaluations must represent original work. Fabricated metrics or tampered records immediately invalidate verification status."
-  },
-  {
-    id: "hitl",
-    stakeholder: "Faculty & T&P",
-    title: "2. Human-in-the-Loop Decisions",
-    body: "Automated eligibility and skill checks provide plain-English explanations. Final academic exceptions and placement appeals are always reviewed and signed off by T&P officers or faculty."
-  },
-  {
-    id: "appeals",
-    stakeholder: "All Campuses",
-    title: "3. Student Appeal Rights",
-    body: "Any student marked ineligible for a campus drive sees exact unmet criteria and may submit a formal review request directly to their college placement cell."
-  },
-  {
-    id: "fairness",
-    stakeholder: "Recruiters",
-    title: "4. Merit-Only Discovery",
-    body: "Recruiters filter candidates by verified skills and evidence completeness within authorized college tenants—never by opaque black-box scores."
-  }
-];
-
 export const InfoPages: React.FC<InfoPagesProps> = ({ route, onNavigate }) => {
-  const [openAcc, setOpenAcc] = useState<string>("consent");
+  const [simGh, setSimGh] = useState(true);
+  const [simLc, setSimLc] = useState(false);
 
-  const topSwitch = (
+  const switcher = (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <button
-        type="button"
-        onClick={() => onNavigate("/")}
-        className="sharp-btn px-4 py-2 text-xs font-bold bg-[var(--verve-surface)]"
-      >
-        ← Back to Home
+      <button type="button" onClick={() => onNavigate("/")} className="sharp-btn px-4 py-2 text-xs font-bold bg-[var(--verve-surface)]">
+        ← Home
       </button>
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => onNavigate("/privacy")}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            route === "/privacy"
-              ? "prism-glow-btn bg-gradient-to-r from-emerald-400 to-cyan-500 text-slate-950"
-              : "sharp-btn bg-[var(--verve-surface)]"
-          }`}
-        >
-          Privacy Vault
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate("/terms")}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            route === "/terms"
-              ? "prism-glow-btn bg-gradient-to-r from-blue-600 to-indigo-600 text-white"
-              : "sharp-btn bg-[var(--verve-surface)]"
-          }`}
-        >
-          Terms Charter
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate("/security")}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            route === "/security"
-              ? "prism-glow-btn bg-gradient-to-r from-violet-600 to-fuchsia-500 text-white"
-              : "sharp-btn bg-[var(--verve-surface)]"
-          }`}
-        >
-          Security Stack
-        </button>
+      <div className="flex gap-1.5 p-1 rounded-full bg-[var(--verve-surface)] border border-[var(--verve-border)]">
+        {[
+          { r: "/privacy" as const, label: "Privacy Flow", grad: "from-emerald-400 to-cyan-500 text-slate-950" },
+          { r: "/terms" as const, label: "Terms Magazine", grad: "from-blue-600 to-indigo-600 text-white" },
+          { r: "/security" as const, label: "Security Matrix", grad: "from-violet-600 to-fuchsia-500 text-white" }
+        ].map((t) => (
+          <button
+            key={t.r}
+            type="button"
+            onClick={() => onNavigate(t.r)}
+            className={`px-4 py-1.5 rounded-full text-xs font-headline font-bold transition-all ${
+              route === t.r ? `bg-gradient-to-r ${t.grad} shadow` : "text-[var(--verve-text-muted)] hover:text-[var(--verve-text)]"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
     </div>
   );
 
-  /* LAYOUT 1: /privacy — Mint-Cyan DPDP Sovereign Consent Vault */
+  /* LAYOUT 1: /privacy — Interactive Data Flow + Consent Simulator */
   if (route === "/privacy") {
     return (
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8 w-full">
-        {topSwitch}
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-7 w-full">
+        {switcher}
 
-        <div className="prism-neon-card p-7 sm:p-9 space-y-4">
+        <div className="prism-glass p-7 sm:p-9 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-              INDIA DPDP ACT 2023 • SOVEREIGN CONSENT VAULT
+            <span className="px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35">
+              INDIA DPDP ACT 2023 • DATA FLOW ARCHITECTURE
             </span>
-            <span className="font-mono text-xs text-cyan-600 dark:text-cyan-400 font-bold">Region: ap-south-1</span>
+            <span className="font-mono text-xs text-cyan-600 dark:text-cyan-400 font-bold">Zero Brokering</span>
           </div>
-          <h1 className="font-headline font-bold text-3xl sm:text-4xl">
-            Privacy Policy &amp; <span className="prism-gradient-text">Data Consent</span>
+
+          <h1 className="font-headline font-extrabold text-3xl sm:text-4xl">
+            How Your Data Moves Inside <span className="prism-gradient-text">VERVE</span>
           </h1>
-          <p className="text-sm text-[var(--verve-text-muted)] max-w-3xl leading-relaxed">
-            Your code, academic records, and personal data stay strictly inside your college silo. Nothing is sold, brokered, or trained on without explicit, revocable consent.
-          </p>
+
+          {/* 3-Node Connected Flow Diagram */}
+          <div className="grid md:grid-cols-3 gap-4 items-center">
+            <div className="p-5 rounded-2xl bg-[#060918] text-white border border-emerald-400/40 space-y-2">
+              <div className="font-mono text-[10px] text-emerald-300 font-bold">NODE 01 • SOURCE</div>
+              <div className="font-headline font-bold text-base">Your Code &amp; Projects</div>
+              <p className="text-xs text-slate-300">GitHub commits and lab submissions stay under your explicit consent toggle.</p>
+            </div>
+            <div className="p-5 rounded-2xl bg-[#060918] text-white border border-cyan-400/40 space-y-2">
+              <div className="font-mono text-[10px] text-cyan-300 font-bold">NODE 02 • GUARDRAIL</div>
+              <div className="font-headline font-bold text-base">Read-Only Verification</div>
+              <p className="text-xs text-slate-300">No write scopes, no keystroke logging, and instant 1-click revocation anytime.</p>
+            </div>
+            <div className="p-5 rounded-2xl bg-[#060918] text-white border border-blue-500/40 space-y-2">
+              <div className="font-mono text-[10px] text-blue-300 font-bold">NODE 03 • STORAGE</div>
+              <div className="font-headline font-bold text-base">Isolated College Silo</div>
+              <p className="text-xs text-slate-300">Row-level isolation guarantees zero cross-college mixing or unauthorized sharing.</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Interactive Consent Simulator + Matrix */}
+        <div className="grid lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-6 prism-neon-card p-6 space-y-4">
+            <div className="font-mono text-xs font-bold uppercase text-cyan-600 dark:text-cyan-400">
+              Interactive Consent Preview
+            </div>
+            <p className="text-xs text-[var(--verve-text-muted)]">
+              In your Student Studio, you control each external evidence connector independently:
+            </p>
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={() => setSimGh((v) => !v)}
+                className="w-full p-3.5 rounded-2xl border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] flex items-center justify-between text-xs font-bold"
+              >
+                <span>GitHub Read-Only Evidence</span>
+                <span className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] ${simGh ? "bg-emerald-500 text-slate-950" : "bg-slate-500/30"}`}>
+                  {simGh ? "GRANTED" : "REVOKED"}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSimLc((v) => !v)}
+                className="w-full p-3.5 rounded-2xl border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] flex items-center justify-between text-xs font-bold"
+              >
+                <span>LeetCode Contest Telemetry</span>
+                <span className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] ${simLc ? "bg-emerald-500 text-slate-950" : "bg-slate-500/30"}`}>
+                  {simLc ? "GRANTED" : "REVOKED"}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6 prism-glass p-6 space-y-3">
+            <div className="font-mono text-xs font-bold uppercase text-emerald-600 dark:text-emerald-400">
+              Portability &amp; Erasure Rights
+            </div>
+            <div className="p-3.5 rounded-2xl bg-[var(--status-verified-bg)] border border-[var(--status-verified-border)] text-xs">
+              <div className="font-bold text-[var(--status-verified-text)]">✓ Full JSON Portability Export</div>
+              <p className="text-[var(--verve-text-muted)] mt-1">Download all verified skill records and consent logs in one click.</p>
+            </div>
+            <div className="p-3.5 rounded-2xl bg-[var(--status-disputed-bg)] border border-[var(--status-disputed-border)] text-xs">
+              <div className="font-bold text-[var(--status-disputed-text)]">✓ Permanent Account Erasure</div>
+              <p className="text-[var(--verve-text-muted)] mt-1">Anonymizes personal identifiers and revokes active tokens immediately.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* LAYOUT 2: /terms — Editorial 2-Column Magazine Charter */
+  if (route === "/terms") {
+    const clauses = [
+      { n: "01", tag: "Students", title: "Authentic Skill Evidence", body: "Submissions, project repositories, and lab evaluations must represent original engineering work. Tampered metrics invalidate verification status." },
+      { n: "02", tag: "Faculty & T&P", title: "Human-in-the-Loop Decisions", body: "Automated checks explain rules in plain English. Final academic exceptions and placement appeals always remain with human T&P officers." },
+      { n: "03", tag: "Campus Fairness", title: "Transparent Appeal Rights", body: "Students marked ineligible for a drive see the exact unmet rule and can submit a formal review appeal directly to their placement cell." },
+      { n: "04", tag: "Recruiters", title: "Merit-First Discovery", body: "Recruiters shortlist candidates using verified skill proofs and completeness ratios within authorized college tenants." }
+    ];
+
+    return (
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-7 w-full">
+        {switcher}
+
+        <div className="border-b-2 border-[var(--verve-border)] pb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <span className="font-mono text-xs font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400">
+              VERVE CHARTER • EDITION 2.4
+            </span>
+            <h1 className="font-headline font-extrabold text-4xl sm:text-5xl mt-1">Platform Terms &amp; Rules</h1>
+          </div>
+          <div className="px-4 py-2 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-mono text-xs font-bold">
+            Human Authority Always Prevails
+          </div>
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-6">
+          {clauses.map((c) => (
+            <article key={c.n} className="prism-glass p-6 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="font-headline font-extrabold text-4xl prism-gradient-text">{c.n}</span>
+                <span className="px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30">
+                  {c.tag}
+                </span>
+              </div>
+              <h2 className="font-headline font-bold text-xl">{c.title}</h2>
+              <p className="text-sm text-[var(--verve-text-muted)] leading-relaxed">{c.body}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  /* LAYOUT 3: /security — Dark Obsidian Concentric Defense Matrix */
+  return (
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-7 w-full">
+      {switcher}
+
+      <div className="rounded-3xl bg-[#040714] text-white p-7 sm:p-10 border border-fuchsia-500/40 shadow-2xl space-y-8 relative overflow-hidden">
+        <div className="grid lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-3">
+            <span className="px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-400/40">
+              CRYPTOGRAPHIC SECURITY MATRIX
+            </span>
+            <h1 className="font-headline font-extrabold text-3xl sm:text-4xl">Zero-Trust Tenant &amp; Ledger Defense</h1>
+            <p className="text-sm text-slate-300 leading-relaxed">
+              Every institution operates behind row-level tenant checks, mandatory 6-digit MFA for privileged accounts, and an append-only SHA-256 hash chain.
+            </p>
+          </div>
+
+          {/* Concentric Defense SVG Emblem */}
+          <div className="lg:col-span-5 flex justify-center">
+            <svg viewBox="0 0 200 200" className="w-44 h-44">
+              <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(232,121,249,0.35)" strokeWidth="2" strokeDasharray="6 6" />
+              <circle cx="100" cy="100" r="64" fill="none" stroke="rgba(124,58,237,0.55)" strokeWidth="2.5" />
+              <circle cx="100" cy="100" r="40" fill="none" stroke="rgba(0,229,255,0.8)" strokeWidth="3" />
+              <text x="100" y="96" textAnchor="middle" fill="#00E5FF" fontSize="13" fontWeight="bold" fontFamily="monospace">SHA-256</text>
+              <text x="100" y="114" textAnchor="middle" fill="#E879F9" fontSize="10" fontFamily="monospace">VERIFIED</text>
+            </svg>
+          </div>
         </div>
 
         <div className="grid md:grid-cols-3 gap-4">
-          {[
-            { num: "01", title: "Read-Only Connectors", desc: "GitHub & LeetCode tokens never request write scopes.", grad: "from-emerald-400 to-teal-500" },
-            { num: "02", title: "Hermetic College Silos", desc: "Row-level tenant isolation separates every institution.", grad: "from-cyan-400 to-blue-600" },
-            { num: "03", title: "1-Click Erasure & Export", desc: "Export your JSON record or erase your account anytime.", grad: "from-blue-600 to-violet-600" }
-          ].map((p) => (
-            <div key={p.num} className="prism-glass p-5 space-y-2.5">
-              <span className={`inline-block px-2.5 py-0.5 rounded-lg bg-gradient-to-r ${p.grad} text-white font-mono text-[11px] font-bold`}>
-                PILLAR {p.num}
-              </span>
-              <div className="font-headline font-bold text-base">{p.title}</div>
-              <p className="text-xs text-[var(--verve-text-muted)] leading-relaxed">{p.desc}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className="grid lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-7 space-y-3">
-            <h2 className="font-headline font-bold text-lg">Plain-English Consent Controls</h2>
-            {PRIVACY_ACCORDIONS.map((item) => {
-              const open = openAcc === item.id;
-              return (
-                <div key={item.id} className="sharp-card overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => setOpenAcc(open ? "" : item.id)}
-                    className="w-full p-4 flex items-center justify-between text-left gap-3 hover:bg-[var(--verve-surface-elevated)] transition-colors"
-                  >
-                    <span className="font-headline font-bold text-sm">{item.title}</span>
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 shrink-0">
-                      {item.pill}
-                    </span>
-                  </button>
-                  {open && (
-                    <div className="px-4 pb-4 pt-2 text-xs text-[var(--verve-text-muted)] leading-relaxed border-t border-[var(--verve-border)]">
-                      {item.body}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+          <div className="p-5 rounded-2xl bg-white/5 border border-cyan-400/35 space-y-1.5">
+            <div className="font-mono text-[11px] text-cyan-300 font-bold">RING 01 • MFA PERIMETER</div>
+            <div className="font-headline font-bold">6-Digit OTP + Session Revoke</div>
+            <p className="text-xs text-slate-300">Suspending a tenant invalidates active sessions immediately.</p>
           </div>
-
-          <div className="lg:col-span-5 prism-glass p-6 space-y-4">
-            <div className="font-mono text-xs font-bold uppercase text-emerald-600 dark:text-emerald-400">
-              Data Collection Matrix
-            </div>
-            <div className="space-y-2.5 text-xs">
-              <div className="p-3.5 rounded-xl bg-[var(--status-verified-bg)] border border-[var(--status-verified-border)]">
-                <div className="font-bold text-[var(--status-verified-text)] mb-1">✓ What VERVE Stores</div>
-                <p className="text-[var(--verve-text-muted)]">Verified project links, faculty rubric scores, consent timestamps, and institutional academic eligibility.</p>
-              </div>
-              <div className="p-3.5 rounded-xl bg-[var(--status-disputed-bg)] border border-[var(--status-disputed-border)]">
-                <div className="font-bold text-[var(--status-disputed-text)] mb-1">✕ What VERVE Never Touches</div>
-                <p className="text-[var(--verve-text-muted)]">Zero keystroke spying, zero ad tracking, zero third-party data brokering, zero minor behavioral profiling.</p>
-              </div>
-            </div>
+          <div className="p-5 rounded-2xl bg-white/5 border border-violet-400/35 space-y-1.5">
+            <div className="font-mono text-[11px] text-violet-300 font-bold">RING 02 • ROW ISOLATION</div>
+            <div className="font-headline font-bold">Cross-College Fail-Closed</div>
+            <p className="text-xs text-slate-300">Queries bind strictly to server-derived college tenant IDs.</p>
           </div>
-        </div>
-      </div>
-    );
-  }
-
-  /* LAYOUT 2: /terms — Cobalt-Indigo Sticky TOC Charter */
-  if (route === "/terms") {
-    return (
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8 w-full">
-        {topSwitch}
-
-        <div className="grid lg:grid-cols-12 gap-6 items-start">
-          <aside className="lg:col-span-4 prism-glass p-6 space-y-4 lg:sticky lg:top-24">
-            <span className="inline-block px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-blue-600/15 text-blue-700 dark:text-blue-300 border border-blue-500/30">
-              PLATFORM CHARTER v2.4
-            </span>
-            <h1 className="font-headline font-bold text-2xl sm:text-3xl">Terms of Service</h1>
-            <p className="text-xs text-[var(--verve-text-muted)] leading-relaxed">
-              Clear rules for students, colleges, faculty evaluators, and visiting recruiters.
-            </p>
-            <nav className="space-y-1.5 pt-2 border-t border-[var(--verve-border)]">
-              {TERMS_CLAUSES.map((c) => (
-                <a
-                  key={c.id}
-                  href={`#clause-${c.id}`}
-                  className="block px-3 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--verve-surface-elevated)] border border-transparent hover:border-[var(--verve-border)] transition-colors"
-                >
-                  {c.title}
-                </a>
-              ))}
-            </nav>
-            <div className="p-4 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-white text-xs space-y-1 shadow-lg">
-              <div className="font-mono text-[10px] uppercase opacity-85 font-bold">Human Authority Guarantee</div>
-              <p className="leading-relaxed">
-                AI never auto-rejects a student. All academic exceptions and eligibility appeals belong to human T&amp;P officers.
-              </p>
-            </div>
-          </aside>
-
-          <div className="lg:col-span-8 space-y-4">
-            {TERMS_CLAUSES.map((c) => (
-              <section
-                id={`clause-${c.id}`}
-                key={c.id}
-                className="sharp-card p-6 space-y-2.5 border-l-4 border-l-blue-600"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-headline font-bold text-lg">{c.title}</h2>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30">
-                    {c.stakeholder}
-                  </span>
-                </div>
-                <p className="text-sm text-[var(--verve-text-muted)] leading-relaxed">{c.body}</p>
-              </section>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  /* LAYOUT 3: /security — Dark Obsidian Violet-Magenta Cryptographic Command Blueprint */
-  return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8 w-full">
-      {topSwitch}
-
-      <div className="relative rounded-3xl bg-[#060918] text-white p-7 sm:p-10 border border-fuchsia-500/35 shadow-2xl space-y-8 overflow-hidden">
-        <div
-          className="pointer-events-none absolute -top-24 right-0 w-96 h-96 rounded-full opacity-25 blur-3xl"
-          style={{ background: "radial-gradient(circle, #E879F9, transparent 70%)" }}
-        />
-        <div
-          className="pointer-events-none absolute -bottom-24 left-0 w-80 h-80 rounded-full opacity-20 blur-3xl"
-          style={{ background: "radial-gradient(circle, #00E5FF, transparent 70%)" }}
-        />
-
-        <div className="relative flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
-          <div className="space-y-2 max-w-2xl">
-            <span className="px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-400/40">
-              CRYPTOGRAPHIC INTEGRITY • ZERO BROKERING
-            </span>
-            <h1 className="font-headline font-bold text-3xl sm:text-4xl">Security Architecture</h1>
-            <p className="text-sm text-slate-300 leading-relaxed">
-              Row-level tenant isolation, mandatory 6-digit MFA for privileged roles, and a tamper-evident SHA-256 hash-chained audit ledger.
-            </p>
-          </div>
-          <div className="px-4 py-3 rounded-2xl bg-white/5 border border-cyan-400/35 font-mono text-xs space-y-1">
-            <div className="text-cyan-300 font-bold">● CHAIN STATUS: VERIFIED</div>
-            <div className="text-slate-400">SHA-256 • HMAC • RLS</div>
-          </div>
-        </div>
-
-        <div className="relative grid md:grid-cols-3 gap-4">
-          <div className="p-5 rounded-2xl bg-white/5 border border-cyan-400/35 space-y-2">
-            <div className="font-mono text-[11px] text-cyan-300 font-bold">LAYER 01 • PERIMETER</div>
-            <div className="font-headline font-bold text-base">6-Digit MFA &amp; Token Revocation</div>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              T&amp;P Officers, College Admins, and Super Admins verify MFA. Suspending an institution revokes active tokens immediately.
-            </p>
-          </div>
-          <div className="p-5 rounded-2xl bg-white/5 border border-violet-400/35 space-y-2">
-            <div className="font-mono text-[11px] text-violet-300 font-bold">LAYER 02 • ISOLATION</div>
-            <div className="font-headline font-bold text-base">Row-Level Tenant Silos</div>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Every query validates institution ownership so cross-college reads or mutations fail closed by default.
-            </p>
-          </div>
-          <div className="p-5 rounded-2xl bg-white/5 border border-fuchsia-400/35 space-y-2">
-            <div className="font-mono text-[11px] text-fuchsia-300 font-bold">LAYER 03 • IMMUTABILITY</div>
-            <div className="font-headline font-bold text-base">SHA-256 Hash-Chained Ledger</div>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Faculty rubric grades, HITL decisions, and drive sign-offs are chained cryptographically so tampering is instantly flagged.
-            </p>
-          </div>
-        </div>
-
-        <div className="relative p-5 rounded-2xl bg-black/45 border border-white/10 space-y-3">
-          <div className="font-mono text-[11px] text-slate-400 uppercase tracking-wider">
-            Tamper-Evident Block Linkage Preview
-          </div>
-          <div className="grid sm:grid-cols-3 gap-3 font-mono text-[11px]">
-            <div className="p-3.5 rounded-xl bg-[#0D132B] border border-cyan-500/40">
-              <div className="text-cyan-300 font-bold">BLOCK #01 • GENESIS</div>
-              <div className="text-slate-400 truncate mt-1">hash: 8f2a9c...41e0</div>
-            </div>
-            <div className="p-3.5 rounded-xl bg-[#0D132B] border border-violet-500/40">
-              <div className="text-violet-300 font-bold">BLOCK #02 • RUBRIC_SIGN</div>
-              <div className="text-slate-400 truncate mt-1">prev: 8f2a9c → 3c7d1a</div>
-            </div>
-            <div className="p-3.5 rounded-xl bg-[#0D132B] border border-fuchsia-500/40">
-              <div className="text-fuchsia-300 font-bold">BLOCK #03 • HITL_APPROVE</div>
-              <div className="text-slate-400 truncate mt-1">prev: 3c7d1a → 9e4b22</div>
-            </div>
+          <div className="p-5 rounded-2xl bg-white/5 border border-fuchsia-400/35 space-y-1.5">
+            <div className="font-mono text-[11px] text-fuchsia-300 font-bold">RING 03 • HASH LEDGER</div>
+            <div className="font-headline font-bold">Chained Audit Records</div>
+            <p className="text-xs text-slate-300">Tampering any historical block breaks chain verification.</p>
           </div>
         </div>
       </div>

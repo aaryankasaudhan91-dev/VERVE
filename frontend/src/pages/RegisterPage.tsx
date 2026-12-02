@@ -3,49 +3,14 @@ import { PortalRoute, RegisterType } from "../types";
 
 const TRACKS: Array<{
   id: RegisterType;
-  num: string;
-  title: string;
-  subtitle: string;
-  tag: string;
+  label: string;
+  roleTitle: string;
   grad: string;
-  badge: string;
 }> = [
-  {
-    id: "student",
-    num: "01",
-    title: "Student",
-    subtitle: "Join via college email or invite key",
-    tag: "Mint • Roster Check",
-    grad: "from-emerald-400 via-teal-500 to-cyan-500",
-    badge: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
-  },
-  {
-    id: "college",
-    num: "02",
-    title: "College / T&P",
-    subtitle: "Register your university or institute",
-    tag: "Cyan • AISHE Check",
-    grad: "from-cyan-400 via-sky-500 to-blue-600",
-    badge: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/40"
-  },
-  {
-    id: "staff",
-    num: "03",
-    title: "Faculty / Staff",
-    subtitle: "Join as T&P staff or evaluator",
-    tag: "Cobalt • Invite Key",
-    grad: "from-blue-600 via-indigo-600 to-violet-600",
-    badge: "bg-blue-600/15 text-blue-700 dark:text-blue-300 border-blue-500/40"
-  },
-  {
-    id: "recruiter",
-    num: "04",
-    title: "Recruiter",
-    subtitle: "Sign up your hiring organization",
-    tag: "Magenta • Talent Access",
-    grad: "from-violet-600 via-purple-600 to-fuchsia-500",
-    badge: "bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300 border-fuchsia-500/40"
-  }
+  { id: "student", label: "Student", roleTitle: "STUDENT PASSPORT", grad: "from-emerald-400 via-teal-500 to-cyan-500" },
+  { id: "college", label: "College / T&P", roleTitle: "INSTITUTION TENANT", grad: "from-cyan-400 via-sky-500 to-blue-600" },
+  { id: "staff", label: "Faculty / Staff", roleTitle: "EVALUATOR / STAFF", grad: "from-blue-600 via-indigo-600 to-violet-600" },
+  { id: "recruiter", label: "Recruiter", roleTitle: "CORPORATE PARTNER", grad: "from-violet-600 via-purple-600 to-fuchsia-500" }
 ];
 
 interface RegisterPageProps {
@@ -85,111 +50,112 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 }) => {
   const activeTrack = TRACKS.find((t) => t.id === registerType) || TRACKS[0];
 
-  return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-7 w-full">
-      {/* Studio Banner */}
-      <div className="rounded-2xl bg-[#060918] text-white p-6 sm:p-7 border border-cyan-500/30 flex flex-wrap items-center justify-between gap-4 relative overflow-hidden">
-        <div
-          className="pointer-events-none absolute -right-12 -top-12 w-56 h-56 rounded-full opacity-25 blur-3xl"
-          style={{ background: "radial-gradient(circle, #E879F9, transparent 70%)" }}
-        />
-        <div className="relative space-y-1">
-          <div className="font-mono text-[11px] uppercase tracking-widest text-cyan-300 font-bold">
-            4-Quadrant Spectrum Onboarding
-          </div>
-          <h1 className="font-headline font-bold text-2xl sm:text-3xl">Create Your VERVE Account</h1>
-          <p className="text-xs sm:text-sm text-slate-300">
-            Select your onboarding track below — each role connects into its isolated college tenant.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => onNavigate("/login")}
-          className="relative sharp-btn px-4 py-2.5 text-xs font-bold bg-white/10 hover:bg-white/20 border-white/20 text-white"
-        >
-          Already registered? Sign In →
-        </button>
-      </div>
+  const previewName =
+    registerType === "student"
+      ? stuForm.full_name || "Aarav / Your Name"
+      : registerType === "college"
+      ? colForm.name || "Your Institute Name"
+      : registerType === "staff"
+      ? staffForm.full_name || "Faculty / Staff Name"
+      : recForm.company_name || "Company Name";
 
-      {/* 4-Quadrant Spectrum Track Cards */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        {TRACKS.map((t) => {
-          const active = registerType === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => {
-                setRegisterType(t.id);
-                setRegStatus(null);
-              }}
-              className={`p-5 rounded-2xl text-left border transition-all relative overflow-hidden ${
-                active
-                  ? `bg-gradient-to-br ${t.grad} text-white border-transparent shadow-xl -translate-y-1`
-                  : "prism-glass hover:-translate-y-0.5 hover:border-cyan-400/50"
-              }`}
-            >
-              <div className="flex items-center justify-between mb-3">
-                <span className={`prism-skew-badge px-2.5 py-0.5 font-mono text-xs font-bold border ${active ? "bg-black/25 text-white border-white/30" : t.badge}`}>
-                  <span>{t.num}</span>
-                </span>
-                <span className={`font-mono text-[10px] uppercase font-bold ${active ? "text-white/90" : "text-[var(--verve-text-muted)]"}`}>
-                  {t.tag}
+  const previewSub =
+    registerType === "student"
+      ? `${stuForm.branch || "CSE"} • Roll ${stuForm.roll_number || "22CS099"} • CGPA ${stuForm.cgpa || "0.0"}`
+      : registerType === "college"
+      ? `AISHE ${colForm.aishe_code || "C-00000"} • @${colForm.domain || "domain.ac.in"}`
+      : registerType === "staff"
+      ? `${staffForm.role} • ${staffForm.department}`
+      : `${recForm.full_name || "Hiring Lead"} • ${recForm.email || "talent@company"}`;
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full">
+      <div className="grid lg:grid-cols-12 gap-7 items-start">
+        {/* LEFT STICKY LIVE DIGITAL PASSPORT PREVIEW */}
+        <aside className="lg:col-span-5 lg:sticky lg:top-24 space-y-5">
+          <div className="rounded-3xl bg-[#060918] text-white p-7 border border-cyan-500/35 shadow-2xl space-y-6 relative overflow-hidden">
+            <div
+              className="pointer-events-none absolute -top-20 -right-20 w-64 h-64 rounded-full opacity-30 blur-3xl"
+              style={{ background: "radial-gradient(circle, #00E5FF, transparent 70%)" }}
+            />
+
+            <div className="relative flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-white p-1">
+                  <img src="/verve-logo.svg" alt="VERVE" className="w-full h-full object-contain" />
+                </div>
+                <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-cyan-300">
+                  Live Passport Preview
                 </span>
               </div>
-              <div className="font-headline font-bold text-base">{t.title}</div>
-              <div className={`text-xs mt-1 ${active ? "text-white/90" : "text-[var(--verve-text-muted)]"}`}>{t.subtitle}</div>
-            </button>
-          );
-        })}
-      </div>
+              <span className={`prism-skew-badge px-2.5 py-0.5 bg-gradient-to-r ${activeTrack.grad} text-white font-mono text-[10px] font-bold`}>
+                <span>{activeTrack.roleTitle}</span>
+              </span>
+            </div>
 
-      {/* Left Vertical Verification Flow + Right Form */}
-      <div className="grid lg:grid-cols-12 gap-6 items-start">
-        <aside className="lg:col-span-4 prism-glass p-6 space-y-5">
-          <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
-            <span className="font-mono text-xs font-bold uppercase tracking-wider">Verification Flow</span>
-            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border ${activeTrack.badge}`}>
-              {activeTrack.title}
-            </span>
+            <div className="relative p-5 rounded-2xl bg-white/5 border border-white/15 space-y-3">
+              <div className="flex items-center gap-3">
+                <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${activeTrack.grad} flex items-center justify-center font-headline font-bold text-lg text-white shadow-lg`}>
+                  {String(previewName).slice(0, 2).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <div className="font-headline font-bold text-lg truncate">{previewName}</div>
+                  <div className="font-mono text-[11px] text-slate-300 truncate">{previewSub}</div>
+                </div>
+              </div>
+              <div className="pt-3 border-t border-white/10 flex items-center justify-between font-mono text-[10px] text-slate-400">
+                <span>TENANT SILO: ISOLATED</span>
+                <span className="text-emerald-300 font-bold">DPDP 2023 READY</span>
+              </div>
+            </div>
+
+            <div className="relative space-y-2 text-xs text-slate-300">
+              <div className="font-bold text-white">What Happens After Sign-Up:</div>
+              <div>● Official domains or invite codes activate instantly.</div>
+              <div>● All records stay isolated inside your chosen college.</div>
+              <div>● Already have an account?{" "}
+                <button type="button" onClick={() => onNavigate("/login")} className="text-cyan-300 underline font-bold">
+                  Sign In →
+                </button>
+              </div>
+            </div>
           </div>
-
-          <ol className="relative border-l-2 border-cyan-500/40 ml-2.5 space-y-6 pl-5">
-            <li>
-              <span className="absolute -left-[9px] w-4 h-4 rounded-full bg-emerald-400 ring-4 ring-emerald-500/20" />
-              <div className="text-xs font-bold">1. Instant Domain or Invite Check</div>
-              <p className="text-xs text-[var(--verve-text-muted)] mt-1 leading-relaxed">
-                Approved college domains (<span className="font-mono">@nitdemo.ac.in</span>) or valid invite codes activate immediately.
-              </p>
-            </li>
-            <li>
-              <span className="absolute -left-[9px] w-4 h-4 rounded-full bg-cyan-400 ring-4 ring-cyan-500/20" />
-              <div className="text-xs font-bold">2. Isolated Institution Tenant</div>
-              <p className="text-xs text-[var(--verve-text-muted)] mt-1 leading-relaxed">
-                Student portfolios, skills, and drives remain strictly scoped inside your campus silo.
-              </p>
-            </li>
-            <li>
-              <span className="absolute -left-[9px] w-4 h-4 rounded-full bg-fuchsia-400 ring-4 ring-fuchsia-500/20" />
-              <div className="text-xs font-bold">3. Plain-English Transparency</div>
-              <p className="text-xs text-[var(--verve-text-muted)] mt-1 leading-relaxed">
-                Every eligibility rule and verification badge shows human-readable explanations.
-              </p>
-            </li>
-          </ol>
         </aside>
 
-        <form onSubmit={onSubmit} className="lg:col-span-8 prism-neon-card p-6 sm:p-8 space-y-5">
+        {/* RIGHT SEGMENTED WIZARD FORM */}
+        <form onSubmit={onSubmit} className="lg:col-span-7 prism-glass p-6 sm:p-8 space-y-5">
+          {/* Segmented Track Bar */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-1.5 rounded-2xl bg-[var(--verve-surface-elevated)] border border-[var(--verve-border)]">
+            {TRACKS.map((t) => {
+              const active = registerType === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    setRegisterType(t.id);
+                    setRegStatus(null);
+                  }}
+                  className={`py-2 px-3 rounded-xl text-xs font-headline font-bold transition-all ${
+                    active ? `bg-gradient-to-r ${t.grad} text-white shadow-md` : "text-[var(--verve-text-muted)] hover:text-[var(--verve-text)]"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+
           {registerType === "student" && (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--verve-border)] pb-3">
-                <h2 className="font-headline font-bold text-xl">Student Registration</h2>
+                <h2 className="font-headline font-bold text-xl">Student Onboarding</h2>
                 <div className="flex gap-1.5">
                   <button
                     type="button"
                     onClick={() => setStuForm({ ...stuForm, onboarding_mode: "DOMAIN" })}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold border border-[var(--verve-border)] ${
-                      stuForm.onboarding_mode === "DOMAIN" ? "bg-gradient-to-r from-emerald-500 to-cyan-500 text-white border-transparent" : ""
+                    className={`px-3 py-1 rounded-full text-xs font-bold border border-[var(--verve-border)] ${
+                      stuForm.onboarding_mode === "DOMAIN" ? "bg-gradient-to-r from-emerald-400 to-cyan-500 text-slate-950 border-transparent" : ""
                     }`}
                   >
                     College Email
@@ -197,11 +163,11 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setStuForm({ ...stuForm, onboarding_mode: "INVITE" })}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold border border-[var(--verve-border)] ${
-                      stuForm.onboarding_mode === "INVITE" ? "bg-gradient-to-r from-emerald-500 to-cyan-500 text-white border-transparent" : ""
+                    className={`px-3 py-1 rounded-full text-xs font-bold border border-[var(--verve-border)] ${
+                      stuForm.onboarding_mode === "INVITE" ? "bg-gradient-to-r from-emerald-400 to-cyan-500 text-slate-950 border-transparent" : ""
                     }`}
                   >
-                    T&amp;P Invite Code
+                    Invite Code
                   </button>
                 </div>
               </div>
@@ -245,7 +211,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
               )}
 
               <div>
-                <label className="block text-xs font-bold mb-1">Create Password (8+ characters)</label>
+                <label className="block text-xs font-bold mb-1">Password (8+ characters)</label>
                 <input required minLength={8} type="password" value={stuForm.password} onChange={(e) => setStuForm({ ...stuForm, password: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-sm" />
               </div>
 
@@ -261,7 +227,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                 {stuForm.is_minor && (
                   <label className="flex items-start gap-2.5 text-xs p-3 rounded-xl border border-amber-400 bg-amber-50 text-amber-950 cursor-pointer">
                     <input type="checkbox" checked={stuForm.parental_consent} onChange={(e) => setStuForm({ ...stuForm, parental_consent: e.target.checked })} className="mt-0.5" />
-                    <span><b>Verifiable Parental Consent:</b> Parent/guardian explicitly consents to institutional verification under DPDP Rules 2025.</span>
+                    <span><b>Verifiable Parental Consent:</b> Parent/guardian explicitly consents under DPDP Rules 2025.</span>
                   </label>
                 )}
               </div>
@@ -270,7 +236,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 
           {registerType === "college" && (
             <>
-              <h2 className="font-headline font-bold text-xl border-b border-[var(--verve-border)] pb-3">College / Institution Onboarding</h2>
+              <h2 className="font-headline font-bold text-xl border-b border-[var(--verve-border)] pb-3">Institution Tenant Setup</h2>
               <div className="grid sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-xs font-bold mb-1">College / University Name</label>
@@ -289,7 +255,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                   <input required type="email" value={colForm.official_email} onChange={(e) => setColForm({ ...colForm, official_email: e.target.value })} placeholder="tnp@abctech.ac.in" className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-sm" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold mb-1">College Admin / T&amp;P Head Name</label>
+                  <label className="block text-xs font-bold mb-1">T&amp;P Head Name</label>
                   <input required value={colForm.tp_name} onChange={(e) => setColForm({ ...colForm, tp_name: e.target.value })} placeholder="Dr. Kavita Rao" className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-sm" />
                 </div>
                 <div>
@@ -306,7 +272,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 
           {registerType === "staff" && (
             <>
-              <h2 className="font-headline font-bold text-xl border-b border-[var(--verve-border)] pb-3">Faculty Evaluator &amp; T&amp;P Staff Registration</h2>
+              <h2 className="font-headline font-bold text-xl border-b border-[var(--verve-border)] pb-3">Faculty Evaluator &amp; Staff Onboarding</h2>
               <div className="grid sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-xs font-bold mb-1">Full Name</label>
@@ -349,7 +315,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 
           {registerType === "recruiter" && (
             <>
-              <h2 className="font-headline font-bold text-xl border-b border-[var(--verve-border)] pb-3">Recruiter / Company Registration</h2>
+              <h2 className="font-headline font-bold text-xl border-b border-[var(--verve-border)] pb-3">Corporate Recruiter Onboarding</h2>
               <div className="grid sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-xs font-bold mb-1">Company Name</label>
@@ -384,12 +350,12 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
           )}
 
           <button type="submit" className={`w-full prism-glow-btn py-3.5 bg-gradient-to-r ${activeTrack.grad} text-white text-sm font-bold`}>
-            Complete {activeTrack.title} Registration →
+            Activate {activeTrack.label} Account →
           </button>
 
           {regStatus && (
             <div
-              className={`p-3.5 rounded-xl border text-xs font-semibold ${
+              className={`p-3.5 rounded-2xl border text-xs font-semibold ${
                 regStatus.ok
                   ? "border-[var(--status-verified-border)] bg-[var(--status-verified-bg)] text-[var(--status-verified-text)]"
                   : "border-[var(--status-disputed-border)] bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)]"
