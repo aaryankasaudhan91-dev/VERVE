@@ -37,13 +37,15 @@ const PORTAL_ROUTES: PortalRouteMeta[] = [
 ];
 
 const USER_ROLES = [
-  { role: "STUDENT", label: "Student", email: "aarav.sharma@nitdemo.ac.in", hint: "View verified skills, practice tests, and campus drives." },
-  { role: "TP_OFFICER", label: "T&P Officer", email: "rajesh.rao@nitdemo.ac.in", hint: "Manage batch readiness, approvals, and NAAC reports (requires 6-digit MFA)." },
-  { role: "COLLEGE_ADMIN", label: "College Admin", email: "rajesh.rao@nitdemo.ac.in", hint: "Manage institution domains, staff invites, and rules (requires 6-digit MFA)." },
-  { role: "EVALUATOR", label: "Faculty Evaluator", email: "priya.nair@nitdemo.ac.in", hint: "Review student code & project proof using clear rubrics." },
-  { role: "RECRUITER", label: "Recruiter", email: "hiring@acmecloud.example", hint: "Discover verified candidates with clear match reasons." },
-  { role: "SUPER_ADMIN", label: "Super Admin", email: "governance@verve.example", hint: "Approve colleges and verify audit records (requires 6-digit MFA)." }
+  { role: "STUDENT", label: "Student", email: "aarav.sharma@nitdemo.ac.in", hint: "Submit skill evidence, view campus drives, and run practice checks." },
+  { role: "TP_OFFICER", label: "T&P Officer", email: "rajesh.rao@nitdemo.ac.in", hint: "Publish drives, review appeals, and export NAAC summaries (6-digit MFA)." },
+  { role: "COLLEGE_ADMIN", label: "College Admin", email: "admin@nitdemo.ac.in", hint: "Manage institution domains, staff onboarding, and drives (6-digit MFA)." },
+  { role: "EVALUATOR", label: "Faculty Evaluator", email: "priya.nair@nitdemo.ac.in", hint: "Review submitted student skill proofs using clear rubrics." },
+  { role: "RECRUITER", label: "Recruiter", email: "hiring@acmecloud.example", hint: "Discover verified candidates within authorized college tenants." },
+  { role: "SUPER_ADMIN", label: "Super Admin", email: "governance@verve.example", hint: "Inspect registered colleges and SHA-256 audit ledger integrity (6-digit MFA)." }
 ];
+
+const MOCK_DEV_PASSWORD = "Verve#Campus2026!";
 
 const REGISTER_TYPES: Array<{ id: RegisterType; title: string; subtitle: string; tag: string }> = [
   { id: "student", title: "1. Student", subtitle: "Join with a college invite code or student email", tag: "Instant / Roster Check" },
@@ -131,7 +133,6 @@ export default function App() {
   const [route, setRoute] = useState<PortalRoute>("/");
   const [darkMode, setDarkMode] = useState(false);
   const [backendStatus, setBackendStatus] = useState<"checking" | "online" | "offline">("checking");
-  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const [registerType, setRegisterType] = useState<RegisterType>("student");
   const [colleges, setColleges] = useState<Array<{ id: string; name: string; domain: string; status: string }>>([]);
@@ -147,7 +148,7 @@ export default function App() {
   const [email, setEmail] = useState("aarav.sharma@nitdemo.ac.in");
   const [password, setPassword] = useState("");
   const [mfaChallenge, setMfaChallenge] = useState<string | null>(null);
-  const [otpCode, setOtpCode] = useState("482910");
+  const [otpCode, setOtpCode] = useState("");
   const [forgotMode, setForgotMode] = useState(false);
   const [authMsg, setAuthMsg] = useState("");
   const [authErr, setAuthErr] = useState("");
@@ -161,7 +162,7 @@ export default function App() {
     roll_number: "",
     branch: "CSE",
     batch_year: 2026,
-    cgpa: 8.2,
+    cgpa: 0,
     onboarding_mode: "DOMAIN" as "INVITE" | "DOMAIN",
     invite_code: "",
     password: "",
@@ -169,7 +170,7 @@ export default function App() {
   });
   const [colForm, setColForm] = useState({
     name: "",
-    aishe_code: "C-44102",
+    aishe_code: "",
     official_email: "",
     domain: "",
     tp_name: "",
@@ -194,15 +195,15 @@ export default function App() {
     password: ""
   });
 
-  // Live portal data state
+  // Live portal data state (no hardcoded mock payloads)
   const [portalData, setPortalData] = useState<any>(null);
   const [portalErr, setPortalErr] = useState("");
   const [actionMsg, setActionMsg] = useState("");
-  const [appealReason, setAppealReason] = useState("Verified Python and SQL lab proof ready for review.");
-  const [mockCode, setMockCode] = useState(
-    "import threading, time\nclass TokenBucket:\n    def __init__(self, cap, rate):\n        self.lock = threading.Lock()\n    def allow_request(self):\n        with self.lock:\n            return True"
-  );
+  const [appealReason, setAppealReason] = useState("");
+  const [mockCode, setMockCode] = useState("");
   const [textOnlyMock, setTextOnlyMock] = useState(false);
+  const [newSkill, setNewSkill] = useState({ skill: "", level: 3, evidence_tier: "MENTOR_ATTESTED", evidence_summary: "" });
+  const [newDrive, setNewDrive] = useState({ company_name: "", role_title: "", slot_date: "", min_cgpa: 6.5 });
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode);
@@ -292,7 +293,492 @@ export default function App() {
     };
 
     window.addEventListener("message", handleMessage);
-    return () => window.removeEventListener("message", handleMessage);
+    const renderPortalWorkspace = () => {
+    if (!user || !token) {
+      return (
+        <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
+          <div className="sharp-card p-8 space-y-4">
+            <h1 className="font-headline font-bold text-2xl">Sign In Required</h1>
+            <p className="text-sm text-[var(--verve-text-muted)]">
+              Sign in with one of the mock accounts or register a new account to open your live workspace.
+            </p>
+            <button onClick={() => setRoute("/login")} className="sharp-btn px-5 py-2.5 bg-[var(--verve-primary)] text-white text-xs font-bold">
+              Go to Sign In →
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6 w-full">
+        <div className="sharp-card p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="font-mono text-[11px] uppercase text-[var(--verve-primary)] font-bold">
+              {user.role} · {user.college_name}
+            </div>
+            <h1 className="font-headline font-bold text-2xl">{user.full_name}</h1>
+            <p className="text-xs text-[var(--verve-text-muted)] font-mono">{user.email} · Tenant: {user.college_id}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {(user.role === "STUDENT") && (
+              <>
+                <button
+                  onClick={() => setRoute("/student/dashboard")}
+                  className={`sharp-btn px-3 py-1.5 text-xs font-bold ${route === "/student/dashboard" ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"}`}
+                >
+                  Dashboard
+                </button>
+                <button
+                  onClick={() => setRoute("/student/mock-drive")}
+                  className={`sharp-btn px-3 py-1.5 text-xs font-bold ${route === "/student/mock-drive" ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"}`}
+                >
+                  Practice Drive
+                </button>
+              </>
+            )}
+            <button onClick={refreshPortalData} className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]">
+              Refresh
+            </button>
+            <button onClick={handleLogout} className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)]">
+              Sign Out
+            </button>
+          </div>
+        </div>
+
+        {actionMsg && (
+          <div className="p-3 rounded-md border border-[var(--status-verified-border)] bg-[var(--status-verified-bg)] text-[var(--status-verified-text)] text-xs font-semibold">
+            {actionMsg}
+          </div>
+        )}
+        {portalErr && (
+          <div className="p-3 rounded-md border border-[var(--status-disputed-border)] bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)] text-xs font-semibold">
+            {portalErr}
+          </div>
+        )}
+
+        {(route === "/student/dashboard" || route === "/student/mock-drive") && portalData && (
+          <div className="space-y-6">
+            {route === "/student/dashboard" ? (
+              <div className="grid md:grid-cols-12 gap-6 items-start">
+                <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                  <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                    <h2 className="font-headline font-bold text-lg">Skills &amp; Proof ({portalData.skills?.length || 0})</h2>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={async () => {
+                          const r = await verveApi.generateResume(token);
+                          setActionMsg(`1-Click Resume generated (${r.verified_skills.length} verified skills).`);
+                        }}
+                        className="sharp-btn px-2.5 py-1 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                      >
+                        1-Click Resume
+                      </button>
+                      <button
+                        onClick={async () => {
+                          const cur = Boolean(portalData.student?.github_consent);
+                          await verveApi.updatePrivacyConsent(token, !cur, Boolean(portalData.student?.leetcode_consent));
+                          setActionMsg(`GitHub consent ${!cur ? "enabled" : "revoked"}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-2.5 py-1 bg-[var(--verve-surface)] text-xs font-bold"
+                      >
+                        {portalData.student?.github_consent ? "Revoke GitHub" : "Enable GitHub"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {portalData.skills?.length === 0 ? (
+                    <p className="text-xs text-[var(--verve-text-muted)] py-3">
+                      No skills or proofs recorded yet. Submit a skill below to send it to your faculty evaluator.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {portalData.skills?.map((s: any) => (
+                        <div key={s.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] flex items-center justify-between text-xs">
+                          <div>
+                            <div className="font-bold">{s.skill} (Level {s.level})</div>
+                            <div className="text-[var(--verve-text-muted)]">{s.evidence_summary}</div>
+                          </div>
+                          <span className="px-2 py-0.5 text-[10px] font-mono font-bold border border-[var(--verve-border)]">{s.status}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      await verveApi.submitStudentSkill(token, newSkill.skill, newSkill.level, newSkill.evidence_tier, newSkill.evidence_summary);
+                      setActionMsg(`Submitted ${newSkill.skill} for verification.`);
+                      setNewSkill({ skill: "", level: 3, evidence_tier: "MENTOR_ATTESTED", evidence_summary: "" });
+                      refreshPortalData();
+                    }}
+                    className="pt-3 border-t border-[var(--verve-border)] space-y-2.5"
+                  >
+                    <div className="text-xs font-bold">Submit Skill Proof</div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        required
+                        placeholder="Skill (e.g. Python)"
+                        value={newSkill.skill}
+                        onChange={(e) => setNewSkill({ ...newSkill, skill: e.target.value })}
+                        className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                      />
+                      <select
+                        value={newSkill.evidence_tier}
+                        onChange={(e) => setNewSkill({ ...newSkill, evidence_tier: e.target.value })}
+                        className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                      >
+                        <option value="LIVE_CODING">Live Coding</option>
+                        <option value="MENTOR_ATTESTED">Mentor Attested</option>
+                        <option value="MCQ_ASSESSED">MCQ Assessed</option>
+                        <option value="DECLARED">Declared Only</option>
+                      </select>
+                    </div>
+                    <input
+                      required
+                      placeholder="Evidence summary or repository link"
+                      value={newSkill.evidence_summary}
+                      onChange={(e) => setNewSkill({ ...newSkill, evidence_summary: e.target.value })}
+                      className="w-full px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <button type="submit" className="sharp-btn px-4 py-2 bg-[var(--verve-primary)] text-white text-xs font-bold">
+                      Submit Skill Evidence
+                    </button>
+                  </form>
+                </div>
+
+                <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                  <div className="border-b border-[var(--verve-border)] pb-3 flex items-center justify-between">
+                    <h2 className="font-headline font-bold text-lg">Placement Drives ({portalData.drives?.length || 0})</h2>
+                    <span className="font-mono text-xs text-[var(--verve-text-muted)]">
+                      Roll #{portalData.student?.roll_number} · CGPA {portalData.student?.cgpa}
+                    </span>
+                  </div>
+                  {portalData.drives?.length === 0 ? (
+                    <p className="text-xs text-[var(--verve-text-muted)] py-3">
+                      No placement drives have been published by your T&amp;P office yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {portalData.drives?.map((d: any) => (
+                        <div key={d.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs space-y-2">
+                          <div className="flex justify-between font-bold">
+                            <span>{d.company_name} · {d.role_title}</span>
+                            <span className="font-mono">{d.slot_date}</span>
+                          </div>
+                          <div>Match: <b>{d.match.verified_match_pct}%</b> · Proof Checked: <b>{d.match.evidence_completeness_pct}%</b></div>
+                          {!d.eligibility.eligible && (
+                            <div className="space-y-2 pt-1">
+                              <div className="text-[var(--status-disputed-text)]">{d.eligibility.fail_reasons[0]?.message}</div>
+                              <div className="flex gap-2">
+                                <input
+                                  placeholder="Reason for T&P eligibility review..."
+                                  value={appealReason}
+                                  onChange={(e) => setAppealReason(e.target.value)}
+                                  className="flex-1 px-2.5 py-1.5 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                                />
+                                <button
+                                  onClick={async () => {
+                                    const res = await verveApi.submitAppeal(token, d.id, appealReason);
+                                    setActionMsg(`Review request ${res.appeal_id} sent to T&P.`);
+                                  }}
+                                  className="sharp-btn px-3 py-1.5 bg-[var(--verve-secondary)] text-white text-xs font-bold"
+                                >
+                                  Request Review
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="sharp-card p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                  <h2 className="font-headline font-bold text-lg">Practice Code Submission</h2>
+                  <label className="flex items-center gap-2 text-xs">
+                    <input type="checkbox" checked={textOnlyMock} onChange={(e) => setTextOnlyMock(e.target.checked)} />
+                    Text-Only Interview Mode
+                  </label>
+                </div>
+                <textarea
+                  rows={8}
+                  value={mockCode}
+                  onChange={(e) => setMockCode(e.target.value)}
+                  placeholder="Write your solution code here..."
+                  className="w-full p-3 rounded-md border border-[var(--verve-border)] bg-slate-900 text-slate-100 font-mono text-xs"
+                />
+                <button
+                  onClick={async () => {
+                    const res = await verveApi.submitMockDrive(token, mockCode, textOnlyMock);
+                    setActionMsg(`Practice attempt ${res.attempt_id} recorded: ${res.report.round2_coding.score}/100`);
+                  }}
+                  className="sharp-btn px-5 py-2.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                >
+                  Submit Solution
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/tp/dashboard" && portalData && (
+          <div className="space-y-6">
+            <div className="grid sm:grid-cols-4 gap-4">
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Students</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.total_students ?? 0}</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Published Drives</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.total_drives ?? 0}</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Verified Coverage</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.verified_skill_coverage_pct ?? 0}%</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Pending Approvals</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.pending_hitl_count ?? 0}</div>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-12 gap-6 items-start">
+              <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                  <h2 className="font-headline font-bold text-lg">Approvals Queue ({portalData.hitl_queue?.length || 0})</h2>
+                  <button
+                    onClick={async () => {
+                      const exp = await verveApi.naacExport(token);
+                      setActionMsg(`NAAC Summary Exported: ${exp.placed_students}/${exp.total_graduating} students (${exp.placement_rate_pct}%).`);
+                    }}
+                    className="sharp-btn px-3 py-1.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                  >
+                    Export NAAC
+                  </button>
+                </div>
+                {portalData.hitl_queue?.length === 0 ? (
+                  <p className="text-xs text-[var(--verve-text-muted)]">No pending appeals or approvals.</p>
+                ) : (
+                  portalData.hitl_queue?.map((h: any) => (
+                    <div key={h.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--status-pending-bg)] text-xs space-y-2">
+                      <div className="font-bold">{h.title}</div>
+                      <div>{h.driver_text}</div>
+                      {h.status === "PENDING" ? (
+                        <div className="flex gap-2">
+                          <button
+                            onClick={async () => {
+                              await verveApi.decideHitl(token, h.id, "APPROVED");
+                              setActionMsg(`Approved ${h.id}`);
+                              refreshPortalData();
+                            }}
+                            className="sharp-btn px-2.5 py-1 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            onClick={async () => {
+                              await verveApi.decideHitl(token, h.id, "DISMISSED");
+                              setActionMsg(`Dismissed ${h.id}`);
+                              refreshPortalData();
+                            }}
+                            className="sharp-btn px-2.5 py-1 bg-[var(--verve-surface)] text-xs font-bold"
+                          >
+                            Dismiss
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="font-mono text-[11px] font-bold">Status: {h.status}</span>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                  Placement Drives ({portalData.drives?.length || 0})
+                </h2>
+                {portalData.drives?.length === 0 ? (
+                  <p className="text-xs text-[var(--verve-text-muted)]">No placement drives published yet.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {portalData.drives?.map((d: any) => (
+                      <div key={d.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex justify-between">
+                        <div>
+                          <div className="font-bold">{d.company_name}</div>
+                          <div className="text-[var(--verve-text-muted)]">{d.role_title}</div>
+                        </div>
+                        <span className="font-mono">{d.slot_date}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    await verveApi.createDrive(token, newDrive);
+                    setActionMsg(`Published drive for ${newDrive.company_name}.`);
+                    setNewDrive({ company_name: "", role_title: "", slot_date: "", min_cgpa: 6.5 });
+                    refreshPortalData();
+                  }}
+                  className="pt-3 border-t border-[var(--verve-border)] space-y-2.5"
+                >
+                  <div className="text-xs font-bold">Publish Placement Drive</div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      required
+                      placeholder="Company Name"
+                      value={newDrive.company_name}
+                      onChange={(e) => setNewDrive({ ...newDrive, company_name: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      placeholder="Role Title"
+                      value={newDrive.role_title}
+                      onChange={(e) => setNewDrive({ ...newDrive, role_title: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      type="date"
+                      value={newDrive.slot_date}
+                      onChange={(e) => setNewDrive({ ...newDrive, slot_date: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="10"
+                      value={newDrive.min_cgpa}
+                      onChange={(e) => setNewDrive({ ...newDrive, min_cgpa: Number(e.target.value) })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                  </div>
+                  <button type="submit" className="sharp-btn px-4 py-2 bg-[var(--verve-primary)] text-white text-xs font-bold">
+                    Publish Drive
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {route === "/recruiter/candidates" && portalData && (
+          <div className="sharp-card p-6 space-y-4">
+            <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+              Candidates in Tenant ({portalData.candidates?.length || 0})
+            </h2>
+            {portalData.candidates?.length === 0 ? (
+              <p className="text-xs text-[var(--verve-text-muted)]">No candidates found in this college tenant.</p>
+            ) : (
+              <div className="grid sm:grid-cols-2 gap-4">
+                {portalData.candidates?.map((c: any) => (
+                  <div key={c.student_id} className="p-4 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs space-y-1.5">
+                    <div className="font-bold text-sm">{c.full_name} · #{c.roll_number}</div>
+                    <div className="text-[var(--verve-text-muted)]">Branch: {c.branch} · CGPA: {c.cgpa}</div>
+                    <div>Verified Skills: <b>{c.verified_skills?.length || 0}</b> · Match: <b>{c.match?.verified_match_pct ?? 0}%</b></div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/evaluator/review/1" && portalData && (
+          <div className="sharp-card p-6 space-y-4">
+            <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+              Faculty Evaluation Queue ({portalData.queue?.length || 0})
+            </h2>
+            {portalData.queue?.length === 0 ? (
+              <p className="text-xs text-[var(--verve-text-muted)]">
+                No student skill proofs waiting in the evaluation queue.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {portalData.queue?.map((q: any) => (
+                  <div key={q.id} className="p-4 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="font-bold text-sm">{q.full_name} (#{q.roll_number}) · {q.skill}</div>
+                      <div className="text-[var(--verve-text-muted)]">{q.evidence_summary}</div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={async () => {
+                          await verveApi.submitEvaluatorReview(token, q.id, "VERIFIED", 4.0, "Verified by faculty rubric.");
+                          setActionMsg(`Verified ${q.skill} for ${q.full_name}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-3 py-1.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                      >
+                        Mark Verified
+                      </button>
+                      <button
+                        onClick={async () => {
+                          await verveApi.submitEvaluatorReview(token, q.id, "NEEDS_MORE_EVIDENCE", 2.0, "Please attach additional proof.");
+                          setActionMsg(`Requested more evidence for ${q.skill}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-3 py-1.5 bg-[var(--verve-surface)] text-xs font-bold"
+                      >
+                        Needs Evidence
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/admin/dashboard" && portalData && (
+          <div className="grid md:grid-cols-12 gap-6 items-start">
+            <div className="md:col-span-6 sharp-card p-6 space-y-3">
+              <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                Registered Colleges ({portalData.colleges?.length || 0})
+              </h2>
+              {portalData.colleges?.map((c: any) => (
+                <div key={c.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex justify-between items-center">
+                  <div>
+                    <div className="font-bold">{c.name}</div>
+                    <div className="font-mono text-[var(--verve-text-muted)]">@{c.domain} · AISHE {c.aishe_code}</div>
+                  </div>
+                  <span className="px-2 py-0.5 font-mono text-[10px] font-bold border border-[var(--verve-border)]">{c.status}</span>
+                </div>
+              ))}
+            </div>
+            <div className="md:col-span-6 sharp-card p-6 space-y-3">
+              <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                Audit Ledger: {portalData.ledger_verification?.valid ? "VALID" : "TAMPERED"} ({portalData.ledger_verification?.checked_blocks ?? 0} blocks)
+              </h2>
+              {portalData.ledger_blocks?.length === 0 ? (
+                <p className="text-xs text-[var(--verve-text-muted)]">
+                  No ledger events recorded yet. Events are appended automatically as users verify skills or publish drives.
+                </p>
+              ) : (
+                portalData.ledger_blocks?.slice(0, 10).map((b: any) => (
+                  <div key={b.block_index} className="p-2.5 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] font-mono text-[11px]">
+                    #{b.block_index} · {b.event_type} · {String(b.block_hash).slice(0, 16)}...
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return () => window.removeEventListener("message", handleMessage);
   }, [user]);
 
   const activeMeta = PORTAL_ROUTES.find((r) => r.route === route) || PORTAL_ROUTES[0];
@@ -352,7 +838,10 @@ export default function App() {
     setToken(null);
     setUser(null);
     setPortalData(null);
+    setActionMsg("");
+    setPortalErr("");
     setAuthMsg("Signed out.");
+    setRoute("/");
   };
 
   const syncIframeTheme = (iframe: HTMLIFrameElement | null) => {
@@ -388,7 +877,492 @@ export default function App() {
 
   const renderLoginWorkspace = () => {
     const activeRoleMeta = USER_ROLES.find((r) => r.role === selectedRole) || USER_ROLES[0];
+    const renderPortalWorkspace = () => {
+    if (!user || !token) {
+      return (
+        <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
+          <div className="sharp-card p-8 space-y-4">
+            <h1 className="font-headline font-bold text-2xl">Sign In Required</h1>
+            <p className="text-sm text-[var(--verve-text-muted)]">
+              Sign in with one of the mock accounts or register a new account to open your live workspace.
+            </p>
+            <button onClick={() => setRoute("/login")} className="sharp-btn px-5 py-2.5 bg-[var(--verve-primary)] text-white text-xs font-bold">
+              Go to Sign In →
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     return (
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6 w-full">
+        <div className="sharp-card p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="font-mono text-[11px] uppercase text-[var(--verve-primary)] font-bold">
+              {user.role} · {user.college_name}
+            </div>
+            <h1 className="font-headline font-bold text-2xl">{user.full_name}</h1>
+            <p className="text-xs text-[var(--verve-text-muted)] font-mono">{user.email} · Tenant: {user.college_id}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {(user.role === "STUDENT") && (
+              <>
+                <button
+                  onClick={() => setRoute("/student/dashboard")}
+                  className={`sharp-btn px-3 py-1.5 text-xs font-bold ${route === "/student/dashboard" ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"}`}
+                >
+                  Dashboard
+                </button>
+                <button
+                  onClick={() => setRoute("/student/mock-drive")}
+                  className={`sharp-btn px-3 py-1.5 text-xs font-bold ${route === "/student/mock-drive" ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"}`}
+                >
+                  Practice Drive
+                </button>
+              </>
+            )}
+            <button onClick={refreshPortalData} className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]">
+              Refresh
+            </button>
+            <button onClick={handleLogout} className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)]">
+              Sign Out
+            </button>
+          </div>
+        </div>
+
+        {actionMsg && (
+          <div className="p-3 rounded-md border border-[var(--status-verified-border)] bg-[var(--status-verified-bg)] text-[var(--status-verified-text)] text-xs font-semibold">
+            {actionMsg}
+          </div>
+        )}
+        {portalErr && (
+          <div className="p-3 rounded-md border border-[var(--status-disputed-border)] bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)] text-xs font-semibold">
+            {portalErr}
+          </div>
+        )}
+
+        {(route === "/student/dashboard" || route === "/student/mock-drive") && portalData && (
+          <div className="space-y-6">
+            {route === "/student/dashboard" ? (
+              <div className="grid md:grid-cols-12 gap-6 items-start">
+                <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                  <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                    <h2 className="font-headline font-bold text-lg">Skills &amp; Proof ({portalData.skills?.length || 0})</h2>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={async () => {
+                          const r = await verveApi.generateResume(token);
+                          setActionMsg(`1-Click Resume generated (${r.verified_skills.length} verified skills).`);
+                        }}
+                        className="sharp-btn px-2.5 py-1 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                      >
+                        1-Click Resume
+                      </button>
+                      <button
+                        onClick={async () => {
+                          const cur = Boolean(portalData.student?.github_consent);
+                          await verveApi.updatePrivacyConsent(token, !cur, Boolean(portalData.student?.leetcode_consent));
+                          setActionMsg(`GitHub consent ${!cur ? "enabled" : "revoked"}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-2.5 py-1 bg-[var(--verve-surface)] text-xs font-bold"
+                      >
+                        {portalData.student?.github_consent ? "Revoke GitHub" : "Enable GitHub"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {portalData.skills?.length === 0 ? (
+                    <p className="text-xs text-[var(--verve-text-muted)] py-3">
+                      No skills or proofs recorded yet. Submit a skill below to send it to your faculty evaluator.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {portalData.skills?.map((s: any) => (
+                        <div key={s.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] flex items-center justify-between text-xs">
+                          <div>
+                            <div className="font-bold">{s.skill} (Level {s.level})</div>
+                            <div className="text-[var(--verve-text-muted)]">{s.evidence_summary}</div>
+                          </div>
+                          <span className="px-2 py-0.5 text-[10px] font-mono font-bold border border-[var(--verve-border)]">{s.status}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      await verveApi.submitStudentSkill(token, newSkill.skill, newSkill.level, newSkill.evidence_tier, newSkill.evidence_summary);
+                      setActionMsg(`Submitted ${newSkill.skill} for verification.`);
+                      setNewSkill({ skill: "", level: 3, evidence_tier: "MENTOR_ATTESTED", evidence_summary: "" });
+                      refreshPortalData();
+                    }}
+                    className="pt-3 border-t border-[var(--verve-border)] space-y-2.5"
+                  >
+                    <div className="text-xs font-bold">Submit Skill Proof</div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        required
+                        placeholder="Skill (e.g. Python)"
+                        value={newSkill.skill}
+                        onChange={(e) => setNewSkill({ ...newSkill, skill: e.target.value })}
+                        className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                      />
+                      <select
+                        value={newSkill.evidence_tier}
+                        onChange={(e) => setNewSkill({ ...newSkill, evidence_tier: e.target.value })}
+                        className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                      >
+                        <option value="LIVE_CODING">Live Coding</option>
+                        <option value="MENTOR_ATTESTED">Mentor Attested</option>
+                        <option value="MCQ_ASSESSED">MCQ Assessed</option>
+                        <option value="DECLARED">Declared Only</option>
+                      </select>
+                    </div>
+                    <input
+                      required
+                      placeholder="Evidence summary or repository link"
+                      value={newSkill.evidence_summary}
+                      onChange={(e) => setNewSkill({ ...newSkill, evidence_summary: e.target.value })}
+                      className="w-full px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <button type="submit" className="sharp-btn px-4 py-2 bg-[var(--verve-primary)] text-white text-xs font-bold">
+                      Submit Skill Evidence
+                    </button>
+                  </form>
+                </div>
+
+                <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                  <div className="border-b border-[var(--verve-border)] pb-3 flex items-center justify-between">
+                    <h2 className="font-headline font-bold text-lg">Placement Drives ({portalData.drives?.length || 0})</h2>
+                    <span className="font-mono text-xs text-[var(--verve-text-muted)]">
+                      Roll #{portalData.student?.roll_number} · CGPA {portalData.student?.cgpa}
+                    </span>
+                  </div>
+                  {portalData.drives?.length === 0 ? (
+                    <p className="text-xs text-[var(--verve-text-muted)] py-3">
+                      No placement drives have been published by your T&amp;P office yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {portalData.drives?.map((d: any) => (
+                        <div key={d.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs space-y-2">
+                          <div className="flex justify-between font-bold">
+                            <span>{d.company_name} · {d.role_title}</span>
+                            <span className="font-mono">{d.slot_date}</span>
+                          </div>
+                          <div>Match: <b>{d.match.verified_match_pct}%</b> · Proof Checked: <b>{d.match.evidence_completeness_pct}%</b></div>
+                          {!d.eligibility.eligible && (
+                            <div className="space-y-2 pt-1">
+                              <div className="text-[var(--status-disputed-text)]">{d.eligibility.fail_reasons[0]?.message}</div>
+                              <div className="flex gap-2">
+                                <input
+                                  placeholder="Reason for T&P eligibility review..."
+                                  value={appealReason}
+                                  onChange={(e) => setAppealReason(e.target.value)}
+                                  className="flex-1 px-2.5 py-1.5 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                                />
+                                <button
+                                  onClick={async () => {
+                                    const res = await verveApi.submitAppeal(token, d.id, appealReason);
+                                    setActionMsg(`Review request ${res.appeal_id} sent to T&P.`);
+                                  }}
+                                  className="sharp-btn px-3 py-1.5 bg-[var(--verve-secondary)] text-white text-xs font-bold"
+                                >
+                                  Request Review
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="sharp-card p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                  <h2 className="font-headline font-bold text-lg">Practice Code Submission</h2>
+                  <label className="flex items-center gap-2 text-xs">
+                    <input type="checkbox" checked={textOnlyMock} onChange={(e) => setTextOnlyMock(e.target.checked)} />
+                    Text-Only Interview Mode
+                  </label>
+                </div>
+                <textarea
+                  rows={8}
+                  value={mockCode}
+                  onChange={(e) => setMockCode(e.target.value)}
+                  placeholder="Write your solution code here..."
+                  className="w-full p-3 rounded-md border border-[var(--verve-border)] bg-slate-900 text-slate-100 font-mono text-xs"
+                />
+                <button
+                  onClick={async () => {
+                    const res = await verveApi.submitMockDrive(token, mockCode, textOnlyMock);
+                    setActionMsg(`Practice attempt ${res.attempt_id} recorded: ${res.report.round2_coding.score}/100`);
+                  }}
+                  className="sharp-btn px-5 py-2.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                >
+                  Submit Solution
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/tp/dashboard" && portalData && (
+          <div className="space-y-6">
+            <div className="grid sm:grid-cols-4 gap-4">
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Students</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.total_students ?? 0}</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Published Drives</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.total_drives ?? 0}</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Verified Coverage</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.verified_skill_coverage_pct ?? 0}%</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Pending Approvals</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.pending_hitl_count ?? 0}</div>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-12 gap-6 items-start">
+              <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                  <h2 className="font-headline font-bold text-lg">Approvals Queue ({portalData.hitl_queue?.length || 0})</h2>
+                  <button
+                    onClick={async () => {
+                      const exp = await verveApi.naacExport(token);
+                      setActionMsg(`NAAC Summary Exported: ${exp.placed_students}/${exp.total_graduating} students (${exp.placement_rate_pct}%).`);
+                    }}
+                    className="sharp-btn px-3 py-1.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                  >
+                    Export NAAC
+                  </button>
+                </div>
+                {portalData.hitl_queue?.length === 0 ? (
+                  <p className="text-xs text-[var(--verve-text-muted)]">No pending appeals or approvals.</p>
+                ) : (
+                  portalData.hitl_queue?.map((h: any) => (
+                    <div key={h.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--status-pending-bg)] text-xs space-y-2">
+                      <div className="font-bold">{h.title}</div>
+                      <div>{h.driver_text}</div>
+                      {h.status === "PENDING" ? (
+                        <div className="flex gap-2">
+                          <button
+                            onClick={async () => {
+                              await verveApi.decideHitl(token, h.id, "APPROVED");
+                              setActionMsg(`Approved ${h.id}`);
+                              refreshPortalData();
+                            }}
+                            className="sharp-btn px-2.5 py-1 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            onClick={async () => {
+                              await verveApi.decideHitl(token, h.id, "DISMISSED");
+                              setActionMsg(`Dismissed ${h.id}`);
+                              refreshPortalData();
+                            }}
+                            className="sharp-btn px-2.5 py-1 bg-[var(--verve-surface)] text-xs font-bold"
+                          >
+                            Dismiss
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="font-mono text-[11px] font-bold">Status: {h.status}</span>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                  Placement Drives ({portalData.drives?.length || 0})
+                </h2>
+                {portalData.drives?.length === 0 ? (
+                  <p className="text-xs text-[var(--verve-text-muted)]">No placement drives published yet.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {portalData.drives?.map((d: any) => (
+                      <div key={d.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex justify-between">
+                        <div>
+                          <div className="font-bold">{d.company_name}</div>
+                          <div className="text-[var(--verve-text-muted)]">{d.role_title}</div>
+                        </div>
+                        <span className="font-mono">{d.slot_date}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    await verveApi.createDrive(token, newDrive);
+                    setActionMsg(`Published drive for ${newDrive.company_name}.`);
+                    setNewDrive({ company_name: "", role_title: "", slot_date: "", min_cgpa: 6.5 });
+                    refreshPortalData();
+                  }}
+                  className="pt-3 border-t border-[var(--verve-border)] space-y-2.5"
+                >
+                  <div className="text-xs font-bold">Publish Placement Drive</div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      required
+                      placeholder="Company Name"
+                      value={newDrive.company_name}
+                      onChange={(e) => setNewDrive({ ...newDrive, company_name: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      placeholder="Role Title"
+                      value={newDrive.role_title}
+                      onChange={(e) => setNewDrive({ ...newDrive, role_title: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      type="date"
+                      value={newDrive.slot_date}
+                      onChange={(e) => setNewDrive({ ...newDrive, slot_date: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="10"
+                      value={newDrive.min_cgpa}
+                      onChange={(e) => setNewDrive({ ...newDrive, min_cgpa: Number(e.target.value) })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                  </div>
+                  <button type="submit" className="sharp-btn px-4 py-2 bg-[var(--verve-primary)] text-white text-xs font-bold">
+                    Publish Drive
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {route === "/recruiter/candidates" && portalData && (
+          <div className="sharp-card p-6 space-y-4">
+            <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+              Candidates in Tenant ({portalData.candidates?.length || 0})
+            </h2>
+            {portalData.candidates?.length === 0 ? (
+              <p className="text-xs text-[var(--verve-text-muted)]">No candidates found in this college tenant.</p>
+            ) : (
+              <div className="grid sm:grid-cols-2 gap-4">
+                {portalData.candidates?.map((c: any) => (
+                  <div key={c.student_id} className="p-4 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs space-y-1.5">
+                    <div className="font-bold text-sm">{c.full_name} · #{c.roll_number}</div>
+                    <div className="text-[var(--verve-text-muted)]">Branch: {c.branch} · CGPA: {c.cgpa}</div>
+                    <div>Verified Skills: <b>{c.verified_skills?.length || 0}</b> · Match: <b>{c.match?.verified_match_pct ?? 0}%</b></div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/evaluator/review/1" && portalData && (
+          <div className="sharp-card p-6 space-y-4">
+            <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+              Faculty Evaluation Queue ({portalData.queue?.length || 0})
+            </h2>
+            {portalData.queue?.length === 0 ? (
+              <p className="text-xs text-[var(--verve-text-muted)]">
+                No student skill proofs waiting in the evaluation queue.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {portalData.queue?.map((q: any) => (
+                  <div key={q.id} className="p-4 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="font-bold text-sm">{q.full_name} (#{q.roll_number}) · {q.skill}</div>
+                      <div className="text-[var(--verve-text-muted)]">{q.evidence_summary}</div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={async () => {
+                          await verveApi.submitEvaluatorReview(token, q.id, "VERIFIED", 4.0, "Verified by faculty rubric.");
+                          setActionMsg(`Verified ${q.skill} for ${q.full_name}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-3 py-1.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                      >
+                        Mark Verified
+                      </button>
+                      <button
+                        onClick={async () => {
+                          await verveApi.submitEvaluatorReview(token, q.id, "NEEDS_MORE_EVIDENCE", 2.0, "Please attach additional proof.");
+                          setActionMsg(`Requested more evidence for ${q.skill}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-3 py-1.5 bg-[var(--verve-surface)] text-xs font-bold"
+                      >
+                        Needs Evidence
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/admin/dashboard" && portalData && (
+          <div className="grid md:grid-cols-12 gap-6 items-start">
+            <div className="md:col-span-6 sharp-card p-6 space-y-3">
+              <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                Registered Colleges ({portalData.colleges?.length || 0})
+              </h2>
+              {portalData.colleges?.map((c: any) => (
+                <div key={c.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex justify-between items-center">
+                  <div>
+                    <div className="font-bold">{c.name}</div>
+                    <div className="font-mono text-[var(--verve-text-muted)]">@{c.domain} · AISHE {c.aishe_code}</div>
+                  </div>
+                  <span className="px-2 py-0.5 font-mono text-[10px] font-bold border border-[var(--verve-border)]">{c.status}</span>
+                </div>
+              ))}
+            </div>
+            <div className="md:col-span-6 sharp-card p-6 space-y-3">
+              <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                Audit Ledger: {portalData.ledger_verification?.valid ? "VALID" : "TAMPERED"} ({portalData.ledger_verification?.checked_blocks ?? 0} blocks)
+              </h2>
+              {portalData.ledger_blocks?.length === 0 ? (
+                <p className="text-xs text-[var(--verve-text-muted)]">
+                  No ledger events recorded yet. Events are appended automatically as users verify skills or publish drives.
+                </p>
+              ) : (
+                portalData.ledger_blocks?.slice(0, 10).map((b: any) => (
+                  <div key={b.block_index} className="p-2.5 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] font-mono text-[11px]">
+                    #{b.block_index} · {b.event_type} · {String(b.block_hash).slice(0, 16)}...
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -407,7 +1381,492 @@ export default function App() {
               <div className="grid grid-cols-2 gap-2">
                 {USER_ROLES.map((item) => {
                   const active = selectedRole === item.role;
-                  return (
+                  const renderPortalWorkspace = () => {
+    if (!user || !token) {
+      return (
+        <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
+          <div className="sharp-card p-8 space-y-4">
+            <h1 className="font-headline font-bold text-2xl">Sign In Required</h1>
+            <p className="text-sm text-[var(--verve-text-muted)]">
+              Sign in with one of the mock accounts or register a new account to open your live workspace.
+            </p>
+            <button onClick={() => setRoute("/login")} className="sharp-btn px-5 py-2.5 bg-[var(--verve-primary)] text-white text-xs font-bold">
+              Go to Sign In →
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6 w-full">
+        <div className="sharp-card p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="font-mono text-[11px] uppercase text-[var(--verve-primary)] font-bold">
+              {user.role} · {user.college_name}
+            </div>
+            <h1 className="font-headline font-bold text-2xl">{user.full_name}</h1>
+            <p className="text-xs text-[var(--verve-text-muted)] font-mono">{user.email} · Tenant: {user.college_id}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {(user.role === "STUDENT") && (
+              <>
+                <button
+                  onClick={() => setRoute("/student/dashboard")}
+                  className={`sharp-btn px-3 py-1.5 text-xs font-bold ${route === "/student/dashboard" ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"}`}
+                >
+                  Dashboard
+                </button>
+                <button
+                  onClick={() => setRoute("/student/mock-drive")}
+                  className={`sharp-btn px-3 py-1.5 text-xs font-bold ${route === "/student/mock-drive" ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"}`}
+                >
+                  Practice Drive
+                </button>
+              </>
+            )}
+            <button onClick={refreshPortalData} className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]">
+              Refresh
+            </button>
+            <button onClick={handleLogout} className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)]">
+              Sign Out
+            </button>
+          </div>
+        </div>
+
+        {actionMsg && (
+          <div className="p-3 rounded-md border border-[var(--status-verified-border)] bg-[var(--status-verified-bg)] text-[var(--status-verified-text)] text-xs font-semibold">
+            {actionMsg}
+          </div>
+        )}
+        {portalErr && (
+          <div className="p-3 rounded-md border border-[var(--status-disputed-border)] bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)] text-xs font-semibold">
+            {portalErr}
+          </div>
+        )}
+
+        {(route === "/student/dashboard" || route === "/student/mock-drive") && portalData && (
+          <div className="space-y-6">
+            {route === "/student/dashboard" ? (
+              <div className="grid md:grid-cols-12 gap-6 items-start">
+                <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                  <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                    <h2 className="font-headline font-bold text-lg">Skills &amp; Proof ({portalData.skills?.length || 0})</h2>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={async () => {
+                          const r = await verveApi.generateResume(token);
+                          setActionMsg(`1-Click Resume generated (${r.verified_skills.length} verified skills).`);
+                        }}
+                        className="sharp-btn px-2.5 py-1 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                      >
+                        1-Click Resume
+                      </button>
+                      <button
+                        onClick={async () => {
+                          const cur = Boolean(portalData.student?.github_consent);
+                          await verveApi.updatePrivacyConsent(token, !cur, Boolean(portalData.student?.leetcode_consent));
+                          setActionMsg(`GitHub consent ${!cur ? "enabled" : "revoked"}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-2.5 py-1 bg-[var(--verve-surface)] text-xs font-bold"
+                      >
+                        {portalData.student?.github_consent ? "Revoke GitHub" : "Enable GitHub"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {portalData.skills?.length === 0 ? (
+                    <p className="text-xs text-[var(--verve-text-muted)] py-3">
+                      No skills or proofs recorded yet. Submit a skill below to send it to your faculty evaluator.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {portalData.skills?.map((s: any) => (
+                        <div key={s.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] flex items-center justify-between text-xs">
+                          <div>
+                            <div className="font-bold">{s.skill} (Level {s.level})</div>
+                            <div className="text-[var(--verve-text-muted)]">{s.evidence_summary}</div>
+                          </div>
+                          <span className="px-2 py-0.5 text-[10px] font-mono font-bold border border-[var(--verve-border)]">{s.status}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      await verveApi.submitStudentSkill(token, newSkill.skill, newSkill.level, newSkill.evidence_tier, newSkill.evidence_summary);
+                      setActionMsg(`Submitted ${newSkill.skill} for verification.`);
+                      setNewSkill({ skill: "", level: 3, evidence_tier: "MENTOR_ATTESTED", evidence_summary: "" });
+                      refreshPortalData();
+                    }}
+                    className="pt-3 border-t border-[var(--verve-border)] space-y-2.5"
+                  >
+                    <div className="text-xs font-bold">Submit Skill Proof</div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        required
+                        placeholder="Skill (e.g. Python)"
+                        value={newSkill.skill}
+                        onChange={(e) => setNewSkill({ ...newSkill, skill: e.target.value })}
+                        className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                      />
+                      <select
+                        value={newSkill.evidence_tier}
+                        onChange={(e) => setNewSkill({ ...newSkill, evidence_tier: e.target.value })}
+                        className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                      >
+                        <option value="LIVE_CODING">Live Coding</option>
+                        <option value="MENTOR_ATTESTED">Mentor Attested</option>
+                        <option value="MCQ_ASSESSED">MCQ Assessed</option>
+                        <option value="DECLARED">Declared Only</option>
+                      </select>
+                    </div>
+                    <input
+                      required
+                      placeholder="Evidence summary or repository link"
+                      value={newSkill.evidence_summary}
+                      onChange={(e) => setNewSkill({ ...newSkill, evidence_summary: e.target.value })}
+                      className="w-full px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <button type="submit" className="sharp-btn px-4 py-2 bg-[var(--verve-primary)] text-white text-xs font-bold">
+                      Submit Skill Evidence
+                    </button>
+                  </form>
+                </div>
+
+                <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                  <div className="border-b border-[var(--verve-border)] pb-3 flex items-center justify-between">
+                    <h2 className="font-headline font-bold text-lg">Placement Drives ({portalData.drives?.length || 0})</h2>
+                    <span className="font-mono text-xs text-[var(--verve-text-muted)]">
+                      Roll #{portalData.student?.roll_number} · CGPA {portalData.student?.cgpa}
+                    </span>
+                  </div>
+                  {portalData.drives?.length === 0 ? (
+                    <p className="text-xs text-[var(--verve-text-muted)] py-3">
+                      No placement drives have been published by your T&amp;P office yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {portalData.drives?.map((d: any) => (
+                        <div key={d.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs space-y-2">
+                          <div className="flex justify-between font-bold">
+                            <span>{d.company_name} · {d.role_title}</span>
+                            <span className="font-mono">{d.slot_date}</span>
+                          </div>
+                          <div>Match: <b>{d.match.verified_match_pct}%</b> · Proof Checked: <b>{d.match.evidence_completeness_pct}%</b></div>
+                          {!d.eligibility.eligible && (
+                            <div className="space-y-2 pt-1">
+                              <div className="text-[var(--status-disputed-text)]">{d.eligibility.fail_reasons[0]?.message}</div>
+                              <div className="flex gap-2">
+                                <input
+                                  placeholder="Reason for T&P eligibility review..."
+                                  value={appealReason}
+                                  onChange={(e) => setAppealReason(e.target.value)}
+                                  className="flex-1 px-2.5 py-1.5 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                                />
+                                <button
+                                  onClick={async () => {
+                                    const res = await verveApi.submitAppeal(token, d.id, appealReason);
+                                    setActionMsg(`Review request ${res.appeal_id} sent to T&P.`);
+                                  }}
+                                  className="sharp-btn px-3 py-1.5 bg-[var(--verve-secondary)] text-white text-xs font-bold"
+                                >
+                                  Request Review
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="sharp-card p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                  <h2 className="font-headline font-bold text-lg">Practice Code Submission</h2>
+                  <label className="flex items-center gap-2 text-xs">
+                    <input type="checkbox" checked={textOnlyMock} onChange={(e) => setTextOnlyMock(e.target.checked)} />
+                    Text-Only Interview Mode
+                  </label>
+                </div>
+                <textarea
+                  rows={8}
+                  value={mockCode}
+                  onChange={(e) => setMockCode(e.target.value)}
+                  placeholder="Write your solution code here..."
+                  className="w-full p-3 rounded-md border border-[var(--verve-border)] bg-slate-900 text-slate-100 font-mono text-xs"
+                />
+                <button
+                  onClick={async () => {
+                    const res = await verveApi.submitMockDrive(token, mockCode, textOnlyMock);
+                    setActionMsg(`Practice attempt ${res.attempt_id} recorded: ${res.report.round2_coding.score}/100`);
+                  }}
+                  className="sharp-btn px-5 py-2.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                >
+                  Submit Solution
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/tp/dashboard" && portalData && (
+          <div className="space-y-6">
+            <div className="grid sm:grid-cols-4 gap-4">
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Students</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.total_students ?? 0}</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Published Drives</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.total_drives ?? 0}</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Verified Coverage</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.verified_skill_coverage_pct ?? 0}%</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Pending Approvals</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.pending_hitl_count ?? 0}</div>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-12 gap-6 items-start">
+              <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                  <h2 className="font-headline font-bold text-lg">Approvals Queue ({portalData.hitl_queue?.length || 0})</h2>
+                  <button
+                    onClick={async () => {
+                      const exp = await verveApi.naacExport(token);
+                      setActionMsg(`NAAC Summary Exported: ${exp.placed_students}/${exp.total_graduating} students (${exp.placement_rate_pct}%).`);
+                    }}
+                    className="sharp-btn px-3 py-1.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                  >
+                    Export NAAC
+                  </button>
+                </div>
+                {portalData.hitl_queue?.length === 0 ? (
+                  <p className="text-xs text-[var(--verve-text-muted)]">No pending appeals or approvals.</p>
+                ) : (
+                  portalData.hitl_queue?.map((h: any) => (
+                    <div key={h.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--status-pending-bg)] text-xs space-y-2">
+                      <div className="font-bold">{h.title}</div>
+                      <div>{h.driver_text}</div>
+                      {h.status === "PENDING" ? (
+                        <div className="flex gap-2">
+                          <button
+                            onClick={async () => {
+                              await verveApi.decideHitl(token, h.id, "APPROVED");
+                              setActionMsg(`Approved ${h.id}`);
+                              refreshPortalData();
+                            }}
+                            className="sharp-btn px-2.5 py-1 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            onClick={async () => {
+                              await verveApi.decideHitl(token, h.id, "DISMISSED");
+                              setActionMsg(`Dismissed ${h.id}`);
+                              refreshPortalData();
+                            }}
+                            className="sharp-btn px-2.5 py-1 bg-[var(--verve-surface)] text-xs font-bold"
+                          >
+                            Dismiss
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="font-mono text-[11px] font-bold">Status: {h.status}</span>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                  Placement Drives ({portalData.drives?.length || 0})
+                </h2>
+                {portalData.drives?.length === 0 ? (
+                  <p className="text-xs text-[var(--verve-text-muted)]">No placement drives published yet.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {portalData.drives?.map((d: any) => (
+                      <div key={d.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex justify-between">
+                        <div>
+                          <div className="font-bold">{d.company_name}</div>
+                          <div className="text-[var(--verve-text-muted)]">{d.role_title}</div>
+                        </div>
+                        <span className="font-mono">{d.slot_date}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    await verveApi.createDrive(token, newDrive);
+                    setActionMsg(`Published drive for ${newDrive.company_name}.`);
+                    setNewDrive({ company_name: "", role_title: "", slot_date: "", min_cgpa: 6.5 });
+                    refreshPortalData();
+                  }}
+                  className="pt-3 border-t border-[var(--verve-border)] space-y-2.5"
+                >
+                  <div className="text-xs font-bold">Publish Placement Drive</div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      required
+                      placeholder="Company Name"
+                      value={newDrive.company_name}
+                      onChange={(e) => setNewDrive({ ...newDrive, company_name: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      placeholder="Role Title"
+                      value={newDrive.role_title}
+                      onChange={(e) => setNewDrive({ ...newDrive, role_title: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      type="date"
+                      value={newDrive.slot_date}
+                      onChange={(e) => setNewDrive({ ...newDrive, slot_date: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="10"
+                      value={newDrive.min_cgpa}
+                      onChange={(e) => setNewDrive({ ...newDrive, min_cgpa: Number(e.target.value) })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                  </div>
+                  <button type="submit" className="sharp-btn px-4 py-2 bg-[var(--verve-primary)] text-white text-xs font-bold">
+                    Publish Drive
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {route === "/recruiter/candidates" && portalData && (
+          <div className="sharp-card p-6 space-y-4">
+            <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+              Candidates in Tenant ({portalData.candidates?.length || 0})
+            </h2>
+            {portalData.candidates?.length === 0 ? (
+              <p className="text-xs text-[var(--verve-text-muted)]">No candidates found in this college tenant.</p>
+            ) : (
+              <div className="grid sm:grid-cols-2 gap-4">
+                {portalData.candidates?.map((c: any) => (
+                  <div key={c.student_id} className="p-4 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs space-y-1.5">
+                    <div className="font-bold text-sm">{c.full_name} · #{c.roll_number}</div>
+                    <div className="text-[var(--verve-text-muted)]">Branch: {c.branch} · CGPA: {c.cgpa}</div>
+                    <div>Verified Skills: <b>{c.verified_skills?.length || 0}</b> · Match: <b>{c.match?.verified_match_pct ?? 0}%</b></div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/evaluator/review/1" && portalData && (
+          <div className="sharp-card p-6 space-y-4">
+            <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+              Faculty Evaluation Queue ({portalData.queue?.length || 0})
+            </h2>
+            {portalData.queue?.length === 0 ? (
+              <p className="text-xs text-[var(--verve-text-muted)]">
+                No student skill proofs waiting in the evaluation queue.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {portalData.queue?.map((q: any) => (
+                  <div key={q.id} className="p-4 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="font-bold text-sm">{q.full_name} (#{q.roll_number}) · {q.skill}</div>
+                      <div className="text-[var(--verve-text-muted)]">{q.evidence_summary}</div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={async () => {
+                          await verveApi.submitEvaluatorReview(token, q.id, "VERIFIED", 4.0, "Verified by faculty rubric.");
+                          setActionMsg(`Verified ${q.skill} for ${q.full_name}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-3 py-1.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                      >
+                        Mark Verified
+                      </button>
+                      <button
+                        onClick={async () => {
+                          await verveApi.submitEvaluatorReview(token, q.id, "NEEDS_MORE_EVIDENCE", 2.0, "Please attach additional proof.");
+                          setActionMsg(`Requested more evidence for ${q.skill}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-3 py-1.5 bg-[var(--verve-surface)] text-xs font-bold"
+                      >
+                        Needs Evidence
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/admin/dashboard" && portalData && (
+          <div className="grid md:grid-cols-12 gap-6 items-start">
+            <div className="md:col-span-6 sharp-card p-6 space-y-3">
+              <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                Registered Colleges ({portalData.colleges?.length || 0})
+              </h2>
+              {portalData.colleges?.map((c: any) => (
+                <div key={c.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex justify-between items-center">
+                  <div>
+                    <div className="font-bold">{c.name}</div>
+                    <div className="font-mono text-[var(--verve-text-muted)]">@{c.domain} · AISHE {c.aishe_code}</div>
+                  </div>
+                  <span className="px-2 py-0.5 font-mono text-[10px] font-bold border border-[var(--verve-border)]">{c.status}</span>
+                </div>
+              ))}
+            </div>
+            <div className="md:col-span-6 sharp-card p-6 space-y-3">
+              <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                Audit Ledger: {portalData.ledger_verification?.valid ? "VALID" : "TAMPERED"} ({portalData.ledger_verification?.checked_blocks ?? 0} blocks)
+              </h2>
+              {portalData.ledger_blocks?.length === 0 ? (
+                <p className="text-xs text-[var(--verve-text-muted)]">
+                  No ledger events recorded yet. Events are appended automatically as users verify skills or publish drives.
+                </p>
+              ) : (
+                portalData.ledger_blocks?.slice(0, 10).map((b: any) => (
+                  <div key={b.block_index} className="p-2.5 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] font-mono text-[11px]">
+                    #{b.block_index} · {b.event_type} · {String(b.block_hash).slice(0, 16)}...
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
                     <button
                       key={item.role}
                       type="button"
@@ -426,9 +1885,26 @@ export default function App() {
                   );
                 })}
               </div>
-              <div className="p-3 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs leading-relaxed">
-                <div className="font-bold mb-1">{activeRoleMeta.label} Portal</div>
-                <div className="text-[var(--verve-text-muted)]">{activeRoleMeta.hint}</div>
+              <div className="p-3 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface-elevated)] text-xs leading-relaxed space-y-2">
+                <div>
+                  <div className="font-bold mb-0.5">{activeRoleMeta.label} Mock Account</div>
+                  <div className="text-[var(--verve-text-muted)]">{activeRoleMeta.hint}</div>
+                </div>
+                <div className="pt-2 border-t border-[var(--verve-border)] font-mono text-[11px] space-y-1">
+                  <div>Email: <b>{activeRoleMeta.email}</b></div>
+                  <div>Pass: <b>{MOCK_DEV_PASSWORD}</b></div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail(activeRoleMeta.email);
+                    setPassword(MOCK_DEV_PASSWORD);
+                    setAuthErr("");
+                  }}
+                  className="sharp-btn px-3 py-1 bg-[var(--verve-surface)] text-[11px] font-bold"
+                >
+                  Fill Mock Account
+                </button>
               </div>
               <div className="pt-2 border-t border-[var(--verve-border)]/30 text-xs flex flex-wrap gap-2">
                 <span className="text-[var(--verve-text-muted)]">New here?</span>
@@ -525,8 +2001,8 @@ export default function App() {
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value)}
                     maxLength={6}
-                    placeholder="482910"
-                    className="w-full px-4 py-3 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] font-mono text-lg tracking-widest text-center"
+                    placeholder="Enter 6-digit code"
+                    className="w-full px-4 py-3 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface-elevated)] font-mono text-lg tracking-widest text-center"
                     required
                   />
                   <div className="flex gap-3">
@@ -557,7 +2033,492 @@ export default function App() {
   };
 
   const renderRegisterWorkspace = () => {
+    const renderPortalWorkspace = () => {
+    if (!user || !token) {
+      return (
+        <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
+          <div className="sharp-card p-8 space-y-4">
+            <h1 className="font-headline font-bold text-2xl">Sign In Required</h1>
+            <p className="text-sm text-[var(--verve-text-muted)]">
+              Sign in with one of the mock accounts or register a new account to open your live workspace.
+            </p>
+            <button onClick={() => setRoute("/login")} className="sharp-btn px-5 py-2.5 bg-[var(--verve-primary)] text-white text-xs font-bold">
+              Go to Sign In →
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     return (
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6 w-full">
+        <div className="sharp-card p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="font-mono text-[11px] uppercase text-[var(--verve-primary)] font-bold">
+              {user.role} · {user.college_name}
+            </div>
+            <h1 className="font-headline font-bold text-2xl">{user.full_name}</h1>
+            <p className="text-xs text-[var(--verve-text-muted)] font-mono">{user.email} · Tenant: {user.college_id}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {(user.role === "STUDENT") && (
+              <>
+                <button
+                  onClick={() => setRoute("/student/dashboard")}
+                  className={`sharp-btn px-3 py-1.5 text-xs font-bold ${route === "/student/dashboard" ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"}`}
+                >
+                  Dashboard
+                </button>
+                <button
+                  onClick={() => setRoute("/student/mock-drive")}
+                  className={`sharp-btn px-3 py-1.5 text-xs font-bold ${route === "/student/mock-drive" ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"}`}
+                >
+                  Practice Drive
+                </button>
+              </>
+            )}
+            <button onClick={refreshPortalData} className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]">
+              Refresh
+            </button>
+            <button onClick={handleLogout} className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)]">
+              Sign Out
+            </button>
+          </div>
+        </div>
+
+        {actionMsg && (
+          <div className="p-3 rounded-md border border-[var(--status-verified-border)] bg-[var(--status-verified-bg)] text-[var(--status-verified-text)] text-xs font-semibold">
+            {actionMsg}
+          </div>
+        )}
+        {portalErr && (
+          <div className="p-3 rounded-md border border-[var(--status-disputed-border)] bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)] text-xs font-semibold">
+            {portalErr}
+          </div>
+        )}
+
+        {(route === "/student/dashboard" || route === "/student/mock-drive") && portalData && (
+          <div className="space-y-6">
+            {route === "/student/dashboard" ? (
+              <div className="grid md:grid-cols-12 gap-6 items-start">
+                <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                  <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                    <h2 className="font-headline font-bold text-lg">Skills &amp; Proof ({portalData.skills?.length || 0})</h2>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={async () => {
+                          const r = await verveApi.generateResume(token);
+                          setActionMsg(`1-Click Resume generated (${r.verified_skills.length} verified skills).`);
+                        }}
+                        className="sharp-btn px-2.5 py-1 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                      >
+                        1-Click Resume
+                      </button>
+                      <button
+                        onClick={async () => {
+                          const cur = Boolean(portalData.student?.github_consent);
+                          await verveApi.updatePrivacyConsent(token, !cur, Boolean(portalData.student?.leetcode_consent));
+                          setActionMsg(`GitHub consent ${!cur ? "enabled" : "revoked"}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-2.5 py-1 bg-[var(--verve-surface)] text-xs font-bold"
+                      >
+                        {portalData.student?.github_consent ? "Revoke GitHub" : "Enable GitHub"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {portalData.skills?.length === 0 ? (
+                    <p className="text-xs text-[var(--verve-text-muted)] py-3">
+                      No skills or proofs recorded yet. Submit a skill below to send it to your faculty evaluator.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {portalData.skills?.map((s: any) => (
+                        <div key={s.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] flex items-center justify-between text-xs">
+                          <div>
+                            <div className="font-bold">{s.skill} (Level {s.level})</div>
+                            <div className="text-[var(--verve-text-muted)]">{s.evidence_summary}</div>
+                          </div>
+                          <span className="px-2 py-0.5 text-[10px] font-mono font-bold border border-[var(--verve-border)]">{s.status}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      await verveApi.submitStudentSkill(token, newSkill.skill, newSkill.level, newSkill.evidence_tier, newSkill.evidence_summary);
+                      setActionMsg(`Submitted ${newSkill.skill} for verification.`);
+                      setNewSkill({ skill: "", level: 3, evidence_tier: "MENTOR_ATTESTED", evidence_summary: "" });
+                      refreshPortalData();
+                    }}
+                    className="pt-3 border-t border-[var(--verve-border)] space-y-2.5"
+                  >
+                    <div className="text-xs font-bold">Submit Skill Proof</div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        required
+                        placeholder="Skill (e.g. Python)"
+                        value={newSkill.skill}
+                        onChange={(e) => setNewSkill({ ...newSkill, skill: e.target.value })}
+                        className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                      />
+                      <select
+                        value={newSkill.evidence_tier}
+                        onChange={(e) => setNewSkill({ ...newSkill, evidence_tier: e.target.value })}
+                        className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                      >
+                        <option value="LIVE_CODING">Live Coding</option>
+                        <option value="MENTOR_ATTESTED">Mentor Attested</option>
+                        <option value="MCQ_ASSESSED">MCQ Assessed</option>
+                        <option value="DECLARED">Declared Only</option>
+                      </select>
+                    </div>
+                    <input
+                      required
+                      placeholder="Evidence summary or repository link"
+                      value={newSkill.evidence_summary}
+                      onChange={(e) => setNewSkill({ ...newSkill, evidence_summary: e.target.value })}
+                      className="w-full px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <button type="submit" className="sharp-btn px-4 py-2 bg-[var(--verve-primary)] text-white text-xs font-bold">
+                      Submit Skill Evidence
+                    </button>
+                  </form>
+                </div>
+
+                <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                  <div className="border-b border-[var(--verve-border)] pb-3 flex items-center justify-between">
+                    <h2 className="font-headline font-bold text-lg">Placement Drives ({portalData.drives?.length || 0})</h2>
+                    <span className="font-mono text-xs text-[var(--verve-text-muted)]">
+                      Roll #{portalData.student?.roll_number} · CGPA {portalData.student?.cgpa}
+                    </span>
+                  </div>
+                  {portalData.drives?.length === 0 ? (
+                    <p className="text-xs text-[var(--verve-text-muted)] py-3">
+                      No placement drives have been published by your T&amp;P office yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {portalData.drives?.map((d: any) => (
+                        <div key={d.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs space-y-2">
+                          <div className="flex justify-between font-bold">
+                            <span>{d.company_name} · {d.role_title}</span>
+                            <span className="font-mono">{d.slot_date}</span>
+                          </div>
+                          <div>Match: <b>{d.match.verified_match_pct}%</b> · Proof Checked: <b>{d.match.evidence_completeness_pct}%</b></div>
+                          {!d.eligibility.eligible && (
+                            <div className="space-y-2 pt-1">
+                              <div className="text-[var(--status-disputed-text)]">{d.eligibility.fail_reasons[0]?.message}</div>
+                              <div className="flex gap-2">
+                                <input
+                                  placeholder="Reason for T&P eligibility review..."
+                                  value={appealReason}
+                                  onChange={(e) => setAppealReason(e.target.value)}
+                                  className="flex-1 px-2.5 py-1.5 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                                />
+                                <button
+                                  onClick={async () => {
+                                    const res = await verveApi.submitAppeal(token, d.id, appealReason);
+                                    setActionMsg(`Review request ${res.appeal_id} sent to T&P.`);
+                                  }}
+                                  className="sharp-btn px-3 py-1.5 bg-[var(--verve-secondary)] text-white text-xs font-bold"
+                                >
+                                  Request Review
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="sharp-card p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                  <h2 className="font-headline font-bold text-lg">Practice Code Submission</h2>
+                  <label className="flex items-center gap-2 text-xs">
+                    <input type="checkbox" checked={textOnlyMock} onChange={(e) => setTextOnlyMock(e.target.checked)} />
+                    Text-Only Interview Mode
+                  </label>
+                </div>
+                <textarea
+                  rows={8}
+                  value={mockCode}
+                  onChange={(e) => setMockCode(e.target.value)}
+                  placeholder="Write your solution code here..."
+                  className="w-full p-3 rounded-md border border-[var(--verve-border)] bg-slate-900 text-slate-100 font-mono text-xs"
+                />
+                <button
+                  onClick={async () => {
+                    const res = await verveApi.submitMockDrive(token, mockCode, textOnlyMock);
+                    setActionMsg(`Practice attempt ${res.attempt_id} recorded: ${res.report.round2_coding.score}/100`);
+                  }}
+                  className="sharp-btn px-5 py-2.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                >
+                  Submit Solution
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/tp/dashboard" && portalData && (
+          <div className="space-y-6">
+            <div className="grid sm:grid-cols-4 gap-4">
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Students</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.total_students ?? 0}</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Published Drives</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.total_drives ?? 0}</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Verified Coverage</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.verified_skill_coverage_pct ?? 0}%</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Pending Approvals</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.pending_hitl_count ?? 0}</div>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-12 gap-6 items-start">
+              <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                  <h2 className="font-headline font-bold text-lg">Approvals Queue ({portalData.hitl_queue?.length || 0})</h2>
+                  <button
+                    onClick={async () => {
+                      const exp = await verveApi.naacExport(token);
+                      setActionMsg(`NAAC Summary Exported: ${exp.placed_students}/${exp.total_graduating} students (${exp.placement_rate_pct}%).`);
+                    }}
+                    className="sharp-btn px-3 py-1.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                  >
+                    Export NAAC
+                  </button>
+                </div>
+                {portalData.hitl_queue?.length === 0 ? (
+                  <p className="text-xs text-[var(--verve-text-muted)]">No pending appeals or approvals.</p>
+                ) : (
+                  portalData.hitl_queue?.map((h: any) => (
+                    <div key={h.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--status-pending-bg)] text-xs space-y-2">
+                      <div className="font-bold">{h.title}</div>
+                      <div>{h.driver_text}</div>
+                      {h.status === "PENDING" ? (
+                        <div className="flex gap-2">
+                          <button
+                            onClick={async () => {
+                              await verveApi.decideHitl(token, h.id, "APPROVED");
+                              setActionMsg(`Approved ${h.id}`);
+                              refreshPortalData();
+                            }}
+                            className="sharp-btn px-2.5 py-1 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            onClick={async () => {
+                              await verveApi.decideHitl(token, h.id, "DISMISSED");
+                              setActionMsg(`Dismissed ${h.id}`);
+                              refreshPortalData();
+                            }}
+                            className="sharp-btn px-2.5 py-1 bg-[var(--verve-surface)] text-xs font-bold"
+                          >
+                            Dismiss
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="font-mono text-[11px] font-bold">Status: {h.status}</span>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                  Placement Drives ({portalData.drives?.length || 0})
+                </h2>
+                {portalData.drives?.length === 0 ? (
+                  <p className="text-xs text-[var(--verve-text-muted)]">No placement drives published yet.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {portalData.drives?.map((d: any) => (
+                      <div key={d.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex justify-between">
+                        <div>
+                          <div className="font-bold">{d.company_name}</div>
+                          <div className="text-[var(--verve-text-muted)]">{d.role_title}</div>
+                        </div>
+                        <span className="font-mono">{d.slot_date}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    await verveApi.createDrive(token, newDrive);
+                    setActionMsg(`Published drive for ${newDrive.company_name}.`);
+                    setNewDrive({ company_name: "", role_title: "", slot_date: "", min_cgpa: 6.5 });
+                    refreshPortalData();
+                  }}
+                  className="pt-3 border-t border-[var(--verve-border)] space-y-2.5"
+                >
+                  <div className="text-xs font-bold">Publish Placement Drive</div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      required
+                      placeholder="Company Name"
+                      value={newDrive.company_name}
+                      onChange={(e) => setNewDrive({ ...newDrive, company_name: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      placeholder="Role Title"
+                      value={newDrive.role_title}
+                      onChange={(e) => setNewDrive({ ...newDrive, role_title: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      type="date"
+                      value={newDrive.slot_date}
+                      onChange={(e) => setNewDrive({ ...newDrive, slot_date: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="10"
+                      value={newDrive.min_cgpa}
+                      onChange={(e) => setNewDrive({ ...newDrive, min_cgpa: Number(e.target.value) })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                  </div>
+                  <button type="submit" className="sharp-btn px-4 py-2 bg-[var(--verve-primary)] text-white text-xs font-bold">
+                    Publish Drive
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {route === "/recruiter/candidates" && portalData && (
+          <div className="sharp-card p-6 space-y-4">
+            <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+              Candidates in Tenant ({portalData.candidates?.length || 0})
+            </h2>
+            {portalData.candidates?.length === 0 ? (
+              <p className="text-xs text-[var(--verve-text-muted)]">No candidates found in this college tenant.</p>
+            ) : (
+              <div className="grid sm:grid-cols-2 gap-4">
+                {portalData.candidates?.map((c: any) => (
+                  <div key={c.student_id} className="p-4 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs space-y-1.5">
+                    <div className="font-bold text-sm">{c.full_name} · #{c.roll_number}</div>
+                    <div className="text-[var(--verve-text-muted)]">Branch: {c.branch} · CGPA: {c.cgpa}</div>
+                    <div>Verified Skills: <b>{c.verified_skills?.length || 0}</b> · Match: <b>{c.match?.verified_match_pct ?? 0}%</b></div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/evaluator/review/1" && portalData && (
+          <div className="sharp-card p-6 space-y-4">
+            <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+              Faculty Evaluation Queue ({portalData.queue?.length || 0})
+            </h2>
+            {portalData.queue?.length === 0 ? (
+              <p className="text-xs text-[var(--verve-text-muted)]">
+                No student skill proofs waiting in the evaluation queue.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {portalData.queue?.map((q: any) => (
+                  <div key={q.id} className="p-4 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="font-bold text-sm">{q.full_name} (#{q.roll_number}) · {q.skill}</div>
+                      <div className="text-[var(--verve-text-muted)]">{q.evidence_summary}</div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={async () => {
+                          await verveApi.submitEvaluatorReview(token, q.id, "VERIFIED", 4.0, "Verified by faculty rubric.");
+                          setActionMsg(`Verified ${q.skill} for ${q.full_name}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-3 py-1.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                      >
+                        Mark Verified
+                      </button>
+                      <button
+                        onClick={async () => {
+                          await verveApi.submitEvaluatorReview(token, q.id, "NEEDS_MORE_EVIDENCE", 2.0, "Please attach additional proof.");
+                          setActionMsg(`Requested more evidence for ${q.skill}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-3 py-1.5 bg-[var(--verve-surface)] text-xs font-bold"
+                      >
+                        Needs Evidence
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/admin/dashboard" && portalData && (
+          <div className="grid md:grid-cols-12 gap-6 items-start">
+            <div className="md:col-span-6 sharp-card p-6 space-y-3">
+              <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                Registered Colleges ({portalData.colleges?.length || 0})
+              </h2>
+              {portalData.colleges?.map((c: any) => (
+                <div key={c.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex justify-between items-center">
+                  <div>
+                    <div className="font-bold">{c.name}</div>
+                    <div className="font-mono text-[var(--verve-text-muted)]">@{c.domain} · AISHE {c.aishe_code}</div>
+                  </div>
+                  <span className="px-2 py-0.5 font-mono text-[10px] font-bold border border-[var(--verve-border)]">{c.status}</span>
+                </div>
+              ))}
+            </div>
+            <div className="md:col-span-6 sharp-card p-6 space-y-3">
+              <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                Audit Ledger: {portalData.ledger_verification?.valid ? "VALID" : "TAMPERED"} ({portalData.ledger_verification?.checked_blocks ?? 0} blocks)
+              </h2>
+              {portalData.ledger_blocks?.length === 0 ? (
+                <p className="text-xs text-[var(--verve-text-muted)]">
+                  No ledger events recorded yet. Events are appended automatically as users verify skills or publish drives.
+                </p>
+              ) : (
+                portalData.ledger_blocks?.slice(0, 10).map((b: any) => (
+                  <div key={b.block_index} className="p-2.5 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] font-mono text-[11px]">
+                    #{b.block_index} · {b.event_type} · {String(b.block_hash).slice(0, 16)}...
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -580,7 +2541,492 @@ export default function App() {
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {REGISTER_TYPES.map((t) => {
                 const active = registerType === t.id;
-                return (
+                const renderPortalWorkspace = () => {
+    if (!user || !token) {
+      return (
+        <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
+          <div className="sharp-card p-8 space-y-4">
+            <h1 className="font-headline font-bold text-2xl">Sign In Required</h1>
+            <p className="text-sm text-[var(--verve-text-muted)]">
+              Sign in with one of the mock accounts or register a new account to open your live workspace.
+            </p>
+            <button onClick={() => setRoute("/login")} className="sharp-btn px-5 py-2.5 bg-[var(--verve-primary)] text-white text-xs font-bold">
+              Go to Sign In →
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6 w-full">
+        <div className="sharp-card p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="font-mono text-[11px] uppercase text-[var(--verve-primary)] font-bold">
+              {user.role} · {user.college_name}
+            </div>
+            <h1 className="font-headline font-bold text-2xl">{user.full_name}</h1>
+            <p className="text-xs text-[var(--verve-text-muted)] font-mono">{user.email} · Tenant: {user.college_id}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {(user.role === "STUDENT") && (
+              <>
+                <button
+                  onClick={() => setRoute("/student/dashboard")}
+                  className={`sharp-btn px-3 py-1.5 text-xs font-bold ${route === "/student/dashboard" ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"}`}
+                >
+                  Dashboard
+                </button>
+                <button
+                  onClick={() => setRoute("/student/mock-drive")}
+                  className={`sharp-btn px-3 py-1.5 text-xs font-bold ${route === "/student/mock-drive" ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"}`}
+                >
+                  Practice Drive
+                </button>
+              </>
+            )}
+            <button onClick={refreshPortalData} className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]">
+              Refresh
+            </button>
+            <button onClick={handleLogout} className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)]">
+              Sign Out
+            </button>
+          </div>
+        </div>
+
+        {actionMsg && (
+          <div className="p-3 rounded-md border border-[var(--status-verified-border)] bg-[var(--status-verified-bg)] text-[var(--status-verified-text)] text-xs font-semibold">
+            {actionMsg}
+          </div>
+        )}
+        {portalErr && (
+          <div className="p-3 rounded-md border border-[var(--status-disputed-border)] bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)] text-xs font-semibold">
+            {portalErr}
+          </div>
+        )}
+
+        {(route === "/student/dashboard" || route === "/student/mock-drive") && portalData && (
+          <div className="space-y-6">
+            {route === "/student/dashboard" ? (
+              <div className="grid md:grid-cols-12 gap-6 items-start">
+                <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                  <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                    <h2 className="font-headline font-bold text-lg">Skills &amp; Proof ({portalData.skills?.length || 0})</h2>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={async () => {
+                          const r = await verveApi.generateResume(token);
+                          setActionMsg(`1-Click Resume generated (${r.verified_skills.length} verified skills).`);
+                        }}
+                        className="sharp-btn px-2.5 py-1 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                      >
+                        1-Click Resume
+                      </button>
+                      <button
+                        onClick={async () => {
+                          const cur = Boolean(portalData.student?.github_consent);
+                          await verveApi.updatePrivacyConsent(token, !cur, Boolean(portalData.student?.leetcode_consent));
+                          setActionMsg(`GitHub consent ${!cur ? "enabled" : "revoked"}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-2.5 py-1 bg-[var(--verve-surface)] text-xs font-bold"
+                      >
+                        {portalData.student?.github_consent ? "Revoke GitHub" : "Enable GitHub"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {portalData.skills?.length === 0 ? (
+                    <p className="text-xs text-[var(--verve-text-muted)] py-3">
+                      No skills or proofs recorded yet. Submit a skill below to send it to your faculty evaluator.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {portalData.skills?.map((s: any) => (
+                        <div key={s.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] flex items-center justify-between text-xs">
+                          <div>
+                            <div className="font-bold">{s.skill} (Level {s.level})</div>
+                            <div className="text-[var(--verve-text-muted)]">{s.evidence_summary}</div>
+                          </div>
+                          <span className="px-2 py-0.5 text-[10px] font-mono font-bold border border-[var(--verve-border)]">{s.status}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      await verveApi.submitStudentSkill(token, newSkill.skill, newSkill.level, newSkill.evidence_tier, newSkill.evidence_summary);
+                      setActionMsg(`Submitted ${newSkill.skill} for verification.`);
+                      setNewSkill({ skill: "", level: 3, evidence_tier: "MENTOR_ATTESTED", evidence_summary: "" });
+                      refreshPortalData();
+                    }}
+                    className="pt-3 border-t border-[var(--verve-border)] space-y-2.5"
+                  >
+                    <div className="text-xs font-bold">Submit Skill Proof</div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        required
+                        placeholder="Skill (e.g. Python)"
+                        value={newSkill.skill}
+                        onChange={(e) => setNewSkill({ ...newSkill, skill: e.target.value })}
+                        className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                      />
+                      <select
+                        value={newSkill.evidence_tier}
+                        onChange={(e) => setNewSkill({ ...newSkill, evidence_tier: e.target.value })}
+                        className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                      >
+                        <option value="LIVE_CODING">Live Coding</option>
+                        <option value="MENTOR_ATTESTED">Mentor Attested</option>
+                        <option value="MCQ_ASSESSED">MCQ Assessed</option>
+                        <option value="DECLARED">Declared Only</option>
+                      </select>
+                    </div>
+                    <input
+                      required
+                      placeholder="Evidence summary or repository link"
+                      value={newSkill.evidence_summary}
+                      onChange={(e) => setNewSkill({ ...newSkill, evidence_summary: e.target.value })}
+                      className="w-full px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <button type="submit" className="sharp-btn px-4 py-2 bg-[var(--verve-primary)] text-white text-xs font-bold">
+                      Submit Skill Evidence
+                    </button>
+                  </form>
+                </div>
+
+                <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                  <div className="border-b border-[var(--verve-border)] pb-3 flex items-center justify-between">
+                    <h2 className="font-headline font-bold text-lg">Placement Drives ({portalData.drives?.length || 0})</h2>
+                    <span className="font-mono text-xs text-[var(--verve-text-muted)]">
+                      Roll #{portalData.student?.roll_number} · CGPA {portalData.student?.cgpa}
+                    </span>
+                  </div>
+                  {portalData.drives?.length === 0 ? (
+                    <p className="text-xs text-[var(--verve-text-muted)] py-3">
+                      No placement drives have been published by your T&amp;P office yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {portalData.drives?.map((d: any) => (
+                        <div key={d.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs space-y-2">
+                          <div className="flex justify-between font-bold">
+                            <span>{d.company_name} · {d.role_title}</span>
+                            <span className="font-mono">{d.slot_date}</span>
+                          </div>
+                          <div>Match: <b>{d.match.verified_match_pct}%</b> · Proof Checked: <b>{d.match.evidence_completeness_pct}%</b></div>
+                          {!d.eligibility.eligible && (
+                            <div className="space-y-2 pt-1">
+                              <div className="text-[var(--status-disputed-text)]">{d.eligibility.fail_reasons[0]?.message}</div>
+                              <div className="flex gap-2">
+                                <input
+                                  placeholder="Reason for T&P eligibility review..."
+                                  value={appealReason}
+                                  onChange={(e) => setAppealReason(e.target.value)}
+                                  className="flex-1 px-2.5 py-1.5 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                                />
+                                <button
+                                  onClick={async () => {
+                                    const res = await verveApi.submitAppeal(token, d.id, appealReason);
+                                    setActionMsg(`Review request ${res.appeal_id} sent to T&P.`);
+                                  }}
+                                  className="sharp-btn px-3 py-1.5 bg-[var(--verve-secondary)] text-white text-xs font-bold"
+                                >
+                                  Request Review
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="sharp-card p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                  <h2 className="font-headline font-bold text-lg">Practice Code Submission</h2>
+                  <label className="flex items-center gap-2 text-xs">
+                    <input type="checkbox" checked={textOnlyMock} onChange={(e) => setTextOnlyMock(e.target.checked)} />
+                    Text-Only Interview Mode
+                  </label>
+                </div>
+                <textarea
+                  rows={8}
+                  value={mockCode}
+                  onChange={(e) => setMockCode(e.target.value)}
+                  placeholder="Write your solution code here..."
+                  className="w-full p-3 rounded-md border border-[var(--verve-border)] bg-slate-900 text-slate-100 font-mono text-xs"
+                />
+                <button
+                  onClick={async () => {
+                    const res = await verveApi.submitMockDrive(token, mockCode, textOnlyMock);
+                    setActionMsg(`Practice attempt ${res.attempt_id} recorded: ${res.report.round2_coding.score}/100`);
+                  }}
+                  className="sharp-btn px-5 py-2.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                >
+                  Submit Solution
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/tp/dashboard" && portalData && (
+          <div className="space-y-6">
+            <div className="grid sm:grid-cols-4 gap-4">
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Students</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.total_students ?? 0}</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Published Drives</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.total_drives ?? 0}</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Verified Coverage</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.verified_skill_coverage_pct ?? 0}%</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Pending Approvals</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.pending_hitl_count ?? 0}</div>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-12 gap-6 items-start">
+              <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                  <h2 className="font-headline font-bold text-lg">Approvals Queue ({portalData.hitl_queue?.length || 0})</h2>
+                  <button
+                    onClick={async () => {
+                      const exp = await verveApi.naacExport(token);
+                      setActionMsg(`NAAC Summary Exported: ${exp.placed_students}/${exp.total_graduating} students (${exp.placement_rate_pct}%).`);
+                    }}
+                    className="sharp-btn px-3 py-1.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                  >
+                    Export NAAC
+                  </button>
+                </div>
+                {portalData.hitl_queue?.length === 0 ? (
+                  <p className="text-xs text-[var(--verve-text-muted)]">No pending appeals or approvals.</p>
+                ) : (
+                  portalData.hitl_queue?.map((h: any) => (
+                    <div key={h.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--status-pending-bg)] text-xs space-y-2">
+                      <div className="font-bold">{h.title}</div>
+                      <div>{h.driver_text}</div>
+                      {h.status === "PENDING" ? (
+                        <div className="flex gap-2">
+                          <button
+                            onClick={async () => {
+                              await verveApi.decideHitl(token, h.id, "APPROVED");
+                              setActionMsg(`Approved ${h.id}`);
+                              refreshPortalData();
+                            }}
+                            className="sharp-btn px-2.5 py-1 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            onClick={async () => {
+                              await verveApi.decideHitl(token, h.id, "DISMISSED");
+                              setActionMsg(`Dismissed ${h.id}`);
+                              refreshPortalData();
+                            }}
+                            className="sharp-btn px-2.5 py-1 bg-[var(--verve-surface)] text-xs font-bold"
+                          >
+                            Dismiss
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="font-mono text-[11px] font-bold">Status: {h.status}</span>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                  Placement Drives ({portalData.drives?.length || 0})
+                </h2>
+                {portalData.drives?.length === 0 ? (
+                  <p className="text-xs text-[var(--verve-text-muted)]">No placement drives published yet.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {portalData.drives?.map((d: any) => (
+                      <div key={d.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex justify-between">
+                        <div>
+                          <div className="font-bold">{d.company_name}</div>
+                          <div className="text-[var(--verve-text-muted)]">{d.role_title}</div>
+                        </div>
+                        <span className="font-mono">{d.slot_date}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    await verveApi.createDrive(token, newDrive);
+                    setActionMsg(`Published drive for ${newDrive.company_name}.`);
+                    setNewDrive({ company_name: "", role_title: "", slot_date: "", min_cgpa: 6.5 });
+                    refreshPortalData();
+                  }}
+                  className="pt-3 border-t border-[var(--verve-border)] space-y-2.5"
+                >
+                  <div className="text-xs font-bold">Publish Placement Drive</div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      required
+                      placeholder="Company Name"
+                      value={newDrive.company_name}
+                      onChange={(e) => setNewDrive({ ...newDrive, company_name: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      placeholder="Role Title"
+                      value={newDrive.role_title}
+                      onChange={(e) => setNewDrive({ ...newDrive, role_title: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      type="date"
+                      value={newDrive.slot_date}
+                      onChange={(e) => setNewDrive({ ...newDrive, slot_date: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="10"
+                      value={newDrive.min_cgpa}
+                      onChange={(e) => setNewDrive({ ...newDrive, min_cgpa: Number(e.target.value) })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                  </div>
+                  <button type="submit" className="sharp-btn px-4 py-2 bg-[var(--verve-primary)] text-white text-xs font-bold">
+                    Publish Drive
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {route === "/recruiter/candidates" && portalData && (
+          <div className="sharp-card p-6 space-y-4">
+            <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+              Candidates in Tenant ({portalData.candidates?.length || 0})
+            </h2>
+            {portalData.candidates?.length === 0 ? (
+              <p className="text-xs text-[var(--verve-text-muted)]">No candidates found in this college tenant.</p>
+            ) : (
+              <div className="grid sm:grid-cols-2 gap-4">
+                {portalData.candidates?.map((c: any) => (
+                  <div key={c.student_id} className="p-4 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs space-y-1.5">
+                    <div className="font-bold text-sm">{c.full_name} · #{c.roll_number}</div>
+                    <div className="text-[var(--verve-text-muted)]">Branch: {c.branch} · CGPA: {c.cgpa}</div>
+                    <div>Verified Skills: <b>{c.verified_skills?.length || 0}</b> · Match: <b>{c.match?.verified_match_pct ?? 0}%</b></div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/evaluator/review/1" && portalData && (
+          <div className="sharp-card p-6 space-y-4">
+            <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+              Faculty Evaluation Queue ({portalData.queue?.length || 0})
+            </h2>
+            {portalData.queue?.length === 0 ? (
+              <p className="text-xs text-[var(--verve-text-muted)]">
+                No student skill proofs waiting in the evaluation queue.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {portalData.queue?.map((q: any) => (
+                  <div key={q.id} className="p-4 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="font-bold text-sm">{q.full_name} (#{q.roll_number}) · {q.skill}</div>
+                      <div className="text-[var(--verve-text-muted)]">{q.evidence_summary}</div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={async () => {
+                          await verveApi.submitEvaluatorReview(token, q.id, "VERIFIED", 4.0, "Verified by faculty rubric.");
+                          setActionMsg(`Verified ${q.skill} for ${q.full_name}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-3 py-1.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                      >
+                        Mark Verified
+                      </button>
+                      <button
+                        onClick={async () => {
+                          await verveApi.submitEvaluatorReview(token, q.id, "NEEDS_MORE_EVIDENCE", 2.0, "Please attach additional proof.");
+                          setActionMsg(`Requested more evidence for ${q.skill}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-3 py-1.5 bg-[var(--verve-surface)] text-xs font-bold"
+                      >
+                        Needs Evidence
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/admin/dashboard" && portalData && (
+          <div className="grid md:grid-cols-12 gap-6 items-start">
+            <div className="md:col-span-6 sharp-card p-6 space-y-3">
+              <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                Registered Colleges ({portalData.colleges?.length || 0})
+              </h2>
+              {portalData.colleges?.map((c: any) => (
+                <div key={c.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex justify-between items-center">
+                  <div>
+                    <div className="font-bold">{c.name}</div>
+                    <div className="font-mono text-[var(--verve-text-muted)]">@{c.domain} · AISHE {c.aishe_code}</div>
+                  </div>
+                  <span className="px-2 py-0.5 font-mono text-[10px] font-bold border border-[var(--verve-border)]">{c.status}</span>
+                </div>
+              ))}
+            </div>
+            <div className="md:col-span-6 sharp-card p-6 space-y-3">
+              <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                Audit Ledger: {portalData.ledger_verification?.valid ? "VALID" : "TAMPERED"} ({portalData.ledger_verification?.checked_blocks ?? 0} blocks)
+              </h2>
+              {portalData.ledger_blocks?.length === 0 ? (
+                <p className="text-xs text-[var(--verve-text-muted)]">
+                  No ledger events recorded yet. Events are appended automatically as users verify skills or publish drives.
+                </p>
+              ) : (
+                portalData.ledger_blocks?.slice(0, 10).map((b: any) => (
+                  <div key={b.block_index} className="p-2.5 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] font-mono text-[11px]">
+                    #{b.block_index} · {b.event_type} · {String(b.block_hash).slice(0, 16)}...
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
                   <button
                     key={t.id}
                     type="button"
@@ -835,7 +3281,492 @@ export default function App() {
 
   const renderInfoPage = (pageRoute: "/privacy" | "/terms" | "/security") => {
     const page = INFO_PAGES.find((p) => p.route === pageRoute) || INFO_PAGES[0];
+    const renderPortalWorkspace = () => {
+    if (!user || !token) {
+      return (
+        <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
+          <div className="sharp-card p-8 space-y-4">
+            <h1 className="font-headline font-bold text-2xl">Sign In Required</h1>
+            <p className="text-sm text-[var(--verve-text-muted)]">
+              Sign in with one of the mock accounts or register a new account to open your live workspace.
+            </p>
+            <button onClick={() => setRoute("/login")} className="sharp-btn px-5 py-2.5 bg-[var(--verve-primary)] text-white text-xs font-bold">
+              Go to Sign In →
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     return (
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6 w-full">
+        <div className="sharp-card p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="font-mono text-[11px] uppercase text-[var(--verve-primary)] font-bold">
+              {user.role} · {user.college_name}
+            </div>
+            <h1 className="font-headline font-bold text-2xl">{user.full_name}</h1>
+            <p className="text-xs text-[var(--verve-text-muted)] font-mono">{user.email} · Tenant: {user.college_id}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {(user.role === "STUDENT") && (
+              <>
+                <button
+                  onClick={() => setRoute("/student/dashboard")}
+                  className={`sharp-btn px-3 py-1.5 text-xs font-bold ${route === "/student/dashboard" ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"}`}
+                >
+                  Dashboard
+                </button>
+                <button
+                  onClick={() => setRoute("/student/mock-drive")}
+                  className={`sharp-btn px-3 py-1.5 text-xs font-bold ${route === "/student/mock-drive" ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"}`}
+                >
+                  Practice Drive
+                </button>
+              </>
+            )}
+            <button onClick={refreshPortalData} className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]">
+              Refresh
+            </button>
+            <button onClick={handleLogout} className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)]">
+              Sign Out
+            </button>
+          </div>
+        </div>
+
+        {actionMsg && (
+          <div className="p-3 rounded-md border border-[var(--status-verified-border)] bg-[var(--status-verified-bg)] text-[var(--status-verified-text)] text-xs font-semibold">
+            {actionMsg}
+          </div>
+        )}
+        {portalErr && (
+          <div className="p-3 rounded-md border border-[var(--status-disputed-border)] bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)] text-xs font-semibold">
+            {portalErr}
+          </div>
+        )}
+
+        {(route === "/student/dashboard" || route === "/student/mock-drive") && portalData && (
+          <div className="space-y-6">
+            {route === "/student/dashboard" ? (
+              <div className="grid md:grid-cols-12 gap-6 items-start">
+                <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                  <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                    <h2 className="font-headline font-bold text-lg">Skills &amp; Proof ({portalData.skills?.length || 0})</h2>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={async () => {
+                          const r = await verveApi.generateResume(token);
+                          setActionMsg(`1-Click Resume generated (${r.verified_skills.length} verified skills).`);
+                        }}
+                        className="sharp-btn px-2.5 py-1 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                      >
+                        1-Click Resume
+                      </button>
+                      <button
+                        onClick={async () => {
+                          const cur = Boolean(portalData.student?.github_consent);
+                          await verveApi.updatePrivacyConsent(token, !cur, Boolean(portalData.student?.leetcode_consent));
+                          setActionMsg(`GitHub consent ${!cur ? "enabled" : "revoked"}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-2.5 py-1 bg-[var(--verve-surface)] text-xs font-bold"
+                      >
+                        {portalData.student?.github_consent ? "Revoke GitHub" : "Enable GitHub"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {portalData.skills?.length === 0 ? (
+                    <p className="text-xs text-[var(--verve-text-muted)] py-3">
+                      No skills or proofs recorded yet. Submit a skill below to send it to your faculty evaluator.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {portalData.skills?.map((s: any) => (
+                        <div key={s.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] flex items-center justify-between text-xs">
+                          <div>
+                            <div className="font-bold">{s.skill} (Level {s.level})</div>
+                            <div className="text-[var(--verve-text-muted)]">{s.evidence_summary}</div>
+                          </div>
+                          <span className="px-2 py-0.5 text-[10px] font-mono font-bold border border-[var(--verve-border)]">{s.status}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      await verveApi.submitStudentSkill(token, newSkill.skill, newSkill.level, newSkill.evidence_tier, newSkill.evidence_summary);
+                      setActionMsg(`Submitted ${newSkill.skill} for verification.`);
+                      setNewSkill({ skill: "", level: 3, evidence_tier: "MENTOR_ATTESTED", evidence_summary: "" });
+                      refreshPortalData();
+                    }}
+                    className="pt-3 border-t border-[var(--verve-border)] space-y-2.5"
+                  >
+                    <div className="text-xs font-bold">Submit Skill Proof</div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        required
+                        placeholder="Skill (e.g. Python)"
+                        value={newSkill.skill}
+                        onChange={(e) => setNewSkill({ ...newSkill, skill: e.target.value })}
+                        className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                      />
+                      <select
+                        value={newSkill.evidence_tier}
+                        onChange={(e) => setNewSkill({ ...newSkill, evidence_tier: e.target.value })}
+                        className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                      >
+                        <option value="LIVE_CODING">Live Coding</option>
+                        <option value="MENTOR_ATTESTED">Mentor Attested</option>
+                        <option value="MCQ_ASSESSED">MCQ Assessed</option>
+                        <option value="DECLARED">Declared Only</option>
+                      </select>
+                    </div>
+                    <input
+                      required
+                      placeholder="Evidence summary or repository link"
+                      value={newSkill.evidence_summary}
+                      onChange={(e) => setNewSkill({ ...newSkill, evidence_summary: e.target.value })}
+                      className="w-full px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <button type="submit" className="sharp-btn px-4 py-2 bg-[var(--verve-primary)] text-white text-xs font-bold">
+                      Submit Skill Evidence
+                    </button>
+                  </form>
+                </div>
+
+                <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                  <div className="border-b border-[var(--verve-border)] pb-3 flex items-center justify-between">
+                    <h2 className="font-headline font-bold text-lg">Placement Drives ({portalData.drives?.length || 0})</h2>
+                    <span className="font-mono text-xs text-[var(--verve-text-muted)]">
+                      Roll #{portalData.student?.roll_number} · CGPA {portalData.student?.cgpa}
+                    </span>
+                  </div>
+                  {portalData.drives?.length === 0 ? (
+                    <p className="text-xs text-[var(--verve-text-muted)] py-3">
+                      No placement drives have been published by your T&amp;P office yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {portalData.drives?.map((d: any) => (
+                        <div key={d.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs space-y-2">
+                          <div className="flex justify-between font-bold">
+                            <span>{d.company_name} · {d.role_title}</span>
+                            <span className="font-mono">{d.slot_date}</span>
+                          </div>
+                          <div>Match: <b>{d.match.verified_match_pct}%</b> · Proof Checked: <b>{d.match.evidence_completeness_pct}%</b></div>
+                          {!d.eligibility.eligible && (
+                            <div className="space-y-2 pt-1">
+                              <div className="text-[var(--status-disputed-text)]">{d.eligibility.fail_reasons[0]?.message}</div>
+                              <div className="flex gap-2">
+                                <input
+                                  placeholder="Reason for T&P eligibility review..."
+                                  value={appealReason}
+                                  onChange={(e) => setAppealReason(e.target.value)}
+                                  className="flex-1 px-2.5 py-1.5 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                                />
+                                <button
+                                  onClick={async () => {
+                                    const res = await verveApi.submitAppeal(token, d.id, appealReason);
+                                    setActionMsg(`Review request ${res.appeal_id} sent to T&P.`);
+                                  }}
+                                  className="sharp-btn px-3 py-1.5 bg-[var(--verve-secondary)] text-white text-xs font-bold"
+                                >
+                                  Request Review
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="sharp-card p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                  <h2 className="font-headline font-bold text-lg">Practice Code Submission</h2>
+                  <label className="flex items-center gap-2 text-xs">
+                    <input type="checkbox" checked={textOnlyMock} onChange={(e) => setTextOnlyMock(e.target.checked)} />
+                    Text-Only Interview Mode
+                  </label>
+                </div>
+                <textarea
+                  rows={8}
+                  value={mockCode}
+                  onChange={(e) => setMockCode(e.target.value)}
+                  placeholder="Write your solution code here..."
+                  className="w-full p-3 rounded-md border border-[var(--verve-border)] bg-slate-900 text-slate-100 font-mono text-xs"
+                />
+                <button
+                  onClick={async () => {
+                    const res = await verveApi.submitMockDrive(token, mockCode, textOnlyMock);
+                    setActionMsg(`Practice attempt ${res.attempt_id} recorded: ${res.report.round2_coding.score}/100`);
+                  }}
+                  className="sharp-btn px-5 py-2.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                >
+                  Submit Solution
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/tp/dashboard" && portalData && (
+          <div className="space-y-6">
+            <div className="grid sm:grid-cols-4 gap-4">
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Students</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.total_students ?? 0}</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Published Drives</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.total_drives ?? 0}</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Verified Coverage</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.verified_skill_coverage_pct ?? 0}%</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Pending Approvals</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.pending_hitl_count ?? 0}</div>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-12 gap-6 items-start">
+              <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                  <h2 className="font-headline font-bold text-lg">Approvals Queue ({portalData.hitl_queue?.length || 0})</h2>
+                  <button
+                    onClick={async () => {
+                      const exp = await verveApi.naacExport(token);
+                      setActionMsg(`NAAC Summary Exported: ${exp.placed_students}/${exp.total_graduating} students (${exp.placement_rate_pct}%).`);
+                    }}
+                    className="sharp-btn px-3 py-1.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                  >
+                    Export NAAC
+                  </button>
+                </div>
+                {portalData.hitl_queue?.length === 0 ? (
+                  <p className="text-xs text-[var(--verve-text-muted)]">No pending appeals or approvals.</p>
+                ) : (
+                  portalData.hitl_queue?.map((h: any) => (
+                    <div key={h.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--status-pending-bg)] text-xs space-y-2">
+                      <div className="font-bold">{h.title}</div>
+                      <div>{h.driver_text}</div>
+                      {h.status === "PENDING" ? (
+                        <div className="flex gap-2">
+                          <button
+                            onClick={async () => {
+                              await verveApi.decideHitl(token, h.id, "APPROVED");
+                              setActionMsg(`Approved ${h.id}`);
+                              refreshPortalData();
+                            }}
+                            className="sharp-btn px-2.5 py-1 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            onClick={async () => {
+                              await verveApi.decideHitl(token, h.id, "DISMISSED");
+                              setActionMsg(`Dismissed ${h.id}`);
+                              refreshPortalData();
+                            }}
+                            className="sharp-btn px-2.5 py-1 bg-[var(--verve-surface)] text-xs font-bold"
+                          >
+                            Dismiss
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="font-mono text-[11px] font-bold">Status: {h.status}</span>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                  Placement Drives ({portalData.drives?.length || 0})
+                </h2>
+                {portalData.drives?.length === 0 ? (
+                  <p className="text-xs text-[var(--verve-text-muted)]">No placement drives published yet.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {portalData.drives?.map((d: any) => (
+                      <div key={d.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex justify-between">
+                        <div>
+                          <div className="font-bold">{d.company_name}</div>
+                          <div className="text-[var(--verve-text-muted)]">{d.role_title}</div>
+                        </div>
+                        <span className="font-mono">{d.slot_date}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    await verveApi.createDrive(token, newDrive);
+                    setActionMsg(`Published drive for ${newDrive.company_name}.`);
+                    setNewDrive({ company_name: "", role_title: "", slot_date: "", min_cgpa: 6.5 });
+                    refreshPortalData();
+                  }}
+                  className="pt-3 border-t border-[var(--verve-border)] space-y-2.5"
+                >
+                  <div className="text-xs font-bold">Publish Placement Drive</div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      required
+                      placeholder="Company Name"
+                      value={newDrive.company_name}
+                      onChange={(e) => setNewDrive({ ...newDrive, company_name: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      placeholder="Role Title"
+                      value={newDrive.role_title}
+                      onChange={(e) => setNewDrive({ ...newDrive, role_title: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      type="date"
+                      value={newDrive.slot_date}
+                      onChange={(e) => setNewDrive({ ...newDrive, slot_date: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="10"
+                      value={newDrive.min_cgpa}
+                      onChange={(e) => setNewDrive({ ...newDrive, min_cgpa: Number(e.target.value) })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                  </div>
+                  <button type="submit" className="sharp-btn px-4 py-2 bg-[var(--verve-primary)] text-white text-xs font-bold">
+                    Publish Drive
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {route === "/recruiter/candidates" && portalData && (
+          <div className="sharp-card p-6 space-y-4">
+            <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+              Candidates in Tenant ({portalData.candidates?.length || 0})
+            </h2>
+            {portalData.candidates?.length === 0 ? (
+              <p className="text-xs text-[var(--verve-text-muted)]">No candidates found in this college tenant.</p>
+            ) : (
+              <div className="grid sm:grid-cols-2 gap-4">
+                {portalData.candidates?.map((c: any) => (
+                  <div key={c.student_id} className="p-4 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs space-y-1.5">
+                    <div className="font-bold text-sm">{c.full_name} · #{c.roll_number}</div>
+                    <div className="text-[var(--verve-text-muted)]">Branch: {c.branch} · CGPA: {c.cgpa}</div>
+                    <div>Verified Skills: <b>{c.verified_skills?.length || 0}</b> · Match: <b>{c.match?.verified_match_pct ?? 0}%</b></div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/evaluator/review/1" && portalData && (
+          <div className="sharp-card p-6 space-y-4">
+            <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+              Faculty Evaluation Queue ({portalData.queue?.length || 0})
+            </h2>
+            {portalData.queue?.length === 0 ? (
+              <p className="text-xs text-[var(--verve-text-muted)]">
+                No student skill proofs waiting in the evaluation queue.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {portalData.queue?.map((q: any) => (
+                  <div key={q.id} className="p-4 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="font-bold text-sm">{q.full_name} (#{q.roll_number}) · {q.skill}</div>
+                      <div className="text-[var(--verve-text-muted)]">{q.evidence_summary}</div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={async () => {
+                          await verveApi.submitEvaluatorReview(token, q.id, "VERIFIED", 4.0, "Verified by faculty rubric.");
+                          setActionMsg(`Verified ${q.skill} for ${q.full_name}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-3 py-1.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                      >
+                        Mark Verified
+                      </button>
+                      <button
+                        onClick={async () => {
+                          await verveApi.submitEvaluatorReview(token, q.id, "NEEDS_MORE_EVIDENCE", 2.0, "Please attach additional proof.");
+                          setActionMsg(`Requested more evidence for ${q.skill}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-3 py-1.5 bg-[var(--verve-surface)] text-xs font-bold"
+                      >
+                        Needs Evidence
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/admin/dashboard" && portalData && (
+          <div className="grid md:grid-cols-12 gap-6 items-start">
+            <div className="md:col-span-6 sharp-card p-6 space-y-3">
+              <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                Registered Colleges ({portalData.colleges?.length || 0})
+              </h2>
+              {portalData.colleges?.map((c: any) => (
+                <div key={c.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex justify-between items-center">
+                  <div>
+                    <div className="font-bold">{c.name}</div>
+                    <div className="font-mono text-[var(--verve-text-muted)]">@{c.domain} · AISHE {c.aishe_code}</div>
+                  </div>
+                  <span className="px-2 py-0.5 font-mono text-[10px] font-bold border border-[var(--verve-border)]">{c.status}</span>
+                </div>
+              ))}
+            </div>
+            <div className="md:col-span-6 sharp-card p-6 space-y-3">
+              <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                Audit Ledger: {portalData.ledger_verification?.valid ? "VALID" : "TAMPERED"} ({portalData.ledger_verification?.checked_blocks ?? 0} blocks)
+              </h2>
+              {portalData.ledger_blocks?.length === 0 ? (
+                <p className="text-xs text-[var(--verve-text-muted)]">
+                  No ledger events recorded yet. Events are appended automatically as users verify skills or publish drives.
+                </p>
+              ) : (
+                portalData.ledger_blocks?.slice(0, 10).map((b: any) => (
+                  <div key={b.block_index} className="p-2.5 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] font-mono text-[11px]">
+                    #{b.block_index} · {b.event_type} · {String(b.block_hash).slice(0, 16)}...
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
@@ -883,6 +3814,491 @@ export default function App() {
     );
   };
 
+  const renderPortalWorkspace = () => {
+    if (!user || !token) {
+      return (
+        <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
+          <div className="sharp-card p-8 space-y-4">
+            <h1 className="font-headline font-bold text-2xl">Sign In Required</h1>
+            <p className="text-sm text-[var(--verve-text-muted)]">
+              Sign in with one of the mock accounts or register a new account to open your live workspace.
+            </p>
+            <button onClick={() => setRoute("/login")} className="sharp-btn px-5 py-2.5 bg-[var(--verve-primary)] text-white text-xs font-bold">
+              Go to Sign In →
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6 w-full">
+        <div className="sharp-card p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="font-mono text-[11px] uppercase text-[var(--verve-primary)] font-bold">
+              {user.role} · {user.college_name}
+            </div>
+            <h1 className="font-headline font-bold text-2xl">{user.full_name}</h1>
+            <p className="text-xs text-[var(--verve-text-muted)] font-mono">{user.email} · Tenant: {user.college_id}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {(user.role === "STUDENT") && (
+              <>
+                <button
+                  onClick={() => setRoute("/student/dashboard")}
+                  className={`sharp-btn px-3 py-1.5 text-xs font-bold ${route === "/student/dashboard" ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"}`}
+                >
+                  Dashboard
+                </button>
+                <button
+                  onClick={() => setRoute("/student/mock-drive")}
+                  className={`sharp-btn px-3 py-1.5 text-xs font-bold ${route === "/student/mock-drive" ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"}`}
+                >
+                  Practice Drive
+                </button>
+              </>
+            )}
+            <button onClick={refreshPortalData} className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]">
+              Refresh
+            </button>
+            <button onClick={handleLogout} className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)]">
+              Sign Out
+            </button>
+          </div>
+        </div>
+
+        {actionMsg && (
+          <div className="p-3 rounded-md border border-[var(--status-verified-border)] bg-[var(--status-verified-bg)] text-[var(--status-verified-text)] text-xs font-semibold">
+            {actionMsg}
+          </div>
+        )}
+        {portalErr && (
+          <div className="p-3 rounded-md border border-[var(--status-disputed-border)] bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)] text-xs font-semibold">
+            {portalErr}
+          </div>
+        )}
+
+        {(route === "/student/dashboard" || route === "/student/mock-drive") && portalData && (
+          <div className="space-y-6">
+            {route === "/student/dashboard" ? (
+              <div className="grid md:grid-cols-12 gap-6 items-start">
+                <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                  <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                    <h2 className="font-headline font-bold text-lg">Skills &amp; Proof ({portalData.skills?.length || 0})</h2>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={async () => {
+                          const r = await verveApi.generateResume(token);
+                          setActionMsg(`1-Click Resume generated (${r.verified_skills.length} verified skills).`);
+                        }}
+                        className="sharp-btn px-2.5 py-1 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                      >
+                        1-Click Resume
+                      </button>
+                      <button
+                        onClick={async () => {
+                          const cur = Boolean(portalData.student?.github_consent);
+                          await verveApi.updatePrivacyConsent(token, !cur, Boolean(portalData.student?.leetcode_consent));
+                          setActionMsg(`GitHub consent ${!cur ? "enabled" : "revoked"}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-2.5 py-1 bg-[var(--verve-surface)] text-xs font-bold"
+                      >
+                        {portalData.student?.github_consent ? "Revoke GitHub" : "Enable GitHub"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {portalData.skills?.length === 0 ? (
+                    <p className="text-xs text-[var(--verve-text-muted)] py-3">
+                      No skills or proofs recorded yet. Submit a skill below to send it to your faculty evaluator.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {portalData.skills?.map((s: any) => (
+                        <div key={s.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] flex items-center justify-between text-xs">
+                          <div>
+                            <div className="font-bold">{s.skill} (Level {s.level})</div>
+                            <div className="text-[var(--verve-text-muted)]">{s.evidence_summary}</div>
+                          </div>
+                          <span className="px-2 py-0.5 text-[10px] font-mono font-bold border border-[var(--verve-border)]">{s.status}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      await verveApi.submitStudentSkill(token, newSkill.skill, newSkill.level, newSkill.evidence_tier, newSkill.evidence_summary);
+                      setActionMsg(`Submitted ${newSkill.skill} for verification.`);
+                      setNewSkill({ skill: "", level: 3, evidence_tier: "MENTOR_ATTESTED", evidence_summary: "" });
+                      refreshPortalData();
+                    }}
+                    className="pt-3 border-t border-[var(--verve-border)] space-y-2.5"
+                  >
+                    <div className="text-xs font-bold">Submit Skill Proof</div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        required
+                        placeholder="Skill (e.g. Python)"
+                        value={newSkill.skill}
+                        onChange={(e) => setNewSkill({ ...newSkill, skill: e.target.value })}
+                        className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                      />
+                      <select
+                        value={newSkill.evidence_tier}
+                        onChange={(e) => setNewSkill({ ...newSkill, evidence_tier: e.target.value })}
+                        className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                      >
+                        <option value="LIVE_CODING">Live Coding</option>
+                        <option value="MENTOR_ATTESTED">Mentor Attested</option>
+                        <option value="MCQ_ASSESSED">MCQ Assessed</option>
+                        <option value="DECLARED">Declared Only</option>
+                      </select>
+                    </div>
+                    <input
+                      required
+                      placeholder="Evidence summary or repository link"
+                      value={newSkill.evidence_summary}
+                      onChange={(e) => setNewSkill({ ...newSkill, evidence_summary: e.target.value })}
+                      className="w-full px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <button type="submit" className="sharp-btn px-4 py-2 bg-[var(--verve-primary)] text-white text-xs font-bold">
+                      Submit Skill Evidence
+                    </button>
+                  </form>
+                </div>
+
+                <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                  <div className="border-b border-[var(--verve-border)] pb-3 flex items-center justify-between">
+                    <h2 className="font-headline font-bold text-lg">Placement Drives ({portalData.drives?.length || 0})</h2>
+                    <span className="font-mono text-xs text-[var(--verve-text-muted)]">
+                      Roll #{portalData.student?.roll_number} · CGPA {portalData.student?.cgpa}
+                    </span>
+                  </div>
+                  {portalData.drives?.length === 0 ? (
+                    <p className="text-xs text-[var(--verve-text-muted)] py-3">
+                      No placement drives have been published by your T&amp;P office yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {portalData.drives?.map((d: any) => (
+                        <div key={d.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs space-y-2">
+                          <div className="flex justify-between font-bold">
+                            <span>{d.company_name} · {d.role_title}</span>
+                            <span className="font-mono">{d.slot_date}</span>
+                          </div>
+                          <div>Match: <b>{d.match.verified_match_pct}%</b> · Proof Checked: <b>{d.match.evidence_completeness_pct}%</b></div>
+                          {!d.eligibility.eligible && (
+                            <div className="space-y-2 pt-1">
+                              <div className="text-[var(--status-disputed-text)]">{d.eligibility.fail_reasons[0]?.message}</div>
+                              <div className="flex gap-2">
+                                <input
+                                  placeholder="Reason for T&P eligibility review..."
+                                  value={appealReason}
+                                  onChange={(e) => setAppealReason(e.target.value)}
+                                  className="flex-1 px-2.5 py-1.5 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                                />
+                                <button
+                                  onClick={async () => {
+                                    const res = await verveApi.submitAppeal(token, d.id, appealReason);
+                                    setActionMsg(`Review request ${res.appeal_id} sent to T&P.`);
+                                  }}
+                                  className="sharp-btn px-3 py-1.5 bg-[var(--verve-secondary)] text-white text-xs font-bold"
+                                >
+                                  Request Review
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="sharp-card p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                  <h2 className="font-headline font-bold text-lg">Practice Code Submission</h2>
+                  <label className="flex items-center gap-2 text-xs">
+                    <input type="checkbox" checked={textOnlyMock} onChange={(e) => setTextOnlyMock(e.target.checked)} />
+                    Text-Only Interview Mode
+                  </label>
+                </div>
+                <textarea
+                  rows={8}
+                  value={mockCode}
+                  onChange={(e) => setMockCode(e.target.value)}
+                  placeholder="Write your solution code here..."
+                  className="w-full p-3 rounded-md border border-[var(--verve-border)] bg-slate-900 text-slate-100 font-mono text-xs"
+                />
+                <button
+                  onClick={async () => {
+                    const res = await verveApi.submitMockDrive(token, mockCode, textOnlyMock);
+                    setActionMsg(`Practice attempt ${res.attempt_id} recorded: ${res.report.round2_coding.score}/100`);
+                  }}
+                  className="sharp-btn px-5 py-2.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                >
+                  Submit Solution
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/tp/dashboard" && portalData && (
+          <div className="space-y-6">
+            <div className="grid sm:grid-cols-4 gap-4">
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Students</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.total_students ?? 0}</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Published Drives</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.total_drives ?? 0}</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Verified Coverage</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.verified_skill_coverage_pct ?? 0}%</div>
+              </div>
+              <div className="sharp-card p-4">
+                <div className="text-[11px] font-mono text-[var(--verve-text-muted)] uppercase">Pending Approvals</div>
+                <div className="font-headline font-bold text-2xl mt-1">{portalData.kpis?.pending_hitl_count ?? 0}</div>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-12 gap-6 items-start">
+              <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                  <h2 className="font-headline font-bold text-lg">Approvals Queue ({portalData.hitl_queue?.length || 0})</h2>
+                  <button
+                    onClick={async () => {
+                      const exp = await verveApi.naacExport(token);
+                      setActionMsg(`NAAC Summary Exported: ${exp.placed_students}/${exp.total_graduating} students (${exp.placement_rate_pct}%).`);
+                    }}
+                    className="sharp-btn px-3 py-1.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                  >
+                    Export NAAC
+                  </button>
+                </div>
+                {portalData.hitl_queue?.length === 0 ? (
+                  <p className="text-xs text-[var(--verve-text-muted)]">No pending appeals or approvals.</p>
+                ) : (
+                  portalData.hitl_queue?.map((h: any) => (
+                    <div key={h.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--status-pending-bg)] text-xs space-y-2">
+                      <div className="font-bold">{h.title}</div>
+                      <div>{h.driver_text}</div>
+                      {h.status === "PENDING" ? (
+                        <div className="flex gap-2">
+                          <button
+                            onClick={async () => {
+                              await verveApi.decideHitl(token, h.id, "APPROVED");
+                              setActionMsg(`Approved ${h.id}`);
+                              refreshPortalData();
+                            }}
+                            className="sharp-btn px-2.5 py-1 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            onClick={async () => {
+                              await verveApi.decideHitl(token, h.id, "DISMISSED");
+                              setActionMsg(`Dismissed ${h.id}`);
+                              refreshPortalData();
+                            }}
+                            className="sharp-btn px-2.5 py-1 bg-[var(--verve-surface)] text-xs font-bold"
+                          >
+                            Dismiss
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="font-mono text-[11px] font-bold">Status: {h.status}</span>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="md:col-span-6 sharp-card p-6 space-y-4">
+                <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                  Placement Drives ({portalData.drives?.length || 0})
+                </h2>
+                {portalData.drives?.length === 0 ? (
+                  <p className="text-xs text-[var(--verve-text-muted)]">No placement drives published yet.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {portalData.drives?.map((d: any) => (
+                      <div key={d.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex justify-between">
+                        <div>
+                          <div className="font-bold">{d.company_name}</div>
+                          <div className="text-[var(--verve-text-muted)]">{d.role_title}</div>
+                        </div>
+                        <span className="font-mono">{d.slot_date}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    await verveApi.createDrive(token, newDrive);
+                    setActionMsg(`Published drive for ${newDrive.company_name}.`);
+                    setNewDrive({ company_name: "", role_title: "", slot_date: "", min_cgpa: 6.5 });
+                    refreshPortalData();
+                  }}
+                  className="pt-3 border-t border-[var(--verve-border)] space-y-2.5"
+                >
+                  <div className="text-xs font-bold">Publish Placement Drive</div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      required
+                      placeholder="Company Name"
+                      value={newDrive.company_name}
+                      onChange={(e) => setNewDrive({ ...newDrive, company_name: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      placeholder="Role Title"
+                      value={newDrive.role_title}
+                      onChange={(e) => setNewDrive({ ...newDrive, role_title: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      type="date"
+                      value={newDrive.slot_date}
+                      onChange={(e) => setNewDrive({ ...newDrive, slot_date: e.target.value })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                    <input
+                      required
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="10"
+                      value={newDrive.min_cgpa}
+                      onChange={(e) => setNewDrive({ ...newDrive, min_cgpa: Number(e.target.value) })}
+                      className="px-3 py-2 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface)] text-xs"
+                    />
+                  </div>
+                  <button type="submit" className="sharp-btn px-4 py-2 bg-[var(--verve-primary)] text-white text-xs font-bold">
+                    Publish Drive
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {route === "/recruiter/candidates" && portalData && (
+          <div className="sharp-card p-6 space-y-4">
+            <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+              Candidates in Tenant ({portalData.candidates?.length || 0})
+            </h2>
+            {portalData.candidates?.length === 0 ? (
+              <p className="text-xs text-[var(--verve-text-muted)]">No candidates found in this college tenant.</p>
+            ) : (
+              <div className="grid sm:grid-cols-2 gap-4">
+                {portalData.candidates?.map((c: any) => (
+                  <div key={c.student_id} className="p-4 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs space-y-1.5">
+                    <div className="font-bold text-sm">{c.full_name} · #{c.roll_number}</div>
+                    <div className="text-[var(--verve-text-muted)]">Branch: {c.branch} · CGPA: {c.cgpa}</div>
+                    <div>Verified Skills: <b>{c.verified_skills?.length || 0}</b> · Match: <b>{c.match?.verified_match_pct ?? 0}%</b></div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/evaluator/review/1" && portalData && (
+          <div className="sharp-card p-6 space-y-4">
+            <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+              Faculty Evaluation Queue ({portalData.queue?.length || 0})
+            </h2>
+            {portalData.queue?.length === 0 ? (
+              <p className="text-xs text-[var(--verve-text-muted)]">
+                No student skill proofs waiting in the evaluation queue.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {portalData.queue?.map((q: any) => (
+                  <div key={q.id} className="p-4 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="font-bold text-sm">{q.full_name} (#{q.roll_number}) · {q.skill}</div>
+                      <div className="text-[var(--verve-text-muted)]">{q.evidence_summary}</div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={async () => {
+                          await verveApi.submitEvaluatorReview(token, q.id, "VERIFIED", 4.0, "Verified by faculty rubric.");
+                          setActionMsg(`Verified ${q.skill} for ${q.full_name}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-3 py-1.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
+                      >
+                        Mark Verified
+                      </button>
+                      <button
+                        onClick={async () => {
+                          await verveApi.submitEvaluatorReview(token, q.id, "NEEDS_MORE_EVIDENCE", 2.0, "Please attach additional proof.");
+                          setActionMsg(`Requested more evidence for ${q.skill}.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-3 py-1.5 bg-[var(--verve-surface)] text-xs font-bold"
+                      >
+                        Needs Evidence
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {route === "/admin/dashboard" && portalData && (
+          <div className="grid md:grid-cols-12 gap-6 items-start">
+            <div className="md:col-span-6 sharp-card p-6 space-y-3">
+              <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                Registered Colleges ({portalData.colleges?.length || 0})
+              </h2>
+              {portalData.colleges?.map((c: any) => (
+                <div key={c.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex justify-between items-center">
+                  <div>
+                    <div className="font-bold">{c.name}</div>
+                    <div className="font-mono text-[var(--verve-text-muted)]">@{c.domain} · AISHE {c.aishe_code}</div>
+                  </div>
+                  <span className="px-2 py-0.5 font-mono text-[10px] font-bold border border-[var(--verve-border)]">{c.status}</span>
+                </div>
+              ))}
+            </div>
+            <div className="md:col-span-6 sharp-card p-6 space-y-3">
+              <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
+                Audit Ledger: {portalData.ledger_verification?.valid ? "VALID" : "TAMPERED"} ({portalData.ledger_verification?.checked_blocks ?? 0} blocks)
+              </h2>
+              {portalData.ledger_blocks?.length === 0 ? (
+                <p className="text-xs text-[var(--verve-text-muted)]">
+                  No ledger events recorded yet. Events are appended automatically as users verify skills or publish drives.
+                </p>
+              ) : (
+                portalData.ledger_blocks?.slice(0, 10).map((b: any) => (
+                  <div key={b.block_index} className="p-2.5 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] font-mono text-[11px]">
+                    #{b.block_index} · {b.event_type} · {String(b.block_hash).slice(0, 16)}...
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[var(--verve-bg)] text-[var(--verve-text)]">
       {/* Sharp Minimalist Top Navbar with Custom SVG Logo Everywhere */}
@@ -922,24 +4338,35 @@ export default function App() {
           >
             {darkMode ? "Light" : "Dark"}
           </button>
-          <button
-            onClick={() => (user ? setDrawerOpen((o) => !o) : setRoute("/login"))}
-            className="sharp-btn px-3 py-1.5 bg-[var(--verve-secondary)] text-white text-xs font-bold"
-          >
-            {user ? `${user.full_name} (${user.role})` : "Sign In"}
-          </button>
+          {user ? (
+            <>
+              <button
+                onClick={() => routeToRoleHome(user.role)}
+                className="sharp-btn px-3 py-1.5 bg-[var(--verve-secondary)] text-white text-xs font-bold"
+              >
+                {user.full_name} ({user.role})
+              </button>
+              <button
+                onClick={handleLogout}
+                className="sharp-btn px-2.5 py-1.5 text-xs font-bold bg-[var(--verve-surface)]"
+              >
+                Sign Out
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={() => setRoute("/login")}
+              className="sharp-btn px-3 py-1.5 bg-[var(--verve-secondary)] text-white text-xs font-bold"
+            >
+              Sign In
+            </button>
+          )}
         </div>
       </header>
 
       {/* Main Content */}
       <div className="flex-1 relative flex flex-col">
-        {route === "/login" ? (
-          renderLoginWorkspace()
-        ) : route === "/register" ? (
-          renderRegisterWorkspace()
-        ) : route === "/privacy" || route === "/terms" || route === "/security" ? (
-          renderInfoPage(route)
-        ) : (
+        {route === "/" ? (
           <iframe
             key={activeMeta.pageFile}
             src={activeMeta.pageFile}
@@ -947,220 +4374,14 @@ export default function App() {
             onLoad={(e) => syncIframeTheme(e.currentTarget)}
             className="w-full min-h-[calc(100vh-58px)] border-0 bg-[var(--verve-bg)]"
           />
-        )}
-
-        {/* Live Backend Action Drawer for Signed-In Portals */}
-        {drawerOpen && user && (
-          <aside className="fixed right-0 top-[57px] bottom-0 w-full max-w-md z-50 bg-[var(--verve-surface)] border-l-2 border-[var(--verve-border)] overflow-y-auto p-5 flex flex-col gap-4">
-            <div className="flex items-center justify-between border-b-2 border-[var(--verve-border)] pb-3">
-              <div className="flex items-center gap-2.5">
-                <img src="/verve-logo.svg" alt="VERVE" className="w-8 h-8 bg-slate-950 p-1 border border-[var(--verve-border)]" />
-                <div>
-                  <h2 className="font-headline font-bold text-sm">{user.full_name}</h2>
-                  <p className="font-mono text-[11px] text-[var(--verve-text-muted)]">
-                    {user.role} · {user.college_id}
-                  </p>
-                </div>
-              </div>
-              <div className="flex gap-1.5">
-                <button onClick={handleLogout} className="sharp-btn px-2.5 py-1 text-xs font-bold bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)]">
-                  Sign Out
-                </button>
-                <button onClick={() => setDrawerOpen(false)} className="sharp-btn px-2.5 py-1 text-xs font-bold bg-[var(--verve-surface)]">
-                  Close
-                </button>
-              </div>
-            </div>
-
-            {actionMsg && (
-              <div className="p-2.5 border-2 border-[var(--status-verified-border)] bg-[var(--status-verified-bg)] text-[var(--status-verified-text)] text-xs font-semibold">
-                {actionMsg}
-              </div>
-            )}
-            {portalErr && (
-              <div className="p-2.5 border-2 border-[var(--status-disputed-border)] bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)] text-xs font-semibold">
-                {portalErr}
-              </div>
-            )}
-
-            {(route === "/student/dashboard" || route === "/student/mock-drive") && portalData && (
-              <div className="space-y-3">
-                <div className="sharp-card p-3 space-y-2">
-                  <div className="text-xs font-bold">Your Verified Skills ({portalData.skills?.length || 0})</div>
-                  {portalData.skills?.map((s: any) => (
-                    <div key={s.id} className="flex items-center justify-between text-xs py-1 border-b border-[var(--verve-border)]/20 last:border-0">
-                      <span>{s.skill} (L{s.level})</span>
-                      <span className="px-2 py-0.5 text-[10px] font-bold border border-[var(--verve-border)]">{s.status}</span>
-                    </div>
-                  ))}
-                  <div className="flex gap-2 pt-1">
-                    <button
-                      onClick={async () => {
-                        const r = await verveApi.generateResume(token!);
-                        setActionMsg(`1-Click Resume ready (${r.verified_skills.length} verified skills)`);
-                      }}
-                      className="flex-1 sharp-btn px-2.5 py-1.5 bg-[var(--verve-primary)] text-white text-xs font-bold"
-                    >
-                      1-Click Resume
-                    </button>
-                    <button
-                      onClick={async () => {
-                        const cur = Boolean(portalData.student?.github_consent);
-                        await verveApi.updatePrivacyConsent(token!, !cur, Boolean(portalData.student?.leetcode_consent));
-                        setActionMsg(`GitHub access ${!cur ? "enabled" : "revoked"}.`);
-                        refreshPortalData();
-                      }}
-                      className="flex-1 sharp-btn px-2.5 py-1.5 bg-[var(--verve-surface)] text-xs font-bold"
-                    >
-                      {portalData.student?.github_consent ? "Revoke GitHub" : "Enable GitHub"}
-                    </button>
-                  </div>
-                </div>
-
-                {route === "/student/dashboard" && (
-                  <div className="sharp-card p-3 space-y-2">
-                    <div className="text-xs font-bold">Drives &amp; Eligibility</div>
-                    {portalData.drives?.map((d: any) => (
-                      <div key={d.id} className="p-2 border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs space-y-1">
-                        <div className="font-bold">{d.company_name} · {d.role_title}</div>
-                        <div>Match: <b>{d.match.verified_match_pct}%</b> · Proof Checked: <b>{d.match.evidence_completeness_pct}%</b></div>
-                        {!d.eligibility.eligible && (
-                          <>
-                            <div className="text-[var(--status-disputed-text)]">{d.eligibility.fail_reasons[0]?.message}</div>
-                            <input value={appealReason} onChange={(e) => setAppealReason(e.target.value)} className="w-full px-2 py-1 border border-[var(--verve-border)] text-[11px]" />
-                            <button
-                              onClick={async () => {
-                                const res = await verveApi.submitAppeal(token!, d.id, appealReason);
-                                setActionMsg(`Review request ${res.appeal_id} sent to T&P.`);
-                              }}
-                              className="sharp-btn px-2.5 py-1 bg-[var(--verve-secondary)] text-white text-[11px] font-bold"
-                            >
-                              Request Review
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {route === "/student/mock-drive" && (
-                  <div className="sharp-card p-3 space-y-2">
-                    <div className="text-xs font-bold">Submit Practice Solution</div>
-                    <label className="flex items-center gap-2 text-xs">
-                      <input type="checkbox" checked={textOnlyMock} onChange={(e) => setTextOnlyMock(e.target.checked)} />
-                      Text-Only Interview Mode
-                    </label>
-                    <textarea rows={4} value={mockCode} onChange={(e) => setMockCode(e.target.value)} className="w-full p-2 border-2 border-[var(--verve-border)] bg-slate-900 text-slate-100 font-mono text-[11px]" />
-                    <button
-                      onClick={async () => {
-                        const res = await verveApi.submitMockDrive(token!, mockCode, textOnlyMock);
-                        setActionMsg(`Scored: ${res.report.round2_coding.score}/100`);
-                      }}
-                      className="w-full sharp-btn py-2 bg-[var(--verve-primary)] text-white text-xs font-bold"
-                    >
-                      Submit Solution
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {route === "/tp/dashboard" && portalData && (
-              <div className="sharp-card p-3 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold">Approvals Queue</span>
-                  <button
-                    onClick={async () => {
-                      const exp = await verveApi.naacExport(token!);
-                      setActionMsg(`NAAC Exported: ${exp.placed_students}/${exp.total_graduating} (${exp.placement_rate_pct}%)`);
-                    }}
-                    className="sharp-btn px-2.5 py-1 bg-[var(--verve-primary)] text-white text-[11px] font-bold"
-                  >
-                    Export NAAC
-                  </button>
-                </div>
-                {portalData.hitl_queue?.map((h: any) => (
-                  <div key={h.id} className="p-2 border border-[var(--verve-border)] bg-[var(--status-pending-bg)] text-xs space-y-1">
-                    <div className="font-bold">{h.title}</div>
-                    <div className="text-[11px]">{h.driver_text}</div>
-                    {h.status === "PENDING" ? (
-                      <div className="flex gap-1.5">
-                        <button
-                          onClick={async () => {
-                            await verveApi.decideHitl(token!, h.id, "APPROVED");
-                            setActionMsg(`Approved ${h.id}`);
-                            refreshPortalData();
-                          }}
-                          className="sharp-btn px-2 py-0.5 bg-[var(--verve-primary)] text-white text-[10px] font-bold"
-                        >
-                          Approve
-                        </button>
-                        <button
-                          onClick={async () => {
-                            await verveApi.decideHitl(token!, h.id, "DISMISSED");
-                            setActionMsg(`Dismissed ${h.id}`);
-                            refreshPortalData();
-                          }}
-                          className="sharp-btn px-2 py-0.5 bg-white text-[10px] font-bold"
-                        >
-                          Dismiss
-                        </button>
-                      </div>
-                    ) : (
-                      <span className="font-mono text-[10px] font-bold">Status: {h.status}</span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {route === "/recruiter/candidates" && portalData && (
-              <div className="sharp-card p-3 space-y-2">
-                <div className="text-xs font-bold">Verified Candidates ({portalData.candidates?.length || 0})</div>
-                {portalData.candidates?.map((c: any) => (
-                  <div key={c.student_id} className="p-2 border border-[var(--verve-border)] text-xs">
-                    <div className="font-bold">{c.full_name} · CGPA {c.cgpa}</div>
-                    <div>Skill Match: <b>{c.match.verified_match_pct}%</b> · Proof Checked: <b>{c.match.evidence_completeness_pct}%</b></div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {route === "/evaluator/review/1" && portalData && (
-              <div className="sharp-card p-3 space-y-2">
-                <div className="text-xs font-bold">Review Queue ({portalData.queue?.length || 0})</div>
-                {portalData.queue?.map((q: any) => (
-                  <div key={q.id} className="p-2 border border-[var(--verve-border)] text-xs space-y-1">
-                    <div className="font-bold">{q.full_name} · {q.skill}</div>
-                    <button
-                      onClick={async () => {
-                        await verveApi.submitEvaluatorReview(token!, q.id, "VERIFIED", 4.0, "Verified by faculty rubric.");
-                        setActionMsg(`Verified ${q.skill}`);
-                        refreshPortalData();
-                      }}
-                      className="sharp-btn px-2.5 py-1 bg-[var(--verve-primary)] text-white text-[11px] font-bold"
-                    >
-                      Mark Verified
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {route === "/admin/dashboard" && portalData && (
-              <div className="sharp-card p-3 space-y-2">
-                <div className="text-xs font-bold">
-                  Audit Ledger: {portalData.ledger_verification?.valid ? "VALID" : "TAMPERED"} ({portalData.ledger_verification?.checked_blocks} blocks)
-                </div>
-                {portalData.ledger_blocks?.slice(0, 5).map((b: any) => (
-                  <div key={b.block_index} className="p-2 border border-[var(--verve-border)] font-mono text-[11px]">
-                    #{b.block_index} · {b.event_type} · {String(b.block_hash).slice(0, 14)}...
-                  </div>
-                ))}
-              </div>
-            )}
-          </aside>
+        ) : route === "/login" ? (
+          renderLoginWorkspace()
+        ) : route === "/register" ? (
+          renderRegisterWorkspace()
+        ) : route === "/privacy" || route === "/terms" || route === "/security" ? (
+          renderInfoPage(route)
+        ) : (
+          renderPortalWorkspace()
         )}
       </div>
     </div>
