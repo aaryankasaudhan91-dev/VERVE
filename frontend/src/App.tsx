@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { AuthUser, verveApi } from "./api/client";
+import AboutUsPage from "./AboutUsPage";
 
 type PortalRoute =
   | "/"
+  | "/about"
   | "/login"
   | "/register"
   | "/privacy"
@@ -362,7 +364,7 @@ export default function App() {
           }
         }
         setRoute("/login");
-      } else if (data.route === "/privacy" || data.route === "/terms" || data.route === "/security" || data.route === "/") {
+      } else if (data.route === "/about" || data.route === "/privacy" || data.route === "/terms" || data.route === "/security" || data.route === "/") {
         setRoute(data.route);
       }
     };
@@ -1578,8 +1580,8 @@ export default function App() {
           </div>
         </button>
 
-        {/* Clean Route Switcher - Home Only */}
-        <nav className="flex flex-wrap items-center gap-1">
+        {/* Clean Route Switcher - Home & About Us */}
+        <nav className="flex flex-wrap items-center gap-1.5">
           <button
             onClick={() => setRoute("/")}
             className={`px-3 py-1.5 text-xs font-headline font-bold rounded-md border transition-all ${
@@ -1589,6 +1591,16 @@ export default function App() {
             }`}
           >
             Home
+          </button>
+          <button
+            onClick={() => setRoute("/about")}
+            className={`px-3 py-1.5 text-xs font-headline font-bold rounded-md border transition-all ${
+              route === "/about"
+                ? "border-violet-800/40 border-b-[3px] border-b-violet-950/60 bg-violet-600 text-white"
+                : "border-transparent text-[var(--verve-text-muted)] hover:border-[var(--verve-border)] hover:text-[var(--verve-text)]"
+            }`}
+          >
+            About Us
           </button>
         </nav>
 
@@ -1634,6 +1646,16 @@ export default function App() {
             title={activeMeta.label}
             onLoad={(e) => syncIframeTheme(e.currentTarget)}
             className="w-full min-h-[calc(100vh-58px)] border-0 bg-[var(--verve-bg)]"
+          />
+        ) : route === "/about" ? (
+          <AboutUsPage
+            onNavigate={(target, regType) => {
+              if (target === "/register" && regType) {
+                setRegisterType(regType);
+                setRegStatus(null);
+              }
+              setRoute(target);
+            }}
           />
         ) : route === "/login" ? (
           renderLoginWorkspace()
