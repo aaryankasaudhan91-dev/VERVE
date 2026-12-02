@@ -493,39 +493,38 @@ export default function App() {
       <div className="prism-topbar-line w-full sticky top-0 z-50" />
 
       {/* Glassmorphic Prism Navbar */}
-      <header className="sticky top-[3px] z-50 border-b border-[var(--verve-border)] bg-[var(--verve-surface)]/90 backdrop-blur-md px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        <button onClick={() => setRoute("/")} className="flex items-center gap-2.5 text-left group">
-          <img
-            src="/verve-logo.svg"
-            alt="VERVE Logo"
-            className="w-10 h-10 object-contain bg-[var(--verve-surface)] p-1 rounded-lg border border-cyan-500/35 shadow-sm group-hover:border-fuchsia-500/50 transition-colors"
-          />
+      <header className="sticky top-[3px] z-50 border-b border-[var(--verve-border)] bg-[var(--verve-surface)] backdrop-blur-xl px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <button onClick={() => setRoute("/")} className="flex items-center gap-3 text-left group">
+          <div className="p-1 rounded-xl bg-white border border-cyan-500/40 shadow-sm group-hover:border-fuchsia-500/60 transition-colors">
+            <img src="/verve-logo.svg" alt="VERVE Logo" className="w-9 h-9 object-contain" />
+          </div>
           <div className="leading-tight">
             <div className="font-headline font-bold text-sm tracking-tight flex items-center gap-1.5">
               <span>VERVE</span>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-gradient-to-r from-cyan-500/15 to-fuchsia-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30">
-                PRISM
+              <span className="prism-skew-badge px-1.5 py-0.5 bg-gradient-to-r from-cyan-500/15 to-fuchsia-500/15 border border-cyan-500/35 font-mono text-[9px] font-bold text-cyan-700 dark:text-cyan-300">
+                <span>PRISM</span>
               </span>
             </div>
-            <div className="font-mono text-[10px] text-[var(--verve-text-muted)]">
-              API {backendStatus === "online" ? "Connected" : backendStatus}
+            <div className="font-mono text-[10px] text-[var(--verve-text-muted)] flex items-center gap-1.5">
+              <span className={`w-1.5 h-1.5 rounded-full ${backendStatus === "online" ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`} />
+              <span>API {backendStatus === "online" ? "Connected" : backendStatus}</span>
             </div>
           </div>
         </button>
 
         {/* Account-Adaptive Top Navigation Pills */}
-        <nav className="flex flex-wrap items-center gap-1.5">
+        <nav className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[var(--verve-surface-elevated)] border border-[var(--verve-border)]">
           {(user ? ROLE_NAV_ITEMS[user.role] : PUBLIC_NAV_ITEMS).map((item) => {
             const active = route === item.r;
-            const activeGrad = user ? ROLE_NAV_GRAD[user.role] : "from-cyan-500 via-blue-600 to-violet-600";
+            const activeGrad = user ? ROLE_NAV_GRAD[user.role] : "from-emerald-400 via-cyan-500 to-blue-600";
             return (
               <button
                 key={`${item.r}-${item.label}`}
                 onClick={() => setRoute(item.r)}
-                className={`px-3 py-1.5 text-xs font-headline font-bold rounded-lg border transition-all ${
+                className={`px-3.5 py-1.5 text-xs font-headline font-bold rounded-lg transition-all ${
                   active
-                    ? `bg-gradient-to-r ${activeGrad} text-white border-transparent shadow-sm`
-                    : "border-transparent text-[var(--verve-text-muted)] hover:border-[var(--verve-border)] hover:text-[var(--verve-text)]"
+                    ? `bg-gradient-to-r ${activeGrad} text-white shadow-md`
+                    : "text-[var(--verve-text-muted)] hover:text-[var(--verve-text)]"
                 }`}
               >
                 {item.label}
@@ -539,19 +538,19 @@ export default function App() {
             onClick={() => setDarkMode((d) => !d)}
             className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface-elevated)]"
           >
-            {darkMode ? "Light" : "Dark"}
+            {darkMode ? "☀ Light" : "☾ Dark"}
           </button>
           {user ? (
             <>
               <button
                 onClick={() => routeToRoleHome(user.role)}
-                className={`sharp-btn px-3.5 py-1.5 bg-gradient-to-r ${ROLE_NAV_GRAD[user.role]} text-white text-xs font-bold`}
+                className={`prism-glow-btn px-3.5 py-1.5 bg-gradient-to-r ${ROLE_NAV_GRAD[user.role]} text-white text-xs font-bold`}
               >
                 {user.full_name} ({user.role})
               </button>
               <button
                 onClick={handleLogout}
-                className="sharp-btn px-2.5 py-1.5 text-xs font-bold bg-[var(--verve-surface)]"
+                className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]"
               >
                 Sign Out
               </button>
@@ -559,7 +558,7 @@ export default function App() {
           ) : (
             <button
               onClick={() => setRoute("/login")}
-              className="sharp-btn px-4 py-1.5 bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-bold"
+              className="prism-glow-btn px-4 py-1.5 bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 text-white text-xs font-bold"
             >
               Sign In
             </button>

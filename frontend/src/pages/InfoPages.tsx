@@ -11,13 +11,13 @@ const PRIVACY_ACCORDIONS = [
     id: "consent",
     title: "1. Granular Read-Only Consent",
     pill: "Revocable Anytime",
-    body: "Students explicitly choose whether to connect GitHub or LeetCode evidence. You can pause, enable, or revoke connector access with a single click from your Student Readiness Hub."
+    body: "Students explicitly choose whether to connect GitHub or LeetCode evidence. You can pause, enable, or revoke connector access with a single click from your Readiness Hub."
   },
   {
     id: "silos",
     title: "2. College-Isolated Data Silos",
     pill: "Zero Cross-Tenant Leaks",
-    body: "Each institution operates in its own isolated tenant boundary enforced at the database layer. Student portfolios, academic records, and placement drives are never mixed across colleges."
+    body: "Each institution operates in its own isolated tenant boundary enforced at the database layer. Student portfolios, academic records, and placement drives never mix across colleges."
   },
   {
     id: "erasure",
@@ -57,12 +57,12 @@ const TERMS_CLAUSES = [
 export const InfoPages: React.FC<InfoPagesProps> = ({ route, onNavigate }) => {
   const [openAcc, setOpenAcc] = useState<string>("consent");
 
-  const headerNav = (
+  const topSwitch = (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <button
         type="button"
         onClick={() => onNavigate("/")}
-        className="sharp-btn px-3.5 py-2 text-xs font-bold bg-[var(--verve-surface)]"
+        className="sharp-btn px-4 py-2 text-xs font-bold bg-[var(--verve-surface)]"
       >
         ← Back to Home
       </button>
@@ -70,8 +70,10 @@ export const InfoPages: React.FC<InfoPagesProps> = ({ route, onNavigate }) => {
         <button
           type="button"
           onClick={() => onNavigate("/privacy")}
-          className={`sharp-btn px-3.5 py-2 text-xs font-bold ${
-            route === "/privacy" ? "bg-gradient-to-r from-emerald-500 to-cyan-500 text-white" : "bg-[var(--verve-surface)]"
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            route === "/privacy"
+              ? "prism-glow-btn bg-gradient-to-r from-emerald-400 to-cyan-500 text-slate-950"
+              : "sharp-btn bg-[var(--verve-surface)]"
           }`}
         >
           Privacy Vault
@@ -79,8 +81,10 @@ export const InfoPages: React.FC<InfoPagesProps> = ({ route, onNavigate }) => {
         <button
           type="button"
           onClick={() => onNavigate("/terms")}
-          className={`sharp-btn px-3.5 py-2 text-xs font-bold ${
-            route === "/terms" ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white" : "bg-[var(--verve-surface)]"
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            route === "/terms"
+              ? "prism-glow-btn bg-gradient-to-r from-blue-600 to-indigo-600 text-white"
+              : "sharp-btn bg-[var(--verve-surface)]"
           }`}
         >
           Terms Charter
@@ -88,8 +92,10 @@ export const InfoPages: React.FC<InfoPagesProps> = ({ route, onNavigate }) => {
         <button
           type="button"
           onClick={() => onNavigate("/security")}
-          className={`sharp-btn px-3.5 py-2 text-xs font-bold ${
-            route === "/security" ? "bg-gradient-to-r from-violet-600 to-fuchsia-500 text-white" : "bg-[var(--verve-surface)]"
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            route === "/security"
+              ? "prism-glow-btn bg-gradient-to-r from-violet-600 to-fuchsia-500 text-white"
+              : "sharp-btn bg-[var(--verve-surface)]"
           }`}
         >
           Security Stack
@@ -98,45 +104,43 @@ export const InfoPages: React.FC<InfoPagesProps> = ({ route, onNavigate }) => {
     </div>
   );
 
-  /* LAYOUT 1: /privacy — Mint-Cyan DPDP Vault with Consent Matrix & Accordions */
+  /* LAYOUT 1: /privacy — Mint-Cyan DPDP Sovereign Consent Vault */
   if (route === "/privacy") {
     return (
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8 w-full">
-        {headerNav}
+        {topSwitch}
 
-        <div className="prism-frame-card p-6 sm:p-8 space-y-4">
+        <div className="prism-neon-card p-7 sm:p-9 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-              INDIA DPDP ACT 2023 · SOVEREIGN CONSENT VAULT
+              INDIA DPDP ACT 2023 • SOVEREIGN CONSENT VAULT
             </span>
-            <span className="font-mono text-xs text-cyan-600 dark:text-cyan-400 font-bold">ap-south-1 (Mumbai)</span>
+            <span className="font-mono text-xs text-cyan-600 dark:text-cyan-400 font-bold">Region: ap-south-1</span>
           </div>
-          <h1 className="font-headline font-bold text-3xl sm:text-4xl">Privacy Policy &amp; Data Consent</h1>
+          <h1 className="font-headline font-bold text-3xl sm:text-4xl">
+            Privacy Policy &amp; <span className="prism-gradient-text">Data Consent</span>
+          </h1>
           <p className="text-sm text-[var(--verve-text-muted)] max-w-3xl leading-relaxed">
             Your code, academic records, and personal data stay strictly inside your college silo. Nothing is sold, brokered, or trained on without explicit, revocable consent.
           </p>
         </div>
 
-        {/* 3-Pillar Visual Strip */}
         <div className="grid md:grid-cols-3 gap-4">
-          <div className="sharp-card border-t-4 border-t-emerald-500 p-5 space-y-2">
-            <div className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">PILLAR 01</div>
-            <div className="font-headline font-bold text-base">Read-Only Connectors</div>
-            <p className="text-xs text-[var(--verve-text-muted)]">GitHub &amp; LeetCode tokens never request write permissions.</p>
-          </div>
-          <div className="sharp-card border-t-4 border-t-cyan-500 p-5 space-y-2">
-            <div className="font-mono text-xs font-bold text-cyan-600 dark:text-cyan-400">PILLAR 02</div>
-            <div className="font-headline font-bold text-base">Hermetic College Silos</div>
-            <p className="text-xs text-[var(--verve-text-muted)]">Row-level isolation separates every institution’s student roster.</p>
-          </div>
-          <div className="sharp-card border-t-4 border-t-blue-600 p-5 space-y-2">
-            <div className="font-mono text-xs font-bold text-blue-600 dark:text-blue-400">PILLAR 03</div>
-            <div className="font-headline font-bold text-base">1-Click Erasure &amp; Export</div>
-            <p className="text-xs text-[var(--verve-text-muted)]">Export your full JSON record or erase your account anytime.</p>
-          </div>
+          {[
+            { num: "01", title: "Read-Only Connectors", desc: "GitHub & LeetCode tokens never request write scopes.", grad: "from-emerald-400 to-teal-500" },
+            { num: "02", title: "Hermetic College Silos", desc: "Row-level tenant isolation separates every institution.", grad: "from-cyan-400 to-blue-600" },
+            { num: "03", title: "1-Click Erasure & Export", desc: "Export your JSON record or erase your account anytime.", grad: "from-blue-600 to-violet-600" }
+          ].map((p) => (
+            <div key={p.num} className="prism-glass p-5 space-y-2.5">
+              <span className={`inline-block px-2.5 py-0.5 rounded-lg bg-gradient-to-r ${p.grad} text-white font-mono text-[11px] font-bold`}>
+                PILLAR {p.num}
+              </span>
+              <div className="font-headline font-bold text-base">{p.title}</div>
+              <p className="text-xs text-[var(--verve-text-muted)] leading-relaxed">{p.desc}</p>
+            </div>
+          ))}
         </div>
 
-        {/* Interactive Accordions + Side-by-Side Comparison Matrix */}
         <div className="grid lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-7 space-y-3">
             <h2 className="font-headline font-bold text-lg">Plain-English Consent Controls</h2>
@@ -155,7 +159,7 @@ export const InfoPages: React.FC<InfoPagesProps> = ({ route, onNavigate }) => {
                     </span>
                   </button>
                   {open && (
-                    <div className="px-4 pb-4 pt-1 text-xs text-[var(--verve-text-muted)] leading-relaxed border-t border-[var(--verve-border)]">
+                    <div className="px-4 pb-4 pt-2 text-xs text-[var(--verve-text-muted)] leading-relaxed border-t border-[var(--verve-border)]">
                       {item.body}
                     </div>
                   )}
@@ -164,18 +168,18 @@ export const InfoPages: React.FC<InfoPagesProps> = ({ route, onNavigate }) => {
             })}
           </div>
 
-          <div className="lg:col-span-5 sharp-card p-5 space-y-4 border-l-4 border-l-emerald-500">
-            <div className="font-mono text-xs font-bold uppercase text-emerald-700 dark:text-emerald-300">
+          <div className="lg:col-span-5 prism-glass p-6 space-y-4">
+            <div className="font-mono text-xs font-bold uppercase text-emerald-600 dark:text-emerald-400">
               Data Collection Matrix
             </div>
-            <div className="space-y-2 text-xs">
-              <div className="p-3 rounded-lg bg-[var(--status-verified-bg)] border border-[var(--status-verified-border)]">
-                <div className="font-bold text-[var(--status-verified-text)] mb-1">What VERVE Stores</div>
+            <div className="space-y-2.5 text-xs">
+              <div className="p-3.5 rounded-xl bg-[var(--status-verified-bg)] border border-[var(--status-verified-border)]">
+                <div className="font-bold text-[var(--status-verified-text)] mb-1">✓ What VERVE Stores</div>
                 <p className="text-[var(--verve-text-muted)]">Verified project links, faculty rubric scores, consent timestamps, and institutional academic eligibility.</p>
               </div>
-              <div className="p-3 rounded-lg bg-[var(--status-disputed-bg)] border border-[var(--status-disputed-border)]">
-                <div className="font-bold text-[var(--status-disputed-text)] mb-1">What VERVE Never Touches</div>
-                <p className="text-[var(--verve-text-muted)]">Zero behavioral keystroke spying, zero ad tracking, zero third-party data brokering, zero minor profiling.</p>
+              <div className="p-3.5 rounded-xl bg-[var(--status-disputed-bg)] border border-[var(--status-disputed-border)]">
+                <div className="font-bold text-[var(--status-disputed-text)] mb-1">✕ What VERVE Never Touches</div>
+                <p className="text-[var(--verve-text-muted)]">Zero keystroke spying, zero ad tracking, zero third-party data brokering, zero minor behavioral profiling.</p>
               </div>
             </div>
           </div>
@@ -184,42 +188,40 @@ export const InfoPages: React.FC<InfoPagesProps> = ({ route, onNavigate }) => {
     );
   }
 
-  /* LAYOUT 2: /terms — Cobalt-Indigo Sticky TOC Rail + Stakeholder Rulebook Charter */
+  /* LAYOUT 2: /terms — Cobalt-Indigo Sticky TOC Charter */
   if (route === "/terms") {
     return (
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8 w-full">
-        {headerNav}
+        {topSwitch}
 
         <div className="grid lg:grid-cols-12 gap-6 items-start">
-          {/* Left Sticky TOC Rail */}
-          <aside className="lg:col-span-4 sharp-card border-t-4 border-t-blue-600 p-6 space-y-4 lg:sticky lg:top-20">
-            <span className="inline-block px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-600/15 text-blue-700 dark:text-blue-300 border border-blue-500/30">
+          <aside className="lg:col-span-4 prism-glass p-6 space-y-4 lg:sticky lg:top-24">
+            <span className="inline-block px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-blue-600/15 text-blue-700 dark:text-blue-300 border border-blue-500/30">
               PLATFORM CHARTER v2.4
             </span>
-            <h1 className="font-headline font-bold text-2xl">Terms of Service</h1>
+            <h1 className="font-headline font-bold text-2xl sm:text-3xl">Terms of Service</h1>
             <p className="text-xs text-[var(--verve-text-muted)] leading-relaxed">
-              Clear, fair rules for students, colleges, faculty evaluators, and visiting recruiters.
+              Clear rules for students, colleges, faculty evaluators, and visiting recruiters.
             </p>
             <nav className="space-y-1.5 pt-2 border-t border-[var(--verve-border)]">
               {TERMS_CLAUSES.map((c) => (
                 <a
                   key={c.id}
                   href={`#clause-${c.id}`}
-                  className="block px-3 py-2 rounded-lg text-xs font-semibold hover:bg-[var(--verve-surface-elevated)] border border-transparent hover:border-[var(--verve-border)] transition-colors"
+                  className="block px-3 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--verve-surface-elevated)] border border-transparent hover:border-[var(--verve-border)] transition-colors"
                 >
                   {c.title}
                 </a>
               ))}
             </nav>
-            <div className="p-3.5 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white text-xs space-y-1">
-              <div className="font-mono text-[10px] uppercase opacity-80 font-bold">Human Authority Guarantee</div>
+            <div className="p-4 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-white text-xs space-y-1 shadow-lg">
+              <div className="font-mono text-[10px] uppercase opacity-85 font-bold">Human Authority Guarantee</div>
               <p className="leading-relaxed">
-                AI never auto-rejects a student. All eligibility overrides and academic appeals belong to human T&amp;P officers.
+                AI never auto-rejects a student. All academic exceptions and eligibility appeals belong to human T&amp;P officers.
               </p>
             </div>
           </aside>
 
-          {/* Right Clause Cards */}
           <div className="lg:col-span-8 space-y-4">
             {TERMS_CLAUSES.map((c) => (
               <section
@@ -242,74 +244,77 @@ export const InfoPages: React.FC<InfoPagesProps> = ({ route, onNavigate }) => {
     );
   }
 
-  /* LAYOUT 3: /security — Dark Obsidian Violet-Magenta Cryptographic Stack */
+  /* LAYOUT 3: /security — Dark Obsidian Violet-Magenta Cryptographic Command Blueprint */
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8 w-full">
-      {headerNav}
+      {topSwitch}
 
-      <div className="rounded-2xl bg-[#070B19] text-white p-7 sm:p-10 border border-fuchsia-500/35 shadow-2xl space-y-8 relative overflow-hidden">
+      <div className="relative rounded-3xl bg-[#060918] text-white p-7 sm:p-10 border border-fuchsia-500/35 shadow-2xl space-y-8 overflow-hidden">
         <div
-          className="pointer-events-none absolute -top-24 right-0 w-96 h-96 rounded-full opacity-20 blur-3xl"
+          className="pointer-events-none absolute -top-24 right-0 w-96 h-96 rounded-full opacity-25 blur-3xl"
           style={{ background: "radial-gradient(circle, #E879F9, transparent 70%)" }}
         />
+        <div
+          className="pointer-events-none absolute -bottom-24 left-0 w-80 h-80 rounded-full opacity-20 blur-3xl"
+          style={{ background: "radial-gradient(circle, #00E5FF, transparent 70%)" }}
+        />
+
         <div className="relative flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
           <div className="space-y-2 max-w-2xl">
             <span className="px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-400/40">
-              CRYPTOGRAPHIC INTEGRITY · ZERO BROKERING
+              CRYPTOGRAPHIC INTEGRITY • ZERO BROKERING
             </span>
             <h1 className="font-headline font-bold text-3xl sm:text-4xl">Security Architecture</h1>
             <p className="text-sm text-slate-300 leading-relaxed">
-              Built with row-level tenant isolation, 6-digit MFA for privileged officers, and an append-only SHA-256 chained audit ledger.
+              Row-level tenant isolation, mandatory 6-digit MFA for privileged roles, and a tamper-evident SHA-256 hash-chained audit ledger.
             </p>
           </div>
-          <div className="px-4 py-3 rounded-xl bg-white/5 border border-cyan-400/30 font-mono text-xs space-y-1">
-            <div className="text-cyan-300 font-bold">CHAIN INTEGRITY: VERIFIED</div>
-            <div className="text-slate-400">SHA-256 · HMAC · RLS</div>
+          <div className="px-4 py-3 rounded-2xl bg-white/5 border border-cyan-400/35 font-mono text-xs space-y-1">
+            <div className="text-cyan-300 font-bold">● CHAIN STATUS: VERIFIED</div>
+            <div className="text-slate-400">SHA-256 • HMAC • RLS</div>
           </div>
         </div>
 
-        {/* 3-Layer Defense Stack */}
         <div className="relative grid md:grid-cols-3 gap-4">
-          <div className="p-5 rounded-xl bg-white/5 border border-cyan-400/30 space-y-2">
-            <div className="font-mono text-[11px] text-cyan-300 font-bold">LAYER 01 · PERIMETER</div>
-            <div className="font-headline font-bold text-base">6-Digit MFA &amp; Session Revocation</div>
+          <div className="p-5 rounded-2xl bg-white/5 border border-cyan-400/35 space-y-2">
+            <div className="font-mono text-[11px] text-cyan-300 font-bold">LAYER 01 • PERIMETER</div>
+            <div className="font-headline font-bold text-base">6-Digit MFA &amp; Token Revocation</div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              T&amp;P Officers, College Admins, and Super Admins must complete 2-step MFA. Suspending a tenant revokes active tokens immediately.
+              T&amp;P Officers, College Admins, and Super Admins verify MFA. Suspending an institution revokes active tokens immediately.
             </p>
           </div>
-          <div className="p-5 rounded-xl bg-white/5 border border-violet-400/30 space-y-2">
-            <div className="font-mono text-[11px] text-violet-300 font-bold">LAYER 02 · ISOLATION</div>
+          <div className="p-5 rounded-2xl bg-white/5 border border-violet-400/35 space-y-2">
+            <div className="font-mono text-[11px] text-violet-300 font-bold">LAYER 02 • ISOLATION</div>
             <div className="font-headline font-bold text-base">Row-Level Tenant Silos</div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Every query checks institutional tenant ownership so cross-college reads or mutations fail closed by default.
+              Every query validates institution ownership so cross-college reads or mutations fail closed by default.
             </p>
           </div>
-          <div className="p-5 rounded-xl bg-white/5 border border-fuchsia-400/30 space-y-2">
-            <div className="font-mono text-[11px] text-fuchsia-300 font-bold">LAYER 03 · IMMUTABILITY</div>
+          <div className="p-5 rounded-2xl bg-white/5 border border-fuchsia-400/35 space-y-2">
+            <div className="font-mono text-[11px] text-fuchsia-300 font-bold">LAYER 03 • IMMUTABILITY</div>
             <div className="font-headline font-bold text-base">SHA-256 Hash-Chained Ledger</div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Faculty rubric verdicts, HITL approvals, and drive sign-offs are chained cryptographically so tampering is instantly flagged.
+              Faculty rubric grades, HITL decisions, and drive sign-offs are chained cryptographically so tampering is instantly flagged.
             </p>
           </div>
         </div>
 
-        {/* Visual Hash Chain Strip */}
-        <div className="relative p-4 rounded-xl bg-black/40 border border-white/10">
-          <div className="font-mono text-[11px] text-slate-400 mb-3 uppercase tracking-wider">
-            Sample Tamper-Evident Block Linkage
+        <div className="relative p-5 rounded-2xl bg-black/45 border border-white/10 space-y-3">
+          <div className="font-mono text-[11px] text-slate-400 uppercase tracking-wider">
+            Tamper-Evident Block Linkage Preview
           </div>
           <div className="grid sm:grid-cols-3 gap-3 font-mono text-[11px]">
-            <div className="p-3 rounded-lg bg-[#0D132B] border border-cyan-500/40">
-              <div className="text-cyan-300 font-bold">BLOCK #01 · GENESIS</div>
-              <div className="text-slate-400 truncate">hash: 8f2a9c...41e0</div>
+            <div className="p-3.5 rounded-xl bg-[#0D132B] border border-cyan-500/40">
+              <div className="text-cyan-300 font-bold">BLOCK #01 • GENESIS</div>
+              <div className="text-slate-400 truncate mt-1">hash: 8f2a9c...41e0</div>
             </div>
-            <div className="p-3 rounded-lg bg-[#0D132B] border border-violet-500/40">
-              <div className="text-violet-300 font-bold">BLOCK #02 · RUBRIC_SIGN</div>
-              <div className="text-slate-400 truncate">prev: 8f2a9c... → 3c7d1a...</div>
+            <div className="p-3.5 rounded-xl bg-[#0D132B] border border-violet-500/40">
+              <div className="text-violet-300 font-bold">BLOCK #02 • RUBRIC_SIGN</div>
+              <div className="text-slate-400 truncate mt-1">prev: 8f2a9c → 3c7d1a</div>
             </div>
-            <div className="p-3 rounded-lg bg-[#0D132B] border border-fuchsia-500/40">
-              <div className="text-fuchsia-300 font-bold">BLOCK #03 · HITL_APPROVE</div>
-              <div className="text-slate-400 truncate">prev: 3c7d1a... → 9e4b22...</div>
+            <div className="p-3.5 rounded-xl bg-[#0D132B] border border-fuchsia-500/40">
+              <div className="text-fuchsia-300 font-bold">BLOCK #03 • HITL_APPROVE</div>
+              <div className="text-slate-400 truncate mt-1">prev: 3c7d1a → 9e4b22</div>
             </div>
           </div>
         </div>
