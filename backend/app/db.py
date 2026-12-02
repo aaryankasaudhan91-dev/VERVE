@@ -114,7 +114,9 @@ def init_db(db_path: Path | None = None) -> None:
                 github_handle TEXT DEFAULT '',
                 leetcode_handle TEXT DEFAULT '',
                 github_consent INTEGER NOT NULL DEFAULT 1,
-                leetcode_consent INTEGER NOT NULL DEFAULT 1
+                leetcode_consent INTEGER NOT NULL DEFAULT 1,
+                is_minor INTEGER NOT NULL DEFAULT 0,
+                parental_consent_verified INTEGER NOT NULL DEFAULT 0
             );
             CREATE TABLE IF NOT EXISTS skill_verifications (
                 id TEXT PRIMARY KEY,
@@ -128,6 +130,7 @@ def init_db(db_path: Path | None = None) -> None:
                 evidence_tier TEXT NOT NULL,
                 evidence_summary TEXT NOT NULL,
                 evaluator_name TEXT DEFAULT '',
+                assigned_evaluator_id TEXT DEFAULT '',
                 updated_at TEXT NOT NULL
             );
             CREATE TABLE IF NOT EXISTS placement_drives (
@@ -170,6 +173,47 @@ def init_db(db_path: Path | None = None) -> None:
                 text_only_mode INTEGER NOT NULL DEFAULT 0,
                 submitted_code TEXT NOT NULL,
                 report_json TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS sessions (
+                jti TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL REFERENCES users(id),
+                college_id TEXT NOT NULL REFERENCES colleges(id),
+                role TEXT NOT NULL,
+                expires_at INTEGER NOT NULL,
+                revoked INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS consent_records (
+                id TEXT PRIMARY KEY,
+                college_id TEXT NOT NULL REFERENCES colleges(id),
+                user_id TEXT NOT NULL REFERENCES users(id),
+                purpose TEXT NOT NULL,
+                granted INTEGER NOT NULL,
+                parental_consent_verified INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS evidence_files (
+                id TEXT PRIMARY KEY,
+                college_id TEXT NOT NULL REFERENCES colleges(id),
+                student_id TEXT NOT NULL REFERENCES student_profiles(id),
+                filename TEXT NOT NULL,
+                content_type TEXT NOT NULL,
+                size_bytes INTEGER NOT NULL,
+                sha256_digest TEXT NOT NULL,
+                storage_key TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS audit_logs (
+                id TEXT PRIMARY KEY,
+                college_id TEXT NOT NULL,
+                actor_id TEXT NOT NULL,
+                actor_role TEXT NOT NULL,
+                action_type TEXT NOT NULL,
+                target_entity TEXT NOT NULL,
+                rule_version TEXT NOT NULL DEFAULT 'v1.0',
+                ip_address TEXT NOT NULL DEFAULT '',
+                details_json TEXT NOT NULL DEFAULT '{}',
                 created_at TEXT NOT NULL
             );
             CREATE TABLE IF NOT EXISTS ledger_records (
@@ -219,6 +263,47 @@ def append_ledger(
         (next_index, college_id, ts, event_type, actor_id, json.dumps(payload, sort_keys=True), data_hash, prev_hash, block_hash),
     )
     return {"block_index": next_index, "block_hash": block_hash, "data_hash": data_hash}
+
+
+def append_audit_log(
+    conn: sqlite3.Connection,
+    college_id: str,
+    actor_id: str,
+    actor_role: str,
+    action_type: str,
+    target_entity: str,
+    details: dict[str, Any] | None = None,
+    ip_address: str = "",
+    rule_version: str = "v1.0",
+) -> str:
+    """Append-only institutional audit trail entry."""
+    audit_id = f"aud-{secrets.token_hex(6)}"
+    ts = datetime.now(timezone.utc).isoformat()
+    conn.execute(
+        """
+        INSERT INTO audit_logs
+        (id, college_id, actor_id, actor_role, action_type, target_entity, rule_version, ip_address, details_json, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (audit_id, college_id, actor_id, actor_role, action_type, target_entity, rule_version, ip_address, json.dumps(details or {}, sort_keys=True), ts),
+    )
+    return audit_id
+
+
+def sign_file_url(file_id: str, college_id: str, ttl_seconds: int = 300) -> dict[str, Any]:
+    """Generate short-lived HMAC-signed download parameters (default 5 minutes)."""
+    expires = int(time.time()) + ttl_seconds
+    msg = f"{file_id}:{college_id}:{expires}".encode("utf-8")
+    sig = hmac.new(config.VERVE_TOKEN_SECRET.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+    return {"file_id": file_id, "expires": expires, "sig": sig}
+
+
+def verify_file_signature(file_id: str, college_id: str, expires: int, sig: str) -> bool:
+    if int(time.time()) > int(expires):
+        return False
+    msg = f"{file_id}:{college_id}:{int(expires)}".encode("utf-8")
+    expected = hmac.new(config.VERVE_TOKEN_SECRET.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(sig, expected)
 
 
 def seed_synthetic_data(db_path: Path | None = None) -> None:

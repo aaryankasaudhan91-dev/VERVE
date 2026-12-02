@@ -55,6 +55,8 @@ CREATE TABLE student_profiles (
     batch_year INT NOT NULL,
     cgpa NUMERIC(4,2) NOT NULL,
     active_backlogs INT NOT NULL DEFAULT 0,
+    is_minor BOOLEAN NOT NULL DEFAULT FALSE,
+    parental_consent_verified BOOLEAN NOT NULL DEFAULT FALSE,
     github_consent BOOLEAN NOT NULL DEFAULT FALSE,
     leetcode_consent BOOLEAN NOT NULL DEFAULT FALSE
 );
@@ -69,7 +71,97 @@ CREATE TABLE skill_verifications (
     confidence DOUBLE PRECISION NOT NULL DEFAULT 0.0,
     evidence_tier TEXT NOT NULL CHECK (evidence_tier IN ('LIVE_CODING', 'MENTOR_ATTESTED', 'MCQ_ASSESSED', 'DECLARED')),
     evidence_summary TEXT NOT NULL,
+    assigned_evaluator_id UUID REFERENCES users(id),
     verified_at TIMESTAMPTZ
+);
+
+CREATE TABLE sessions (
+    jti UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    college_id UUID NOT NULL REFERENCES colleges(id) ON DELETE CASCADE,
+    role TEXT NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    revoked BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE consent_records (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    college_id UUID NOT NULL REFERENCES colleges(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    purpose TEXT NOT NULL,
+    granted BOOLEAN NOT NULL,
+    parental_consent_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE evidence_files (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    college_id UUID NOT NULL REFERENCES colleges(id) ON DELETE CASCADE,
+    student_id UUID NOT NULL REFERENCES student_profiles(id) ON DELETE CASCADE,
+    filename TEXT NOT NULL,
+    content_type TEXT NOT NULL,
+    size_bytes INT NOT NULL,
+    sha256_digest TEXT NOT NULL,
+    storage_key TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE placement_drives (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    college_id UUID NOT NULL REFERENCES colleges(id) ON DELETE CASCADE,
+    company_name TEXT NOT NULL,
+    role_title TEXT NOT NULL,
+    slot_date DATE NOT NULL,
+    rules_json JSONB NOT NULL,
+    requirements_json JSONB NOT NULL,
+    status TEXT NOT NULL
+);
+
+CREATE TABLE hitl_approvals (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    college_id UUID NOT NULL REFERENCES colleges(id) ON DELETE CASCADE,
+    category TEXT NOT NULL,
+    title TEXT NOT NULL,
+    driver_text TEXT NOT NULL,
+    recommendation TEXT NOT NULL,
+    status TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE eligibility_appeals (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    college_id UUID NOT NULL REFERENCES colleges(id) ON DELETE CASCADE,
+    student_id UUID NOT NULL REFERENCES student_profiles(id) ON DELETE CASCADE,
+    drive_id UUID NOT NULL REFERENCES placement_drives(id) ON DELETE CASCADE,
+    reason TEXT NOT NULL,
+    status TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE mock_attempts (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    college_id UUID NOT NULL REFERENCES colleges(id) ON DELETE CASCADE,
+    student_id UUID NOT NULL REFERENCES student_profiles(id) ON DELETE CASCADE,
+    round1_aptitude INT NOT NULL,
+    round2_coding DOUBLE PRECISION NOT NULL,
+    round3_interview DOUBLE PRECISION NOT NULL,
+    text_only_mode BOOLEAN NOT NULL DEFAULT FALSE,
+    report_json JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE audit_logs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    college_id UUID NOT NULL,
+    actor_id UUID NOT NULL,
+    actor_role TEXT NOT NULL,
+    action_type TEXT NOT NULL,
+    target_entity TEXT NOT NULL,
+    rule_version TEXT NOT NULL DEFAULT 'v1.0',
+    ip_address TEXT NOT NULL DEFAULT '',
+    details_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE ledger_records (
@@ -83,12 +175,44 @@ CREATE TABLE ledger_records (
     block_hash TEXT NOT NULL
 );
 
--- Row-Level Security Policies
+-- Row-Level Security Policies across all tenant-owned tables
 ALTER TABLE student_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE skill_verifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE consent_records ENABLE ROW LEVEL SECURITY;
+ALTER TABLE evidence_files ENABLE ROW LEVEL SECURITY;
+ALTER TABLE placement_drives ENABLE ROW LEVEL SECURITY;
+ALTER TABLE hitl_approvals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE eligibility_appeals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE mock_attempts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY tenant_isolation_student_profiles ON student_profiles
     USING (college_id = current_setting('app.current_college_id', true)::uuid);
 
 CREATE POLICY tenant_isolation_skill_verifications ON skill_verifications
+    USING (college_id = current_setting('app.current_college_id', true)::uuid);
+
+CREATE POLICY tenant_isolation_sessions ON sessions
+    USING (college_id = current_setting('app.current_college_id', true)::uuid);
+
+CREATE POLICY tenant_isolation_consent_records ON consent_records
+    USING (college_id = current_setting('app.current_college_id', true)::uuid);
+
+CREATE POLICY tenant_isolation_evidence_files ON evidence_files
+    USING (college_id = current_setting('app.current_college_id', true)::uuid);
+
+CREATE POLICY tenant_isolation_placement_drives ON placement_drives
+    USING (college_id = current_setting('app.current_college_id', true)::uuid);
+
+CREATE POLICY tenant_isolation_hitl_approvals ON hitl_approvals
+    USING (college_id = current_setting('app.current_college_id', true)::uuid);
+
+CREATE POLICY tenant_isolation_eligibility_appeals ON eligibility_appeals
+    USING (college_id = current_setting('app.current_college_id', true)::uuid);
+
+CREATE POLICY tenant_isolation_mock_attempts ON mock_attempts
+    USING (college_id = current_setting('app.current_college_id', true)::uuid);
+
+CREATE POLICY tenant_isolation_audit_logs ON audit_logs
     USING (college_id = current_setting('app.current_college_id', true)::uuid);
