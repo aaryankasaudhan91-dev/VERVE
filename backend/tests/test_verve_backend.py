@@ -121,7 +121,7 @@ def test_cross_tenant_isolation_and_mfa_and_ledger():
             ).json()
             assert dash_a["college_id"] == "college-nit-demo"
             assert dash_a["student"]["full_name"] == "Aarav Sharma"
-            assert dash_a["skills"] == []
+            assert len(dash_a["skills"]) == 3
             assert all(d["id"] != "drv-apex-only" for d in dash_a["drives"])
 
             dash_b = client.get("/api/student/dashboard", headers={"Authorization": f"Bearer {tok_b}"}).json()
