@@ -174,16 +174,109 @@ export default function AboutUsPage({ onNavigate }: AboutUsPageProps) {
   };
 
   return (
-    <div className="w-full relative pb-20">
+    <div className="w-full relative bg-white text-slate-900">
+      {/* Atmospheric Deep Blue Hero matching Home */}
+      <section
+        className="relative overflow-hidden text-white px-6 lg:px-12 pt-28 pb-16"
+        style={{ background: "linear-gradient(135deg, #2563EB 0%, #1D4ED8 32%, #1E293B 72%, #0F172A 100%)" }}
+      >
+        <div className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-6 space-y-6 border-l-2 border-blue-400/50 pl-6">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-white/15 border border-white/25 backdrop-blur-md text-[11px] font-mono font-semibold uppercase text-blue-100">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              VERVE · VERIFIED EMPLOYABILITY ENGINE
+            </div>
+            <h1 className="font-headline font-extrabold text-4xl sm:text-5xl leading-[1.08] tracking-tight text-white">
+              Built so every student is judged by{" "}
+              <span className="text-blue-200">what they can prove.</span>
+            </h1>
+            <p className="text-base sm:text-lg text-slate-200 leading-relaxed">
+              Scroll through how VERVE unites students, faculty evaluators, placement cells, and recruiters on one tamper-evident, privacy-first campus hiring architecture.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => sectionRefs.current[0]?.scrollIntoView({ behavior: "smooth", block: "center" })}
+                className="px-6 py-3 rounded-lg bg-white text-slate-900 text-xs font-headline font-bold uppercase tracking-wider shadow-lg hover:-translate-y-0.5 transition-all"
+              >
+                Start 3D Walkthrough ↓
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate("/register", "college")}
+                className="px-6 py-3 rounded-lg bg-white/15 border border-white/30 backdrop-blur-md text-white text-xs font-headline font-bold uppercase tracking-wider hover:bg-white/25 transition-all"
+              >
+                Register College
+              </button>
+            </div>
+          </div>
+
+          {/* Interactive Mouse 3D Layered Card Deck */}
+          <div
+            className="lg:col-span-6 verve-3d-stage"
+            onMouseMove={handleHeroMouseMove}
+            onMouseLeave={() => setHeroTilt({ rx: 3, ry: -5 })}
+          >
+            <div
+              className="verve-3d-preserve relative p-6 sm:p-8 rounded-2xl bg-white/10 border border-white/25 backdrop-blur-md text-white"
+              style={{
+                transform: `rotateX(${heroTilt.rx}deg) rotateY(${heroTilt.ry}deg)`
+              }}
+            >
+              <div className="verve-3d-layer-1 flex items-center justify-between border-b border-white/20 pb-4 mb-5">
+                <div className="flex items-center gap-3">
+                  <img
+                    src="/verve-logo.svg"
+                    alt="VERVE"
+                    className="w-10 h-10 bg-white p-1 rounded-lg border border-white/30"
+                  />
+                  <div>
+                    <div className="font-headline font-bold text-base">VERVE Architecture Stack</div>
+                    <div className="font-mono text-[11px] text-blue-200">Interactive 3D Layer Preview</div>
+                  </div>
+                </div>
+                <span className="px-2.5 py-1 rounded-lg bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 font-mono text-[10px] font-bold">
+                  ZERO MOCK DATA
+                </span>
+              </div>
+
+              <div className="space-y-3 verve-3d-layer-2">
+                <div className="p-3.5 rounded-xl border border-white/20 bg-white/10 flex items-center justify-between">
+                  <div>
+                    <div className="font-headline font-bold text-sm">Layer 1 · Evidence &amp; Sandboxed Code</div>
+                    <div className="text-xs text-blue-100">Verified skill submissions &amp; isolated execution</div>
+                  </div>
+                  <span className="font-mono text-xs font-bold text-emerald-300">1.0x</span>
+                </div>
+                <div className="p-3.5 rounded-xl border border-white/20 bg-white/10 flex items-center justify-between">
+                  <div>
+                    <div className="font-headline font-bold text-sm">Layer 2 · Deterministic Rule Engine</div>
+                    <div className="text-xs text-blue-100">Plain-English eligibility, floors &amp; appeal routing</div>
+                  </div>
+                  <span className="font-mono text-xs font-bold text-sky-300">0 AI Bias</span>
+                </div>
+                <div className="p-3.5 rounded-xl border border-white/20 bg-white/10 flex items-center justify-between">
+                  <div>
+                    <div className="font-headline font-bold text-sm">Layer 3 · RLS Silos &amp; SHA-256 Ledger</div>
+                    <div className="text-xs text-blue-100">College-isolated tenants + DPDP Act 2023 compliance</div>
+                  </div>
+                  <span className="font-mono text-xs font-bold text-violet-300">Audited</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Top Scroll Progress Rail */}
-      <div className="sticky top-[57px] z-40 w-full bg-[var(--verve-surface)]/85 backdrop-blur-md border-b border-[var(--verve-border)]">
+      <div className="sticky top-[57px] z-40 w-full bg-white/90 backdrop-blur-md border-b border-slate-200">
         <div
-          className="h-1 bg-gradient-to-r from-emerald-500 via-sky-500 via-violet-500 to-amber-500 transition-all duration-150"
+          className="h-1 bg-gradient-to-r from-blue-600 via-emerald-500 to-violet-500 transition-all duration-150"
           style={{ width: `${scrollProgress}%` }}
         />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2 font-mono font-bold text-[var(--verve-text-muted)]">
-            <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <div className="flex items-center gap-2 font-mono font-bold text-slate-600">
+            <span className="inline-block w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
             <span>ABOUT VERVE · CHAPTER {activeChapter.num} / 04</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -192,10 +285,10 @@ export default function AboutUsPage({ onNavigate }: AboutUsPageProps) {
                 key={ch.id}
                 type="button"
                 onClick={() => sectionRefs.current[idx]?.scrollIntoView({ behavior: "smooth", block: "center" })}
-                className={`px-2.5 py-1 rounded-md font-mono text-[11px] font-bold border transition-all ${
+                className={`px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold border transition-all ${
                   idx === activeIndex
                     ? `${ch.badgeBg} border-transparent`
-                    : "bg-[var(--verve-surface)] border-[var(--verve-border)] text-[var(--verve-text-muted)] hover:text-[var(--verve-text)]"
+                    : "bg-white border-slate-200 text-slate-600 hover:text-slate-900"
                 }`}
               >
                 {ch.num}
@@ -204,101 +297,6 @@ export default function AboutUsPage({ onNavigate }: AboutUsPageProps) {
           </div>
         </div>
       </div>
-
-      {/* Hero 3D Interactive Stage */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-16 grid lg:grid-cols-12 gap-10 items-center">
-        <div className="lg:col-span-6 space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-gradient-to-r from-emerald-50 via-sky-50 to-violet-50 border border-emerald-300/80 text-[11px] font-mono font-bold uppercase text-slate-800">
-            <span className="w-2 h-2 rounded-full bg-emerald-600" />
-            VERVE · VERIFIED EMPLOYABILITY ENGINE
-          </div>
-          <h1 className="font-headline font-bold text-4xl sm:text-5xl leading-[1.08] tracking-tight">
-            Built so every student is judged by{" "}
-            <span className="bg-gradient-to-r from-emerald-100 via-sky-100 to-violet-100 border border-emerald-200 px-2 py-0.5 text-emerald-950 inline-block">
-              what they can prove.
-            </span>
-          </h1>
-          <p className="text-base sm:text-lg text-[var(--verve-text-muted)] leading-relaxed">
-            Scroll through how VERVE unites students, faculty evaluators, placement cells, and recruiters on one tamper-evident, privacy-first campus hiring architecture.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => sectionRefs.current[0]?.scrollIntoView({ behavior: "smooth", block: "center" })}
-              className="sharp-btn px-5 py-3 bg-emerald-600 text-white text-xs font-headline font-bold uppercase tracking-wider"
-            >
-              Start 3D Walkthrough ↓
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate("/register", "college")}
-              className="sharp-btn px-5 py-3 bg-[var(--verve-surface)] text-xs font-headline font-bold uppercase tracking-wider"
-            >
-              Register College
-            </button>
-          </div>
-        </div>
-
-        {/* Interactive Mouse + Scroll 3D Layered Card Deck */}
-        <div
-          className="lg:col-span-6 verve-3d-stage"
-          onMouseMove={handleHeroMouseMove}
-          onMouseLeave={() => setHeroTilt({ rx: 3, ry: -5 })}
-        >
-          <div
-            className="verve-3d-preserve relative p-6 sm:p-8 sharp-card border-t-4 border-t-emerald-600"
-            style={{
-              transform: `rotateX(${heroTilt.rx}deg) rotateY(${heroTilt.ry}deg)`
-            }}
-          >
-            <div className="verve-3d-layer-1 flex items-center justify-between border-b border-[var(--verve-border)] pb-4 mb-5">
-              <div className="flex items-center gap-3">
-                <img
-                  src="/verve-logo.svg"
-                  alt="VERVE"
-                  className="w-10 h-10 bg-[var(--verve-surface)] p-1 rounded-md border border-[var(--verve-border)]"
-                />
-                <div>
-                  <div className="font-headline font-bold text-base">VERVE Architecture Stack</div>
-                  <div className="font-mono text-[11px] text-[var(--verve-text-muted)]">Interactive 3D Layer Preview</div>
-                </div>
-              </div>
-              <span className="px-2.5 py-1 rounded-md bg-emerald-600 text-white font-mono text-[10px] font-bold">
-                ZERO MOCK DATA
-              </span>
-            </div>
-
-            <div className="space-y-3 verve-3d-layer-2">
-              <div className="p-3.5 rounded-md border border-emerald-300 bg-emerald-50/80 flex items-center justify-between">
-                <div>
-                  <div className="font-headline font-bold text-sm text-emerald-950">Layer 1 · Evidence &amp; Sandboxed Code</div>
-                  <div className="text-xs text-emerald-800">Verified skill submissions &amp; isolated Round-2 execution</div>
-                </div>
-                <span className="font-mono text-xs font-bold text-emerald-700">1.0x</span>
-              </div>
-              <div className="p-3.5 rounded-md border border-sky-300 bg-sky-50/80 flex items-center justify-between">
-                <div>
-                  <div className="font-headline font-bold text-sm text-sky-950">Layer 2 · Deterministic Rule Engine</div>
-                  <div className="text-xs text-sky-800">Plain-English eligibility, floors &amp; appeal routing</div>
-                </div>
-                <span className="font-mono text-xs font-bold text-sky-700">0 AI Bias</span>
-              </div>
-              <div className="p-3.5 rounded-md border border-violet-300 bg-violet-50/80 flex items-center justify-between">
-                <div>
-                  <div className="font-headline font-bold text-sm text-violet-950">Layer 3 · RLS Silos &amp; SHA-256 Ledger</div>
-                  <div className="text-xs text-violet-800">College-isolated tenants + DPDP Act 2023 compliance</div>
-                </div>
-                <span className="font-mono text-xs font-bold text-violet-700">Audited</span>
-              </div>
-            </div>
-
-            <div className="verve-3d-layer-3 mt-5 pt-4 border-t border-[var(--verve-border)] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[var(--verve-text-muted)]">
-              <span>Move pointer or scroll below to inspect each layer</span>
-              <span className="font-bold text-amber-700">3D Depth Active</span>
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* Scrollytelling Split Stage */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 grid lg:grid-cols-12 gap-10 items-start">

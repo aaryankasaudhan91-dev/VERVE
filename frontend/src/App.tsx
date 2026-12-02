@@ -1581,10 +1581,10 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col verve-light-bg text-[var(--verve-text)]">
-      {/* Sharp Minimalist Top Navbar — Blends seamlessly over Hero on Home */}
+      {/* Sharp Minimalist Top Navbar — Blends seamlessly over Hero on Home & About */}
       <header
         className={`z-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 transition-colors duration-300 ${
-          route === "/"
+          route === "/" || route === "/about"
             ? "fixed top-0 left-0 right-0 bg-slate-950/15 backdrop-blur-md border-b border-white/15 text-white"
             : "sticky top-0 border-b border-[var(--verve-border)] bg-[var(--verve-surface)]/90 backdrop-blur-md"
         }`}
@@ -1594,12 +1594,12 @@ export default function App() {
             src="/verve-logo.svg"
             alt="VERVE Logo"
             className={`w-9 h-9 object-contain p-1 rounded-md border ${
-              route === "/" ? "bg-white/95 border-white/30" : "bg-[var(--verve-surface)] border-[var(--verve-border)]"
+              route === "/" || route === "/about" ? "bg-white/95 border-white/30" : "bg-[var(--verve-surface)] border-[var(--verve-border)]"
             }`}
           />
           <div className="leading-tight">
             <div className="font-headline font-bold text-sm tracking-tight">VERVE</div>
-            <div className={`font-mono text-[10px] ${route === "/" ? "text-blue-100/80" : "text-[var(--verve-text-muted)]"}`}>
+            <div className={`font-mono text-[10px] ${route === "/" || route === "/about" ? "text-blue-100/80" : "text-[var(--verve-text-muted)]"}`}>
               API {backendStatus === "online" ? "Connected" : backendStatus}
             </div>
           </div>
@@ -1612,6 +1612,8 @@ export default function App() {
             className={`px-4 py-1.5 text-xs font-headline font-bold rounded-lg border transition-all ${
               route === "/"
                 ? "border-white/30 bg-white/20 text-white backdrop-blur-md"
+                : route === "/about"
+                ? "border-transparent text-white/80 hover:bg-white/15 hover:text-white"
                 : "border-transparent text-[var(--verve-text-muted)] hover:bg-slate-100 hover:text-[var(--verve-text)]"
             }`}
           >
@@ -1621,7 +1623,7 @@ export default function App() {
             onClick={() => setRoute("/about")}
             className={`px-4 py-1.5 text-xs font-headline font-bold rounded-lg border transition-all ${
               route === "/about"
-                ? "border-blue-600 bg-blue-600 text-white shadow-[0_4px_12px_rgba(37,99,235,0.28)]"
+                ? "border-white/30 bg-white/20 text-white backdrop-blur-md"
                 : route === "/"
                 ? "border-transparent text-white/80 hover:bg-white/15 hover:text-white"
                 : "border-transparent text-[var(--verve-text-muted)] hover:bg-slate-100 hover:text-[var(--verve-text)]"
