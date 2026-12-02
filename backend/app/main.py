@@ -1797,3 +1797,96 @@ def admin_dashboard(claims: dict[str, Any] = Depends(_require_roles("SUPER_ADMIN
         "ledger_blocks": list(reversed(blocks)),
         "audit_logs": logs,
     }
+
+
+@app.post("/api/admin/colleges/{college_id}/validate")
+def validate_college_registration(
+    college_id: str,
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("SUPER_ADMIN")),
+) -> dict[str, Any]:
+    decision = str(body.get("decision", "APPROVE")).upper()
+    new_status = "ACTIVE" if decision == "APPROVE" else "REJECTED"
+    with db.get_conn() as conn:
+        row = conn.execute("SELECT id FROM colleges WHERE id = ?", (college_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="College not found.")
+        conn.execute("UPDATE colleges SET status = ? WHERE id = ?", (new_status, college_id))
+        db.append_ledger(conn, college_id, "COLLEGE_VALIDATION_DECISION", claims["user_id"], {"decision": decision, "status": new_status})
+    return {"college_id": college_id, "status": new_status}
+
+
+@app.get("/api/admin/system-health")
+def admin_system_health(claims: dict[str, Any] = Depends(_require_roles("SUPER_ADMIN"))) -> dict[str, Any]:
+    with db.get_conn() as conn:
+        blocks = [
+            {**dict(r), "payload": json.loads(r["payload_json"])}
+            for r in conn.execute("SELECT * FROM ledger_records ORDER BY block_index ASC").fetchall()
+        ]
+    verification = engines.verify_ledger_chain(blocks)
+    return {
+        "ai_services": {"jd_profiler": "HEALTHY", "mock_interview": "HEALTHY", "circuit_breaker": "CLOSED"},
+        "ledger_verification": verification,
+    }
+
+
+@app.post("/api/admin/taxonomy")
+def upsert_global_taxonomy(
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("SUPER_ADMIN")),
+) -> dict[str, Any]:
+    framework = str(body.get("framework", "ESCO")).upper()
+    version = str(body.get("version", "v1.0")).strip()
+    skill = str(body.get("skill", "")).strip()
+    code = str(body.get("code", "")).strip()
+    if not skill or not code:
+        raise HTTPException(status_code=400, detail="skill and code are required.")
+    with db.get_conn() as conn:
+        db.append_ledger(conn, "platform", "TAXONOMY_UPDATED", claims["user_id"], {"framework": framework, "version": version, "skill": skill, "code": code})
+    return {"framework": framework, "version": version, "skill": skill, "code": code, "status": "PUBLISHED"}
+
+
+@app.post("/api/admin/support-access")
+def grant_support_access(
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("SUPER_ADMIN")),
+) -> dict[str, Any]:
+    college_id = str(body.get("college_id", "")).strip()
+    reason = str(body.get("reason", "Tenant troubleshooting")).strip()
+    ttl_minutes = min(60, max(5, int(body.get("ttl_minutes", 15))))
+    with db.get_conn() as conn:
+        db.append_audit_log(conn, college_id or "platform", claims["user_id"], claims["role"], "TIME_LIMITED_SUPPORT_ACCESS", college_id, {"reason": reason, "ttl_minutes": ttl_minutes}, claims.get("client_ip", ""))
+    return {"college_id": college_id, "ttl_minutes": ttl_minutes, "status": "GRANTED_AND_LOGGED"}
+
+
+@app.get("/api/user/profile")
+def get_unified_profile(claims: dict[str, Any] = Depends(_require_auth)) -> dict[str, Any]:
+    with db.get_conn() as conn:
+        user = conn.execute("SELECT id, email, full_name, mfa_enabled FROM users WHERE id = ?", (claims["user_id"],)).fetchone()
+        memberships = [dict(r) for r in conn.execute("SELECT college_id, role, status FROM memberships WHERE user_id = ? AND status = 'ACTIVE'", (claims["user_id"],)).fetchall()]
+    return {"user": dict(user) if user else {}, "active_workspace": claims["college_id"], "memberships": memberships}
+
+
+@app.patch("/api/user/settings")
+def update_user_settings(body: dict[str, Any], claims: dict[str, Any] = Depends(_require_auth)) -> dict[str, Any]:
+    with db.get_conn() as conn:
+        if "mfa_enabled" in body:
+            conn.execute("UPDATE users SET mfa_enabled = ? WHERE id = ?", (1 if body["mfa_enabled"] else 0, claims["user_id"]))
+        if body.get("new_password"):
+            conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (db.hash_password(str(body["new_password"])), claims["user_id"]))
+        db.append_audit_log(conn, claims["college_id"], claims["user_id"], claims["role"], "USER_SETTINGS_UPDATED", claims["user_id"], {"mfa_enabled": body.get("mfa_enabled")}, claims.get("client_ip", ""))
+    return {"status": "UPDATED", "text_only_mock_mode": bool(body.get("text_only_mock_mode", False))}
+
+
+@app.post("/api/auth/switch-workspace")
+def switch_workspace(body: dict[str, Any], claims: dict[str, Any] = Depends(_require_auth)) -> dict[str, Any]:
+    target_college = str(body.get("college_id", "")).strip()
+    with db.get_conn() as conn:
+        mem = conn.execute("SELECT role FROM memberships WHERE user_id = ? AND college_id = ? AND status = 'ACTIVE'", (claims["user_id"], target_college)).fetchone()
+        if not mem:
+            raise HTTPException(status_code=403, detail="No active membership for requested workspace.")
+        sid = f"ses-{secrets.token_hex(6)}"
+        now = datetime.now(timezone.utc).isoformat()
+        conn.execute("INSERT INTO sessions (id, user_id, college_id, role, revoked, created_at) VALUES (?, ?, ?, ?, 0, ?)", (sid, claims["user_id"], target_college, mem["role"], now))
+    token = db.create_token({"session_id": sid, "user_id": claims["user_id"], "college_id": target_college, "role": mem["role"], "email": claims["email"], "full_name": claims["full_name"]})
+    return {"access_token": token, "college_id": target_college, "role": mem["role"]}

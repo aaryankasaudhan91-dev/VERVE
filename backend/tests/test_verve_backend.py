@@ -457,5 +457,11 @@ def test_security_privacy_compliance_controls():
                 assert client.post("/api/recruiter/offers", json={"drive_id": drv_id, "student_id": stu_id, "role_title": "SDE-1", "ctc_lpa": 14.5}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
                 rec_inv = client.post("/api/recruiter/team/invite", json={"email": "recruiter2@acme.io", "full_name": "Recruiter Two"}, headers={"Authorization": f"Bearer {tp_tok}"})
                 assert rec_inv.status_code == 403 or rec_inv.status_code == 200
+
+                # 10. Platform Super Admin MVP + Phase 2 endpoints
+                assert client.get("/api/admin/system-health", headers={"Authorization": f"Bearer {sa_tok2}"}).status_code == 200
+                assert client.post("/api/admin/colleges/college-nit-demo/validate", json={"decision": "APPROVE"}, headers={"Authorization": f"Bearer {sa_tok2}"}).status_code == 200
+                assert client.post("/api/admin/taxonomy", json={"framework": "ESCO", "version": "v1.2", "skill": "Python", "code": "ESCO-PY-01"}, headers={"Authorization": f"Bearer {sa_tok2}"}).status_code == 200
+                assert client.post("/api/admin/support-access", json={"college_id": "college-nit-demo", "reason": "Audit check", "ttl_minutes": 15}, headers={"Authorization": f"Bearer {sa_tok2}"}).status_code == 200
         finally:
             main_mod.STORAGE_ROOT = orig_storage
