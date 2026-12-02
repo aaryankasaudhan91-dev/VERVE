@@ -174,3 +174,35 @@
 .verve-3d-layer-3 {
   transform: translateZ(54px);
 }
+
+/* --- Bento Grid UI & UX Polish --- */
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.bento-card {
+  border-radius: 14px;
+  border: 1px solid var(--verve-border, rgba(15, 23, 42, 0.1));
+  background: var(--verve-surface, #ffffff);
+  padding: 1.25rem;
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.bento-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.16);
+  border-color: var(--verve-primary, #0f766e);
+}
+
+.bento-span-4 { grid-column: span 4 / span 4; }
+.bento-span-6 { grid-column: span 6 / span 6; }
+.bento-span-8 { grid-column: span 8 / span 8; }
+.bento-span-12 { grid-column: span 12 / span 12; }
+
+@media (max-width: 1024px) {
+  .bento-span-4, .bento-span-6, .bento-span-8 {
+    grid-column: span 12 / span 12;
+  }
+}
