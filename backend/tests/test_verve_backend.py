@@ -463,5 +463,20 @@ def test_security_privacy_compliance_controls():
                 assert client.post("/api/admin/colleges/college-nit-demo/validate", json={"decision": "APPROVE"}, headers={"Authorization": f"Bearer {sa_tok2}"}).status_code == 200
                 assert client.post("/api/admin/taxonomy", json={"framework": "ESCO", "version": "v1.2", "skill": "Python", "code": "ESCO-PY-01"}, headers={"Authorization": f"Bearer {sa_tok2}"}).status_code == 200
                 assert client.post("/api/admin/support-access", json={"college_id": "college-nit-demo", "reason": "Audit check", "ttl_minutes": 15}, headers={"Authorization": f"Bearer {sa_tok2}"}).status_code == 200
+
+                # 11. Shared Features: Unified Profile, Settings, Workspace Switcher
+                assert client.get("/api/user/profile", headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
+                assert client.patch("/api/user/settings", json={"text_only_mock_mode": True}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
+                assert client.post("/api/auth/switch-workspace", json={"college_id": "college-apex-tech"}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 403
+
+                # 12. Special Differentiators: Post-Drive Retro, Bilingual Coach, DPDP 2027 Readiness Pack
+                assert client.post(f"/api/recruiter/drives/{drv_id}/retro", json={"rubric_tags": ["Weak SQL indexing", "Strong DSA"], "outcome": "DECLINED"}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
+                retro_sum = client.get(f"/api/tp/drives/{drv_id}/retro-summary", headers={"Authorization": f"Bearer {tp_tok}"}).json()
+                assert retro_sum["total_feedback"] == 1 and retro_sum["badge"] == "Post-Drive Retro"
+                coach = client.post("/api/student/mock-drive/bilingual-coach", json={"practice_language": "Hinglish", "explanation": "Index fast hota hai"}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
+                assert coach["track_a_technical_logic_score"] > 0
+                assert client.post("/api/student/grievances", json={"category": "DATA_CORRECTION"}, headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 200
+                assert client.get("/api/tp/grievances", headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
+                assert client.get("/api/tp/dpdp-readiness-pack/pdf", headers={"Authorization": f"Bearer {tp_tok}"}).headers.get("content-type") == "application/pdf"
         finally:
             main_mod.STORAGE_ROOT = orig_storage

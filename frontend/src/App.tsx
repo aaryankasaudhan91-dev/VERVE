@@ -1703,7 +1703,7 @@ export default function App() {
             src={activeMeta.pageFile}
             title={activeMeta.label}
             onLoad={(e) => syncIframeTheme(e.currentTarget)}
-            className="w-full min-h-screen border-0 bg-[var(--verve-bg)]"
+            className="w-full flex-1 min-h-[calc(100vh-56px)] h-[calc(100vh-56px)] border-0 bg-[var(--verve-bg)]"
           />
         ) : route === "/about" ? (
           <AboutUsPage

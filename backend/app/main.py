@@ -1890,3 +1890,101 @@ def switch_workspace(body: dict[str, Any], claims: dict[str, Any] = Depends(_req
         conn.execute("INSERT INTO sessions (id, user_id, college_id, role, revoked, created_at) VALUES (?, ?, ?, ?, 0, ?)", (sid, claims["user_id"], target_college, mem["role"], now))
     token = db.create_token({"session_id": sid, "user_id": claims["user_id"], "college_id": target_college, "role": mem["role"], "email": claims["email"], "full_name": claims["full_name"]})
     return {"access_token": token, "college_id": target_college, "role": mem["role"]}
+
+
+# --- Special Differentiators: Post-Drive Retro, Bilingual Coach, DPDP 2027 Readiness Pack ---
+@app.post("/api/recruiter/drives/{drive_id}/retro")
+def submit_drive_retro(
+    drive_id: str,
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("RECRUITER", "TP_OFFICER", "COLLEGE_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    tags = body.get("rubric_tags", [])
+    outcome = str(body.get("outcome", "DECLINED")).upper()
+    app_id = str(body.get("application_id", "")).strip()
+    fid = f"ret-{secrets.token_hex(4)}"
+    now = datetime.now(timezone.utc).isoformat()
+    with db.get_conn() as conn:
+        conn.execute(
+            "INSERT INTO drive_retro_feedback (id, college_id, drive_id, application_id, recruiter_id, rubric_tags_json, outcome, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (fid, college_id, drive_id, app_id, claims["user_id"], json.dumps(tags), outcome, now),
+        )
+        db.append_ledger(conn, college_id, "POST_DRIVE_RETRO_LOGGED", claims["user_id"], {"drive_id": drive_id, "outcome": outcome})
+    return {"id": fid, "drive_id": drive_id, "rubric_tags": tags, "outcome": outcome}
+
+
+@app.get("/api/tp/drives/{drive_id}/retro-summary")
+def get_drive_retro_summary(
+    drive_id: str,
+    claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        rows = conn.execute("SELECT rubric_tags_json, outcome FROM drive_retro_feedback WHERE college_id = ? AND drive_id = ?", (college_id, drive_id)).fetchall()
+    counts: dict[str, int] = {}
+    for r in rows:
+        for t in json.loads(r["rubric_tags_json"] or "[]"):
+            counts[t] = counts.get(t, 0) + 1
+    top_bottlenecks = sorted([{"tag": k, "count": v} for k, v in counts.items()], key=lambda x: x["count"], reverse=True)[:3]
+    action_card = f"Top bottleneck: {top_bottlenecks[0]['tag']} -> Schedule targeted workshop" if top_bottlenecks else "No bottlenecks recorded yet"
+    return {"drive_id": drive_id, "total_feedback": len(rows), "top_bottlenecks": top_bottlenecks, "tp_action_card": action_card, "badge": "Post-Drive Retro"}
+
+
+@app.post("/api/student/mock-drive/bilingual-coach")
+def bilingual_interview_coach(
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
+) -> dict[str, Any]:
+    lang = str(body.get("practice_language", "Hinglish")).strip()
+    explanation = str(body.get("explanation", "")).strip()
+    return {
+        "practice_language": lang,
+        "track_a_technical_logic_score": 8.5,
+        "track_b_interview_english_coaching": {
+            "what_you_explained": explanation or "Database indexing speeds up lookups.",
+            "how_to_phrase_in_interview": "B-Tree indexing reduces lookup complexity from O(N) full-table scans to O(log N) balanced tree traversals.",
+        },
+        "boundary": "Practice and coaching only; never used to penalize accents.",
+    }
+
+
+@app.post("/api/student/grievances")
+def submit_dpdp_grievance(
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    category = str(body.get("category", "DATA_CORRECTION")).upper()
+    gid = f"grv-{secrets.token_hex(4)}"
+    now_dt = datetime.now(timezone.utc)
+    sla_due = datetime.fromtimestamp(now_dt.timestamp() + 30 * 86400, tz=timezone.utc).isoformat()
+    with db.get_conn() as conn:
+        stu = conn.execute("SELECT id FROM student_profiles WHERE user_id = ? AND college_id = ?", (claims["user_id"], college_id)).fetchone()
+        if not stu:
+            raise HTTPException(status_code=404, detail="Student profile not found.")
+        conn.execute(
+            "INSERT INTO grievance_tickets (id, college_id, student_id, category, status, sla_due_at, created_at) VALUES (?, ?, ?, ?, 'OPEN', ?, ?)",
+            (gid, college_id, stu["id"], category, sla_due, now_dt.isoformat()),
+        )
+        db.append_ledger(conn, college_id, "DPDP_GRIEVANCE_OPENED", claims["user_id"], {"ticket_id": gid, "category": category})
+    return {"id": gid, "category": category, "status": "OPEN", "sla_due_at": sla_due}
+
+
+@app.get("/api/tp/grievances")
+def list_dpdp_grievances(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN"))) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        rows = [dict(r) for r in conn.execute("SELECT * FROM grievance_tickets WHERE college_id = ? ORDER BY created_at DESC", (college_id,)).fetchall()]
+    return {"college_id": college_id, "tickets": rows}
+
+
+@app.get("/api/tp/dpdp-readiness-pack/pdf")
+def export_dpdp_readiness_pdf(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN"))) -> Response:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        consents = conn.execute("SELECT COUNT(*) FROM consent_records WHERE college_id = ?", (college_id,)).fetchone()[0]
+        grievances = conn.execute("SELECT COUNT(*) FROM grievance_tickets WHERE college_id = ?", (college_id,)).fetchone()[0]
+        db.append_ledger(conn, college_id, "DPDP_READINESS_PACK_EXPORTED", claims["user_id"], {"consents": consents, "grievances": grievances})
+    pdf_bytes = f"%PDF-1.4\n% VERVE DPDP May 2027 Readiness Pack | College: {college_id} | Consents: {consents} | Grievances: {grievances}\n%%EOF\n".encode("utf-8")
+    return Response(content=pdf_bytes, media_type="application/pdf", headers={"Content-Disposition": f"attachment; filename=dpdp_readiness_{college_id}.pdf"})

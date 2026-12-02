@@ -218,6 +218,26 @@ def init_db(db_path: Path | None = None) -> None:
                 requirements_json TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS drive_retro_feedback (
+                id TEXT PRIMARY KEY,
+                college_id TEXT NOT NULL REFERENCES colleges(id),
+                drive_id TEXT NOT NULL REFERENCES placement_drives(id),
+                application_id TEXT DEFAULT '',
+                recruiter_id TEXT NOT NULL,
+                rubric_tags_json TEXT NOT NULL,
+                outcome TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS grievance_tickets (
+                id TEXT PRIMARY KEY,
+                college_id TEXT NOT NULL REFERENCES colleges(id),
+                student_id TEXT NOT NULL REFERENCES student_profiles(id),
+                category TEXT NOT NULL,
+                status TEXT NOT NULL,
+                sla_due_at TEXT NOT NULL,
+                resolved_by TEXT DEFAULT '',
+                created_at TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS mock_attempts (
                 id TEXT PRIMARY KEY,
                 college_id TEXT NOT NULL REFERENCES colleges(id),
