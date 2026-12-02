@@ -478,5 +478,17 @@ def test_security_privacy_compliance_controls():
                 assert client.post("/api/student/grievances", json={"category": "DATA_CORRECTION"}, headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 200
                 assert client.get("/api/tp/grievances", headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
                 assert client.get("/api/tp/dpdp-readiness-pack/pdf", headers={"Authorization": f"Bearer {tp_tok}"}).headers.get("content-type") == "application/pdf"
+
+                # 13. EdTech Learning Courses & Capstone Proof Check
+                crs_list = client.get("/api/courses", headers={"Authorization": f"Bearer {tok_b2}"}).json()
+                assert len(crs_list["courses"]) >= 4
+                cid = crs_list["courses"][0]["id"]
+                assert client.post(f"/api/courses/{cid}/enroll", headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 200
+                detail = client.get(f"/api/courses/{cid}", headers={"Authorization": f"Bearer {tok_b2}"}).json()
+                lid = detail["lessons"][0]["id"]
+                assert client.post(f"/api/courses/{cid}/lessons/{lid}/complete", json={"answers": [0, 1, 0]}, headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 200
+                cap = client.post(f"/api/courses/{cid}/capstone", json={"submission_text": "Built indexed PostgreSQL query tuning pipeline with EXPLAIN ANALYZE."}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
+                assert cap["passed"] is True and cap["skill_graph_updated"] is True
+                assert client.post("/api/tp/courses", json={"title": "Campus Docker Bootcamp", "target_skill": "Docker", "duration_hours": 3.0}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
         finally:
             main_mod.STORAGE_ROOT = orig_storage

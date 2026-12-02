@@ -238,6 +238,48 @@ def init_db(db_path: Path | None = None) -> None:
                 resolved_by TEXT DEFAULT '',
                 created_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS courses (
+                id TEXT PRIMARY KEY,
+                college_id TEXT DEFAULT '',
+                title TEXT NOT NULL,
+                target_skill TEXT NOT NULL,
+                target_level REAL NOT NULL,
+                duration_hours REAL NOT NULL,
+                source TEXT NOT NULL,
+                description TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS course_lessons (
+                id TEXT PRIMARY KEY,
+                course_id TEXT NOT NULL REFERENCES courses(id),
+                lesson_order INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                is_capstone INTEGER NOT NULL DEFAULT 0,
+                video_url TEXT NOT NULL,
+                notes_md TEXT NOT NULL,
+                quiz_json TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS course_enrollments (
+                id TEXT PRIMARY KEY,
+                college_id TEXT NOT NULL REFERENCES colleges(id),
+                course_id TEXT NOT NULL REFERENCES courses(id),
+                student_id TEXT NOT NULL REFERENCES student_profiles(id),
+                completed_lessons_json TEXT NOT NULL DEFAULT '[]',
+                progress_pct REAL NOT NULL DEFAULT 0.0,
+                course_completed INTEGER NOT NULL DEFAULT 0,
+                skill_proof_verified INTEGER NOT NULL DEFAULT 0,
+                enrolled_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS capstone_submissions (
+                id TEXT PRIMARY KEY,
+                college_id TEXT NOT NULL REFERENCES colleges(id),
+                course_id TEXT NOT NULL REFERENCES courses(id),
+                student_id TEXT NOT NULL REFERENCES student_profiles(id),
+                submission_text TEXT NOT NULL,
+                score_pct REAL NOT NULL,
+                passed INTEGER NOT NULL,
+                created_at TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS mock_attempts (
                 id TEXT PRIMARY KEY,
                 college_id TEXT NOT NULL REFERENCES colleges(id),
@@ -538,3 +580,53 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
         )
 
         # Mock attempts are generated live when students complete mock drives
+
+        # Seed 4 EdTech Learning Courses (each with 3 lessons + 1 Capstone Proof Check)
+        courses_seed = [
+            ("crs-sql-tuning", "", "SQL Indexing, Joins & Query Tuning", "SQL", 2.0, 4.0, "freeCodeCamp/NPTEL", "Master B-Tree indexes, composite keys, and query execution plans.", now),
+            ("crs-docker-backend", "", "Docker & Containerizing Backend Apps", "Docker", 2.0, 3.5, "Industry Gap Workshop", "Build multi-stage Dockerfiles and compose production backend stacks.", now),
+            ("crs-fastapi-prod", "", "Python & FastAPI Production APIs", "FastAPI", 2.0, 5.0, "NPTEL/Curated", "Design typed, async REST APIs with Pydantic validation and pytest.", now),
+            ("crs-aptitude-sprint", "", "Quantitative & Logical Aptitude Sprint", "Aptitude", 2.0, 3.0, "Campus T&P", "High-speed quantitative, probability, and logical reasoning drills.", now),
+        ]
+        conn.executemany(
+            "INSERT INTO courses (id, college_id, title, target_skill, target_level, duration_hours, source, description, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            courses_seed,
+        )
+        lessons_seed = []
+        video_map = {
+            "crs-sql-tuning": "https://www.youtube.com/embed/HXV3zeQKqGY",
+            "crs-docker-backend": "https://www.youtube.com/embed/fqMOX6JJhGo",
+            "crs-fastapi-prod": "https://www.youtube.com/embed/0sOvCWFmrtA",
+            "crs-aptitude-sprint": "https://www.youtube.com/embed/rfscVS0vtbw",
+        }
+        for cid, _, title, skill, _, _, _, _, _ in courses_seed:
+            for idx in (1, 2, 3):
+                quiz = [
+                    {"q": f"{skill} Lesson {idx} Q1: Primary purpose of {skill}?", "options": ["Performance & correctness", "UI styling", "Hardware BIOS"], "answer": 0, "rationale": f"{skill} directly improves backend/analytical reliability."},
+                    {"q": f"{skill} Lesson {idx} Q2: Best practice?", "options": ["Skip validation", "Verify with tests", "Hardcode secrets"], "answer": 1, "rationale": "Automated verification ensures production readiness."},
+                    {"q": f"{skill} Lesson {idx} Q3: Complexity target?", "options": ["O(log N) / optimal", "O(N^3)", "Undefined"], "answer": 0, "rationale": "Optimal complexity scales cleanly under load."},
+                ]
+                lessons_seed.append((
+                    f"{cid}-l{idx}",
+                    cid,
+                    idx,
+                    f"Module {idx}: {skill} Core Concepts",
+                    0,
+                    video_map[cid],
+                    f"### {title} — Module {idx}\n\n- Understand core **{skill}** patterns.\n- Apply deterministic verification checks.\n- Avoid common production pitfalls.",
+                    json.dumps(quiz),
+                ))
+            lessons_seed.append((
+                f"{cid}-cap",
+                cid,
+                4,
+                f"Capstone Proof Check: {skill}",
+                1,
+                video_map[cid],
+                f"### Capstone Proof Check\n\nSubmit your solution or repository summary demonstrating **{skill}** proficiency (>=70% required to update your Verified Skill Graph).",
+                json.dumps([]),
+            ))
+        conn.executemany(
+            "INSERT INTO course_lessons (id, course_id, lesson_order, title, is_capstone, video_url, notes_md, quiz_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            lessons_seed,
+        )

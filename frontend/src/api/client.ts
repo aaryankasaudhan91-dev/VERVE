@@ -171,6 +171,16 @@ export const verveApi = {
     request<any>(`/api/recruiter/drives/${driveId}/stage`, { method: "POST", body: JSON.stringify({ student_id, stage }) }, token),
   submitDriveRetro: (token: string, driveId: string, rubric_tags: string[], outcome: string) =>
     request<any>(`/api/recruiter/drives/${driveId}/retro`, { method: "POST", body: JSON.stringify({ rubric_tags, outcome }) }, token),
+  listCourses: (token: string) => request<any>("/api/courses", {}, token),
+  getCourseDetail: (token: string, courseId: string) => request<any>(`/api/courses/${courseId}`, {}, token),
+  enrollInCourse: (token: string, courseId: string, branch?: string) =>
+    request<any>(`/api/courses/${courseId}/enroll`, { method: "POST", body: JSON.stringify(branch ? { branch } : {}) }, token),
+  completeCourseLesson: (token: string, courseId: string, lessonId: string, answers: number[]) =>
+    request<any>(`/api/courses/${courseId}/lessons/${lessonId}/complete`, { method: "POST", body: JSON.stringify({ answers }) }, token),
+  submitCourseCapstone: (token: string, courseId: string, submission_text: string) =>
+    request<any>(`/api/courses/${courseId}/capstone`, { method: "POST", body: JSON.stringify({ submission_text }) }, token),
+  createTpCourse: (token: string, payload: { title: string; target_skill: string; duration_hours: number; description: string }) =>
+    request<any>("/api/tp/courses", { method: "POST", body: JSON.stringify(payload) }, token),
   evaluatorQueue: (token: string) => request<any>("/api/evaluator/queue", {}, token),
   submitEvaluatorReview: (token: string, verificationId: string, decision: "VERIFIED" | "NEEDS_MORE_EVIDENCE", level: number, feedback: string) =>
     request<any>(`/api/evaluator/review/${verificationId}`, { method: "POST", body: JSON.stringify({ decision, level, feedback }) }, token),

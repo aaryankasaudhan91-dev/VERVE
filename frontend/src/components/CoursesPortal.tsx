@@ -1,0 +1,296 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { verveApi as api } from "../api/client";
+
+interface CoursesPortalProps {
+  token: string;
+  role: string;
+}
+
+export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => {
+  const isTp = role === "TP_OFFICER" || role === "COLLEGE_ADMIN";
+  const [courses, setCourses] = useState<any[]>([]);
+  const [activeCourseId, setActiveCourseId] = useState<string | null>(null);
+  const [courseDetail, setCourseDetail] = useState<any | null>(null);
+  const [activeLessonIdx, setActiveLessonIdx] = useState<number>(0);
+  const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
+  const [quizResult, setQuizResult] = useState<string>("");
+  const [capstoneText, setCapstoneText] = useState<string>("");
+  const [skillUpdatedBanner, setSkillUpdatedBanner] = useState<string>("");
+  const [sourceFilter, setSourceFilter] = useState<string>("ALL");
+  const [skillFilter, setSkillFilter] = useState<string>("ALL");
+
+  // T&P modals
+  const [assignBranch, setAssignBranch] = useState<string>("CSE");
+  const [wsTitle, setWsTitle] = useState<string>("");
+  const [wsSkill, setWsSkill] = useState<string>("Docker");
+  const [wsHours, setWsHours] = useState<number>(3.5);
+  const [wsDesc, setWsDesc] = useState<string>("");
+  const [statusMsg, setStatusMsg] = useState<string>("");
+
+  const loadCourses = async () => {
+    const res = await api.listCourses(token);
+    setCourses(res.courses || []);
+  };
+
+  useEffect(() => {
+    loadCourses();
+  }, [token]);
+
+  const openCourse = async (cid: string) => {
+    setActiveCourseId(cid);
+    setActiveLessonIdx(0);
+    setQuizAnswers({});
+    setQuizResult("");
+    setSkillUpdatedBanner("");
+    const detail = await api.getCourseDetail(token, cid);
+    setCourseDetail(detail);
+  };
+
+  const handleEnroll = async (cid: string) => {
+    await api.enrollInCourse(token, cid);
+    await loadCourses();
+    await openCourse(cid);
+  };
+
+  const handleCompleteLesson = async (lesson: any) => {
+    if (!activeCourseId) return;
+    const answers = (lesson.quiz || []).map((_: any, i: number) => quizAnswers[i] ?? 0);
+    const res = await api.completeCourseLesson(token, activeCourseId, lesson.id, answers);
+    setQuizResult(`Checkpoint graded: ${res.quiz_score_pct}% · Course progress: ${res.progress_pct}%`);
+    const detail = await api.getCourseDetail(token, activeCourseId);
+    setCourseDetail(detail);
+    await loadCourses();
+  };
+
+  const handleCapstoneSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeCourseId) return;
+    const res = await api.submitCourseCapstone(token, activeCourseId, capstoneText);
+    if (res.skill_graph_updated) {
+      setSkillUpdatedBanner(`Skill Graph Updated! ${res.target_skill} is now ASSESSED (${res.score_pct}%).`);
+    }
+    const detail = await api.getCourseDetail(token, activeCourseId);
+    setCourseDetail(detail);
+    await loadCourses();
+  };
+
+  const handleAssignCohort = async (cid: string) => {
+    const res = await api.enrollInCourse(token, cid, assignBranch);
+    setStatusMsg(`Assigned course to ${res.assigned_count ?? 0} students in ${assignBranch}.`);
+  };
+
+  const handleCreateWorkshop = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!wsTitle.trim()) return;
+    await api.createTpCourse(token, { title: wsTitle, target_skill: wsSkill, duration_hours: wsHours, description: wsDesc || "Campus workshop" });
+    setWsTitle("");
+    setWsDesc("");
+    setStatusMsg("College workshop published!");
+    await loadCourses();
+  };
+
+  const filteredCourses = useMemo(() => {
+    return courses.filter((c) => {
+      if (sourceFilter !== "ALL" && !c.source.toLowerCase().includes(sourceFilter.toLowerCase())) return false;
+      if (skillFilter !== "ALL" && c.target_skill !== skillFilter) return false;
+      return true;
+    });
+  }, [courses, sourceFilter, skillFilter]);
+
+  if (activeCourseId && courseDetail) {
+    const lessons = courseDetail.lessons || [];
+    const lesson = lessons[activeLessonIdx] || lessons[0];
+    const completedList: string[] = courseDetail.enrollment ? JSON.parse(courseDetail.enrollment.completed_lessons_json || "[]") : [];
+    const nonCapstoneDone = lessons.filter((l: any) => !l.is_capstone).every((l: any) => completedList.includes(l.id));
+
+    return (
+      <div className="space-y-4">
+        <button onClick={() => setActiveCourseId(null)} className="text-xs font-bold text-emerald-700 hover:underline">
+          ← Back to Course Catalog
+        </button>
+
+        {skillUpdatedBanner && (
+          <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-900 text-sm font-semibold">
+            {skillUpdatedBanner}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <aside className="lg:col-span-4 bento-card space-y-2">
+            <h3 className="font-bold text-slate-900">{courseDetail.course.title}</h3>
+            <div className="text-xs text-slate-500">Target: {courseDetail.course.target_skill} · {courseDetail.course.duration_hours} hrs</div>
+            <div className="space-y-1.5 pt-2">
+              {lessons.map((l: any, idx: number) => {
+                const done = completedList.includes(l.id);
+                const locked = l.is_capstone && !nonCapstoneDone;
+                return (
+                  <button
+                    key={l.id}
+                    disabled={locked}
+                    onClick={() => { setActiveLessonIdx(idx); setQuizResult(""); }}
+                    className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold border flex items-center justify-between ${
+                      activeLessonIdx === idx ? "bg-emerald-700 text-white border-emerald-700" : "bg-white text-slate-700 border-slate-200"
+                    } ${locked ? "opacity-50 cursor-not-allowed" : ""}`}
+                  >
+                    <span>{l.title}</span>
+                    <span>{done ? "✓" : locked ? "🔒" : ""}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
+
+          <section className="lg:col-span-8 bento-card space-y-4">
+            {lesson && (
+              <>
+                <h4 className="font-bold text-lg text-slate-900">{lesson.title}</h4>
+                {!lesson.is_capstone ? (
+                  <>
+                    <div className="aspect-video w-full rounded-lg overflow-hidden border border-slate-200 bg-slate-900">
+                      <iframe src={lesson.video_url} title={lesson.title} className="w-full h-full border-0" allowFullScreen />
+                    </div>
+                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 whitespace-pre-line">
+                      {lesson.notes_md}
+                    </div>
+                    <div className="space-y-3 pt-2">
+                      <h5 className="font-bold text-sm text-slate-900">Checkpoint Quiz</h5>
+                      {(lesson.quiz || []).map((q: any, qIdx: number) => (
+                        <div key={qIdx} className="p-3 rounded-lg border border-slate-200 space-y-1.5 text-xs">
+                          <div className="font-semibold text-slate-900">{q.q}</div>
+                          {(q.options || []).map((opt: string, oIdx: number) => (
+                            <label key={oIdx} className="flex items-center gap-2 cursor-pointer">
+                              <input
+                                type="radio"
+                                name={`q-${qIdx}`}
+                                checked={(quizAnswers[qIdx] ?? -1) === oIdx}
+                                onChange={() => setQuizAnswers((p) => ({ ...p, [qIdx]: oIdx }))}
+                              />
+                              <span>{opt}</span>
+                            </label>
+                          ))}
+                        </div>
+                      ))}
+                      {quizResult && <div className="text-xs font-semibold text-emerald-700">{quizResult}</div>}
+                      <button onClick={() => handleCompleteLesson(lesson)} className="px-4 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800">
+                        Submit Checkpoint & Complete Lesson
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <form onSubmit={handleCapstoneSubmit} className="space-y-3">
+                    <div className="p-3 rounded-lg bg-indigo-50 border border-indigo-200 text-xs text-indigo-900">
+                      {lesson.notes_md}
+                    </div>
+                    <textarea
+                      rows={4}
+                      value={capstoneText}
+                      onChange={(e) => setCapstoneText(e.target.value)}
+                      placeholder="Paste your GitHub repo link or describe your capstone implementation (min 10 chars)..."
+                      className="w-full p-3 rounded-lg border border-slate-300 text-sm"
+                    />
+                    <button type="submit" className="px-4 py-2 rounded-lg bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800">
+                      Submit Capstone Proof Check
+                    </button>
+                  </form>
+                )}
+              </>
+            )}
+          </section>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {statusMsg && <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">{statusMsg}</div>}
+
+      {isTp ? (
+        <div className="space-y-6">
+          <form onSubmit={handleCreateWorkshop} className="bento-card space-y-3">
+            <h3 className="font-bold text-slate-900">Create College Workshop</h3>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <input value={wsTitle} onChange={(e) => setWsTitle(e.target.value)} placeholder="Workshop Title" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+              <input value={wsSkill} onChange={(e) => setWsSkill(e.target.value)} placeholder="Target Skill" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+              <input type="number" step="0.5" value={wsHours} onChange={(e) => setWsHours(parseFloat(e.target.value) || 2)} className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+              <button type="submit" className="px-3 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold">Publish Workshop</button>
+            </div>
+          </form>
+          <div className="bento-grid">
+            {courses.map((c) => (
+              <div key={c.id} className="bento-card bento-span-6 space-y-2">
+                <div className="font-bold text-slate-900">{c.title}</div>
+                <div className="text-xs text-slate-500">Target: {c.target_skill} · {c.duration_hours} hrs · {c.source}</div>
+                <div className="flex items-center gap-2 pt-2">
+                  <select value={assignBranch} onChange={(e) => setAssignBranch(e.target.value)} className="px-2 py-1 rounded border text-xs">
+                    <option value="CSE">CSE</option>
+                    <option value="IT">IT</option>
+                    <option value="AI-ML">AI-ML</option>
+                  </select>
+                  <button onClick={() => handleAssignCohort(c.id)} className="px-3 py-1 rounded-lg bg-indigo-700 text-white text-xs font-semibold">
+                    Assign to Cohort
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="bento-card flex flex-wrap items-center gap-3 justify-between">
+            <h2 className="font-bold text-lg text-slate-900">Recommended to Close Your Skill Gaps</h2>
+            <div className="flex flex-wrap gap-2">
+              <select value={skillFilter} onChange={(e) => setSkillFilter(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs">
+                <option value="ALL">All Skills</option>
+                <option value="SQL">SQL</option>
+                <option value="Docker">Docker</option>
+                <option value="FastAPI">FastAPI</option>
+                <option value="Aptitude">Aptitude</option>
+              </select>
+              <select value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs">
+                <option value="ALL">All Sources</option>
+                <option value="NPTEL">NPTEL</option>
+                <option value="freeCodeCamp">freeCodeCamp</option>
+                <option value="Workshop">College Workshop</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="bento-grid">
+            {filteredCourses.map((c) => {
+              const pct = c.enrollment?.progress_pct ?? 0;
+              const completed = Boolean(c.enrollment?.course_completed);
+              const proofVerified = Boolean(c.enrollment?.skill_proof_verified);
+              return (
+                <div key={c.id} className="bento-card bento-span-6 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-slate-900">{c.title}</div>
+                      <div className="text-xs text-slate-500">{c.source} · {c.duration_hours} hrs</div>
+                    </div>
+                    {c.closes_skill_gap && (
+                      <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-semibold">
+                        Closes {c.target_skill} Gap
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-600">{c.description}</p>
+                  <div className="w-full h-2 rounded bg-slate-100 overflow-hidden">
+                    <div className="h-full bg-emerald-600" style={{ width: `${pct}%` }} />
+                  </div>
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-slate-600">Course Completed: <strong>{completed ? "Yes" : "No"}</strong></span>
+                    <span className="text-emerald-700">Skill Proof Verified: <strong>{proofVerified ? "Yes" : "Pending Capstone"}</strong></span>
+                  </div>
+                  <button onClick={() => (c.enrollment ? openCourse(c.id) : handleEnroll(c.id))} className="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800">
+                    {c.enrollment ? "Continue Course →" : "Enroll & Start"}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

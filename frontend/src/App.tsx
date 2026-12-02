@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { AuthUser, verveApi } from "./api/client";
 import AboutUsPage from "./AboutUsPage";
 import { RecruiterPortal } from "./components/RecruiterPortal";
+import { CoursesPortal } from "./components/CoursesPortal";
 
 type PortalRoute =
   | "/"
@@ -12,8 +13,10 @@ type PortalRoute =
   | "/terms"
   | "/security"
   | "/student/dashboard"
+  | "/student/courses"
   | "/student/mock-drive"
   | "/tp/dashboard"
+  | "/tp/courses"
   | "/recruiter/candidates"
   | "/evaluator/review/1"
   | "/admin/dashboard";
@@ -1723,6 +1726,10 @@ export default function App() {
           renderRegisterWorkspace()
         ) : route === "/privacy" || route === "/terms" || route === "/security" ? (
           renderInfoPage(route)
+        ) : (route === "/student/courses" || route === "/tp/courses") && user && token ? (
+          <div className="p-6 max-w-6xl mx-auto w-full">
+            <CoursesPortal token={token} role={user.role} />
+          </div>
         ) : user?.role === "RECRUITER" && token ? (
           <div className="flex flex-1 min-h-[calc(100vh-56px)]">
             <aside className="w-60 border-r border-slate-200 bg-white p-4 flex flex-col justify-between">
