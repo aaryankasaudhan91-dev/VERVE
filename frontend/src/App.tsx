@@ -21,6 +21,66 @@ const PORTAL_META: Record<string, { label: string; grad: string }> = {
   "/admin/dashboard": { label: "Super Admin & Audit Console", grad: "from-fuchsia-500 to-blue-600" }
 };
 
+const PUBLIC_NAV_ITEMS: Array<{ r: PortalRoute; label: string }> = [
+  { r: "/", label: "Home" },
+  { r: "/register", label: "Register" },
+  { r: "/privacy", label: "Privacy" },
+  { r: "/terms", label: "Terms" },
+  { r: "/security", label: "Security" }
+];
+
+const ROLE_NAV_ITEMS: Record<AuthUser["role"], Array<{ r: PortalRoute; label: string }>> = {
+  STUDENT: [
+    { r: "/", label: "Home" },
+    { r: "/student/dashboard", label: "Readiness Hub" },
+    { r: "/student/mock-drive", label: "Coding Arena" },
+    { r: "/privacy", label: "My Privacy" },
+    { r: "/security", label: "Security" }
+  ],
+  TP_OFFICER: [
+    { r: "/", label: "Home" },
+    { r: "/tp/dashboard", label: "Command Center" },
+    { r: "/terms", label: "Terms & Rules" },
+    { r: "/privacy", label: "Privacy" },
+    { r: "/security", label: "Security" }
+  ],
+  COLLEGE_ADMIN: [
+    { r: "/", label: "Home" },
+    { r: "/tp/dashboard", label: "College Command" },
+    { r: "/terms", label: "Terms & Rules" },
+    { r: "/privacy", label: "Privacy" },
+    { r: "/security", label: "Security" }
+  ],
+  EVALUATOR: [
+    { r: "/", label: "Home" },
+    { r: "/evaluator/review/1", label: "Rubric Workbench" },
+    { r: "/terms", label: "Terms & Rules" },
+    { r: "/security", label: "Security" }
+  ],
+  RECRUITER: [
+    { r: "/", label: "Home" },
+    { r: "/recruiter/candidates", label: "Talent Discovery" },
+    { r: "/privacy", label: "Privacy & DPDP" },
+    { r: "/terms", label: "Terms" }
+  ],
+  SUPER_ADMIN: [
+    { r: "/", label: "Home" },
+    { r: "/admin/dashboard", label: "Audit & Tenants" },
+    { r: "/security", label: "Security Stack" },
+    { r: "/privacy", label: "Privacy Vault" },
+    { r: "/terms", label: "Terms" }
+  ]
+};
+
+const ROLE_NAV_GRAD: Record<AuthUser["role"], string> = {
+  STUDENT: "from-emerald-500 to-cyan-500",
+  TP_OFFICER: "from-cyan-500 to-blue-600",
+  COLLEGE_ADMIN: "from-blue-600 to-indigo-600",
+  EVALUATOR: "from-emerald-500 to-amber-500",
+  RECRUITER: "from-violet-600 to-fuchsia-500",
+  SUPER_ADMIN: "from-fuchsia-500 to-blue-600"
+};
+
 export default function App() {
   const [route, setRoute] = useState<PortalRoute>("/");
   const [darkMode, setDarkMode] = useState(false);
@@ -480,23 +540,18 @@ export default function App() {
           </div>
         </button>
 
-        {/* Distinct Top Navigation Pills */}
+        {/* Account-Adaptive Top Navigation Pills */}
         <nav className="flex flex-wrap items-center gap-1.5">
-          {[
-            { r: "/" as PortalRoute, label: "Home" },
-            { r: "/register" as PortalRoute, label: "Register" },
-            { r: "/privacy" as PortalRoute, label: "Privacy" },
-            { r: "/terms" as PortalRoute, label: "Terms" },
-            { r: "/security" as PortalRoute, label: "Security" }
-          ].map((item) => {
+          {(user ? ROLE_NAV_ITEMS[user.role] : PUBLIC_NAV_ITEMS).map((item) => {
             const active = route === item.r;
+            const activeGrad = user ? ROLE_NAV_GRAD[user.role] : "from-cyan-500 via-blue-600 to-violet-600";
             return (
               <button
-                key={item.r}
+                key={`${item.r}-${item.label}`}
                 onClick={() => setRoute(item.r)}
                 className={`px-3 py-1.5 text-xs font-headline font-bold rounded-lg border transition-all ${
                   active
-                    ? "bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 text-white border-transparent shadow-sm"
+                    ? `bg-gradient-to-r ${activeGrad} text-white border-transparent shadow-sm`
                     : "border-transparent text-[var(--verve-text-muted)] hover:border-[var(--verve-border)] hover:text-[var(--verve-text)]"
                 }`}
               >
@@ -517,7 +572,7 @@ export default function App() {
             <>
               <button
                 onClick={() => routeToRoleHome(user.role)}
-                className="sharp-btn px-3.5 py-1.5 bg-gradient-to-r from-violet-600 to-fuchsia-500 text-white text-xs font-bold"
+                className={`sharp-btn px-3.5 py-1.5 bg-gradient-to-r ${ROLE_NAV_GRAD[user.role]} text-white text-xs font-bold`}
               >
                 {user.full_name} ({user.role})
               </button>
