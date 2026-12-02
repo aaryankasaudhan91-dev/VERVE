@@ -153,3 +153,24 @@
     animation: none;
   }
 }
+
+.verve-3d-stage {
+  perspective: 1400px;
+}
+
+.verve-3d-preserve {
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.verve-3d-layer-1 {
+  transform: translateZ(18px);
+}
+
+.verve-3d-layer-2 {
+  transform: translateZ(36px);
+}
+
+.verve-3d-layer-3 {
+  transform: translateZ(54px);
+}
