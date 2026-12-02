@@ -239,7 +239,9 @@ export default function App() {
     onboarding_mode: "DOMAIN" as "INVITE" | "DOMAIN",
     invite_code: "",
     password: "",
-    dpdp_consent: true
+    dpdp_consent: true,
+    is_minor: false,
+    parental_consent: false
   });
   const [colForm, setColForm] = useState({
     name: "",
@@ -420,7 +422,14 @@ export default function App() {
     else if (role === "SUPER_ADMIN") setRoute("/admin/dashboard");
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    if (token) {
+      try {
+        await verveApi.logout(token);
+      } catch {
+        // ignore if already expired
+      }
+    }
     localStorage.removeItem("verve_token");
     localStorage.removeItem("verve_user");
     setToken(null);
@@ -428,7 +437,7 @@ export default function App() {
     setPortalData(null);
     setActionMsg("");
     setPortalErr("");
-    setAuthMsg("Signed out.");
+    setAuthMsg("Signed out and server session revoked.");
     setRoute("/");
   };
 
@@ -767,10 +776,20 @@ export default function App() {
                       <input required minLength={8} type="password" value={stuForm.password} onChange={(e) => setStuForm({ ...stuForm, password: e.target.value })} className="w-full px-3 py-2 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-sm" />
                     </div>
 
-                    <label className="flex items-start gap-2 text-xs p-3 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] cursor-pointer">
+                    <label className="flex items-start gap-2 text-xs p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] cursor-pointer">
                       <input type="checkbox" checked={stuForm.dpdp_consent} onChange={(e) => setStuForm({ ...stuForm, dpdp_consent: e.target.checked })} className="mt-0.5" />
                       <span>I agree to read-only skill checks and know I can turn off GitHub/LeetCode access anytime (DPDP Act 2023).</span>
                     </label>
+                    <label className="flex items-start gap-2 text-xs p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] cursor-pointer">
+                      <input type="checkbox" checked={stuForm.is_minor} onChange={(e) => setStuForm({ ...stuForm, is_minor: e.target.checked })} className="mt-0.5" />
+                      <span>Student is under 18 years old (enforces verifiable parental consent &amp; zero behavioral profiling).</span>
+                    </label>
+                    {stuForm.is_minor && (
+                      <label className="flex items-start gap-2 text-xs p-3 rounded-md border border-amber-400 bg-amber-50 text-amber-950 cursor-pointer">
+                        <input type="checkbox" checked={stuForm.parental_consent} onChange={(e) => setStuForm({ ...stuForm, parental_consent: e.target.checked })} className="mt-0.5" />
+                        <span><b>Verifiable Parental Consent:</b> Parent/guardian explicitly consents to institutional verification under DPDP Rules 2025.</span>
+                      </label>
+                    )}
                   </>
                 )}
 
@@ -1141,6 +1160,29 @@ export default function App() {
                       Submit Skill Evidence
                     </button>
                   </form>
+
+                  <div className="pt-3 border-t border-[var(--verve-border)] flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const data = await verveApi.exportPrivacyData(token);
+                        setActionMsg(`DPDP Export ready: ${data.skills.length} skill records, ${data.consent_records.length} consent events.`);
+                      }}
+                      className="sharp-btn px-3 py-1.5 bg-[var(--verve-surface)] text-xs font-bold"
+                    >
+                      Export My Data (DPDP)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await verveApi.requestErasure(token);
+                        handleLogout();
+                      }}
+                      className="sharp-btn px-3 py-1.5 bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)] text-xs font-bold"
+                    >
+                      Request Right to Erasure
+                    </button>
+                  </div>
                 </div>
 
                 <div className={`md:col-span-6 sharp-card ${dashTheme.accentBorder} p-6 space-y-4`}>
@@ -1441,29 +1483,75 @@ export default function App() {
                 Registered Colleges ({portalData.colleges?.length || 0})
               </h2>
               {portalData.colleges?.map((c: any) => (
-                <div key={c.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex justify-between items-center">
+                <div key={c.id} className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-xs flex justify-between items-center gap-2">
                   <div>
                     <div className="font-bold">{c.name}</div>
                     <div className="font-mono text-[var(--verve-text-muted)]">@{c.domain} · AISHE {c.aishe_code}</div>
                   </div>
-                  <span className="px-2 py-0.5 font-mono text-[10px] font-bold border border-[var(--verve-border)]">{c.status}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 font-mono text-[10px] font-bold border border-[var(--verve-border)]">{c.status}</span>
+                    {c.status === "SUSPENDED" ? (
+                      <button
+                        onClick={async () => {
+                          await verveApi.activateCollege(token, c.id);
+                          setActionMsg(`Activated ${c.name}.`);
+                          refreshPortalData();
+                        }}
+                        className={`sharp-btn px-2 py-0.5 ${dashTheme.btn} text-[10px] font-bold`}
+                      >
+                        Activate
+                      </button>
+                    ) : (
+                      <button
+                        onClick={async () => {
+                          await verveApi.suspendCollege(token, c.id);
+                          setActionMsg(`Suspended ${c.name} — active sessions revoked.`);
+                          refreshPortalData();
+                        }}
+                        className="sharp-btn px-2 py-0.5 bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)] text-[10px] font-bold"
+                      >
+                        Suspend
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
             <div className={`md:col-span-6 sharp-card ${dashTheme.accentBorder} p-6 space-y-3`}>
-              <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
-                Audit Ledger: {portalData.ledger_verification?.valid ? "VALID" : "TAMPERED"} ({portalData.ledger_verification?.checked_blocks ?? 0} blocks)
-              </h2>
+              <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
+                <h2 className="font-headline font-bold text-lg">
+                  Audit Ledger: {portalData.ledger_verification?.valid ? "VALID" : "TAMPERED"} ({portalData.ledger_verification?.checked_blocks ?? 0} blocks)
+                </h2>
+                <button
+                  onClick={async () => {
+                    const v = await verveApi.verifyLedger(token);
+                    setActionMsg(`Ledger Verification: ${v.valid ? "VALID" : "TAMPERED"} (${v.checked_blocks} blocks checked)`);
+                  }}
+                  className={`sharp-btn px-2.5 py-1 ${dashTheme.btn} text-xs font-bold`}
+                >
+                  Verify Chain
+                </button>
+              </div>
               {portalData.ledger_blocks?.length === 0 ? (
                 <p className="text-xs text-[var(--verve-text-muted)]">
                   No ledger events recorded yet. Events are appended automatically as users verify skills or publish drives.
                 </p>
               ) : (
-                portalData.ledger_blocks?.slice(0, 10).map((b: any) => (
+                portalData.ledger_blocks?.slice(0, 8).map((b: any) => (
                   <div key={b.block_index} className="p-2.5 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] font-mono text-[11px]">
                     #{b.block_index} · {b.event_type} · {String(b.block_hash).slice(0, 16)}...
                   </div>
                 ))
+              )}
+              {portalData.audit_logs?.length > 0 && (
+                <div className="pt-2 border-t border-[var(--verve-border)] space-y-1.5">
+                  <div className="text-xs font-bold">Recent Append-Only Audit Logs ({portalData.audit_logs.length})</div>
+                  {portalData.audit_logs.slice(0, 5).map((log: any) => (
+                    <div key={log.id} className="p-2 rounded border border-[var(--verve-border)] bg-[var(--verve-surface)] font-mono text-[10px]">
+                      {log.action_type} · {log.actor_role} · {log.target_entity}
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           </div>

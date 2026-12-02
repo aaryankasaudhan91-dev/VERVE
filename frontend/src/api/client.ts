@@ -43,6 +43,7 @@ export const verveApi = {
       method: "POST",
       body: JSON.stringify({ challenge_token, otp_code })
     }),
+  logout: (token: string) => request<{ status: string }>("/api/auth/logout", { method: "POST" }, token),
   forgotPassword: (email: string) =>
     request<{ status: string; message: string }>("/api/auth/forgot-password", {
       method: "POST",
@@ -73,6 +74,8 @@ export const verveApi = {
     invite_code: string;
     password: string;
     dpdp_consent: boolean;
+    is_minor?: boolean;
+    parental_consent?: boolean;
   }) =>
     request<{ user_id: string; college_id: string; status: string; message: string }>("/api/auth/register-student", {
       method: "POST",
@@ -116,6 +119,9 @@ export const verveApi = {
     request<any>("/api/student/mock-drive/submit", { method: "POST", body: JSON.stringify({ code, text_only_mode }) }, token),
   updatePrivacyConsent: (token: string, github_consent: boolean, leetcode_consent: boolean) =>
     request<any>("/api/student/privacy/consent", { method: "POST", body: JSON.stringify({ github_consent, leetcode_consent }) }, token),
+  exportPrivacyData: (token: string) => request<any>("/api/student/privacy/export", {}, token),
+  requestErasure: (token: string) =>
+    request<any>("/api/student/privacy/erasure", { method: "POST", body: JSON.stringify({ confirm: true }) }, token),
   generateResume: (token: string) => request<any>("/api/student/resume", {}, token),
   tpDashboard: (token: string) => request<any>("/api/tp/dashboard", {}, token),
   createDrive: (token: string, payload: { company_name: string; role_title: string; slot_date: string; min_cgpa: number }) =>
@@ -128,5 +134,10 @@ export const verveApi = {
   evaluatorQueue: (token: string) => request<any>("/api/evaluator/queue", {}, token),
   submitEvaluatorReview: (token: string, verificationId: string, decision: "VERIFIED" | "NEEDS_MORE_EVIDENCE", level: number, feedback: string) =>
     request<any>(`/api/evaluator/review/${verificationId}`, { method: "POST", body: JSON.stringify({ decision, level, feedback }) }, token),
-  adminDashboard: (token: string) => request<any>("/api/admin/dashboard", {}, token)
+  adminDashboard: (token: string) => request<any>("/api/admin/dashboard", {}, token),
+  verifyLedger: (token: string) => request<any>("/api/ledger/verify", {}, token),
+  suspendCollege: (token: string, collegeId: string) =>
+    request<any>(`/api/admin/colleges/${collegeId}/suspend`, { method: "POST" }, token),
+  activateCollege: (token: string, collegeId: string) =>
+    request<any>(`/api/admin/colleges/${collegeId}/activate`, { method: "POST" }, token)
 };
