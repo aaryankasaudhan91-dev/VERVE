@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VERVE — Verified Employability & Recruitment Verification Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #F3F5F8;
+      --bg-grid: rgba(15, 23, 42, 0.06);
+      --surface: #FFFFFF;
+      --surface-alt: #E9EEF5;
+      --ink: #0B1120;
+      --ink-muted: #475569;
+      --border: #0B1120;
+      --shadow-hard: #0B1120;
+      --accent-emerald: #059669;
+      --accent-cyan: #0284C7;
+      --accent-violet: #6D28D9;
+      --depth-x: 6px;
+      --depth-y: 6px;
+    }
+
+    html.dark {
+      --bg-base: #070A12;
+      --bg-grid: rgba(56, 189, 248, 0.07);
+      --surface: #0F172A;
+      --surface-alt: #162038;
+      --ink: #F8FAFC;
+      --ink-muted: #94A3B8;
+      --border: #38BDF8;
+      --shadow-hard: #0284C7;
+      --accent-emerald: #10B981;
+      --accent-cyan: #38BDF8;
+      --accent-violet: #A78BFA;
+    }
+
+    * {
+      border-radius: 0px !important;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-base);
+      color: var(--ink);
+      background-image:
+        linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px);
+      background-size: 36px 36px;
+      overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Space Grotesk', sans-serif;
+      letter-spacing: -0.025em;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .sharp-box {
+      background-color: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: var(--depth-x) var(--depth-y) 0px var(--shadow-hard);
+      transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .sharp-box-lg {
+      background-color: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: 10px 10px 0px var(--shadow-hard);
+    }
+
+    .sharp-box-emerald {
+      background-color: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: 7px 7px 0px var(--accent-emerald);
+    }
+
+    .sharp-box-cyan {
+      background-color: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: 7px 7px 0px var(--accent-cyan);
+    }
+
+    .sharp-box-violet {
+      background-color: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: 7px 7px 0px var(--accent-violet);
+    }
+
+    .sharp-interactive:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: calc(var(--depth-x) + 3px) calc(var(--depth-y) + 3px) 0px var(--shadow-hard);
+    }
+
+    .sharp-interactive:active {
+      transform: translate(3px, 3px);
+      box-shadow: 2px 2px 0px var(--shadow-hard);
+    }
+
+    .sharp-btn {
+      border: 2px solid var(--border);
+      box-shadow: 4px 4px 0px var(--shadow-hard);
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+      cursor: pointer;
+    }
+
+    .sharp-btn:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0px var(--shadow-hard);
+    }
+
+    .sharp-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px var(--shadow-hard);
+    }
+
+    .nav-active {
+      background-color: var(--ink) !important;
+      color: var(--surface) !important;
+    }
+
+    .razor-track {
+      background-color: var(--surface-alt);
+      border: 2px solid var(--border);
+      height: 14px;
+      position: relative;
+    }
+
+    .razor-fill {
+      height: 100%;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #threeCanvasWrap canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      cursor: grab;
+    }
+
+    #threeCanvasWrap canvas:active {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Sticky Sharp Navbar -->
+  <header class="sticky top-0 z-40 border-b-2 border-[var(--border)] bg-[var(--surface)]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-18 py-3 flex items-center justify-between gap-4">
+      <button onclick="navigate('home')" class="flex items-center gap-3 text-left group">
+        <div class="w-11 h-11 border-2 border-[var(--border)] bg-slate-950 flex items-center justify-center shadow-[3px_3px_0px_var(--shadow-hard)] group-hover:translate-x-[-1px] group-hover:translate-y-[-1px] transition-transform">
+          <svg viewBox="170 230 650 440" class="w-8 h-8" fill="none">
+            <defs>
+              <linearGradient id="navFrame" x1="280" y1="620" x2="780" y2="250" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#00E5FF"/>
+                <stop offset="50%" stop-color="#2563EB"/>
+                <stop offset="100%" stop-color="#E879F9"/>
+              </linearGradient>
+              <linearGradient id="navLeft" x1="220" y1="315" x2="555" y2="565" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#22F3A8"/>
+                <stop offset="100%" stop-color="#00B4FF"/>
+              </linearGradient>
+              <linearGradient id="navRight" x1="690" y1="310" x2="500" y2="570" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#C084FC"/>
+                <stop offset="100%" stop-color="#4C1D95"/>
+              </linearGradient>
+            </defs>
+            <path d="M 532 250 L 762 250 L 567 622 L 273 622 Z" stroke="url(#navFrame)" stroke-width="18"/>
+            <path d="M 565 348 L 622 318 L 732 318 L 570 578 L 468 492 Z" fill="url(#navRight)"/>
+            <path d="M 210 318 L 388 318 L 560 562 L 486 652 L 282 388 Z" fill="url(#navLeft)"/>
+          </svg>
+        </div>
+        <div>
+          <div class="font-display font-bold text-xl leading-none tracking-tight">VERVE</div>
+          <div class="font-mono text-[10px] uppercase tracking-widest text-[var(--ink-muted)] mt-0.5">Verified Employability</div>
+        </div>
+      </button>
+
+      <!-- Desktop Route Tabs -->
+      <nav class="hidden lg:flex items-center gap-1.5">
+        <button data-route="home" onclick="navigate('home')" class="nav-btn px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider border-2 border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-alt)] transition-colors">01. Engine</button>
+        <button data-route="dashboard" onclick="navigate('dashboard')" class="nav-btn px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider border-2 border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-alt)] transition-colors">02. Workspace</button>
+        <button data-route="passport" onclick="navigate('passport')" class="nav-btn px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider border-2 border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-alt)] transition-colors">03. Passport</button>
+        <button data-route="settings" onclick="navigate('settings')" class="nav-btn px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider border-2 border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-alt)] transition-colors">04. Config</button>
+        <button data-route="legal" onclick="navigate('legal')" class="nav-btn px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider border-2 border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-alt)] transition-colors">05. Protocol Legal</button>
+      </nav>
+
+      <!-- Controls -->
+      <div class="flex items-center gap-2.5">
+        <button onclick="toggleTheme()" id="themeToggleBtn" class="sharp-btn px-3 py-2 text-xs bg-[var(--surface-alt)] text-[var(--ink)] flex items-center gap-2">
+          <span id="themeIcon">◆</span>
+          <span id="themeLabel">DARK EDGE</span>
+        </button>
+        <button onclick="navigate('dashboard')" class="sharp-btn px-4 py-2 text-xs bg-emerald-500 text-slate-950 hidden sm:inline-flex items-center gap-1.5">
+          <span>LAUNCH AUDIT</span>
+          <span>↗</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav Strip -->
+    <div class="lg:hidden border-t-2 border-[var(--border)] bg-[var(--surface-alt)] px-3 py-2 flex overflow-x-auto gap-2">
+      <button data-route="home" onclick="navigate('home')" class="nav-btn shrink-0 px-3 py-1.5 text-xs font-display font-bold uppercase border-2 border-[var(--border)] bg-[var(--surface)]">Engine</button>
+      <button data-route="dashboard" onclick="navigate('dashboard')" class="nav-btn shrink-0 px-3 py-1.5 text-xs font-display font-bold uppercase border-2 border-[var(--border)] bg-[var(--surface)]">Workspace</button>
+      <button data-route="passport" onclick="navigate('passport')" class="nav-btn shrink-0 px-3 py-1.5 text-xs font-display font-bold uppercase border-2 border-[var(--border)] bg-[var(--surface)]">Passport</button>
+      <button data-route="settings" onclick="navigate('settings')" class="nav-btn shrink-0 px-3 py-1.5 text-xs font-display font-bold uppercase border-2 border-[var(--border)] bg-[var(--surface)]">Config</button>
+      <button data-route="legal" onclick="navigate('legal')" class="nav-btn shrink-0 px-3 py-1.5 text-xs font-display font-bold uppercase border-2 border-[var(--border)] bg-[var(--surface)]">Legal</button>
+    </div>
+  </header>
+
+  <!-- Main Viewport -->
+  <main id="appRoot" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 md:py-12"></main>
+
+  <!-- Sharp Structural Footer -->
+  <footer class="border-t-2 border-[var(--border)] bg-[var(--surface)] mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div class="flex items-center gap-4">
+        <div class="w-10 h-10 bg-slate-950 border-2 border-[var(--border)] flex items-center justify-center font-display font-bold text-cyan-400">V</div>
+        <div>
+          <div class="font-display font-bold text-sm uppercase tracking-wider">VERVE — Verified Employability & Recruitment Verification Engine</div>
+          <div class="font-mono text-xs text-[var(--ink-muted)] mt-0.5">Cryptographic Proof-of-Skill • Multi-Agent Code & Credential Telemetry</div>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-3 font-mono text-xs">
+        <button onclick="navigate('home')" class="underline hover:text-sky-600">ARCHITECTURE</button>
+        <span>/</span>
+        <button onclick="navigate('passport')" class="underline hover:text-sky-600">PUBLIC PASSPORT</button>
+        <span>/</span>
+        <button onclick="navigate('legal')" class="underline hover:text-sky-600">PRIVACY & TERMS</button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const state = {
+      route: 'home',
+      dark: false,
+      stakeholder: 'candidate',
+      workspaceRole: 'candidate',
+      simCommits: 142,
+      simTests: 94,
+      simDepth: 88,
+      auditRunning: false,
+      searchFilter: '',
+      minTrustFilter: 80,
+      hashInput: '0x9f84c2e1b7a04d3f88e12c9b4a706d15e3f9a1b2c4d6e8f0123456789abcdef0',
+      hashResult: null,
+      gyroActive: false,
+      credentials: [
+        {
+          id: 'VRV-2026-8841',
+          title: 'Synapse Learner Operating System (LOS)',
+          category: 'MULTI-AGENT AI & FULL-STACK',
+          score: 96,
+          accent: 'emerald',
+          hash: '0x9f84c2e1...89abcdef0',
+          stack: ['React 19', 'Express', 'TypeScript', 'MongoDB Atlas', '6-Agent Orchestrator'],
+          verifiedAt: '2026-11-28 14:22 IST',
+          auditor: 'VERVE-AST-ENGINE v2.4'
+        },
+        {
+          id: 'VRV-2026-7719',
+          title: 'AeroVision Geospatial & AQI Telemetry',
+          category: 'COMPUTER VISION & CLOUD',
+          score: 93,
+          accent: 'cyan',
+          hash: '0x4b12d9a0...77c3e109a',
+          stack: ['FastAPI', 'PyTorch', 'Sentinel-5P', 'BigQuery', 'Cloud Run'],
+          verifiedAt: '2026-11-14 09:45 IST',
+          auditor: 'VERVE-CV-VERIFIER v2.1'
+        },
+        {
+          id: 'VRV-2026-6502',
+          title: 'Project PARAKH Legal Metrology Engine',
+          category: 'NLP & VISION COMPLIANCE',
+          score: 91,
+          accent: 'violet',
+          hash: '0x7e31f08c...51d902b4f',
+          stack: ['BERT-NER', 'ViT-Patch16', 'PostgreSQL', 'Python'],
+          verifiedAt: '2026-10-30 18:10 IST',
+          auditor: 'VERVE-ML-ATTESTOR v2.3'
+        }
+      ],
+      candidates: [
+        {
+          name: 'Aaryan Kasaudhan',
+          role: 'AI/ML & Full-Stack Systems Engineer',
+          college: 'LTCE Navi Mumbai • B.Tech CSE (AI & ML)',
+          trustScore: 95,
+          tier: 'DIAMOND SHARP',
+          accent: 'emerald',
+          skills: ['React 19', 'FastAPI', 'PyTorch', 'PostgreSQL', 'Multi-Agent AI'],
+          verifiedRepos: 14,
+          hash: '0x9f84c2e1...89abcdef0'
+        },
+        {
+          name: 'Nikhil Pandey',
+          role: 'Distributed Backend & Cloud Architect',
+          college: 'LTCE Navi Mumbai • B.Tech CSE',
+          trustScore: 92,
+          tier: 'PLATINUM SHARP',
+          accent: 'cyan',
+          skills: ['Node.js', 'AWS S3/CloudFront', 'TypeScript', 'Docker'],
+          verifiedRepos: 11,
+          hash: '0x3a71c902...44b8e210c'
+        },
+        {
+          name: 'Akshay Paswan',
+          role: 'Full-Stack Web & API Developer',
+          college: 'LTCE Navi Mumbai • B.Tech CSE',
+          trustScore: 89,
+          tier: 'PLATINUM SHARP',
+          accent: 'violet',
+          skills: ['MongoDB Atlas', 'Express', 'React', 'Twilio API'],
+          verifiedRepos: 9,
+          hash: '0x8d20e514...19f7a308e'
+        },
+        {
+          name: 'Jitendra Choudhary',
+          role: 'ML Data Pipeline & Systems Engineer',
+          college: 'LTCE Navi Mumbai • B.Tech CSE',
+          trustScore: 87,
+          tier: 'VERIFIED SHARP',
+          accent: 'cyan',
+          skills: ['Python', 'PostgreSQL', 'Computer Vision', 'Git CI'],
+          verifiedRepos: 8,
+          hash: '0x6c49b103...92d1f447b'
+        }
+      ]
+    };
+
+    let threeAnimFrame = null;
+    let threeRenderer = null;
+
+    function toggleTheme() {
+      state.dark = !state.dark;
+      document.documentElement.classList.toggle('dark', state.dark);
+      document.getElementById('themeIcon').textContent = state.dark ? '◇' : '◆';
+      document.getElementById('themeLabel').textContent = state.dark ? 'LIGHT EDGE' : 'DARK EDGE';
+      render();
+    }
+
+    function navigate(route) {
+      state.route = route;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      render();
+    }
+
+    function updateNavHighlight() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.route === state.route) {
+          btn.classList.add('nav-active');
+        } else {
+          btn.classList.remove('nav-active');
+        }
+      });
+    }
+
+    // Three.js Motion-Sensing Sharp 3D Object
+    function initThreeObject() {
+      const container = document.getElementById('threeCanvasWrap');
+      if (!container || typeof THREE === 'undefined') return;
+
+      if (threeAnimFrame) {
+        cancelAnimationFrame(threeAnimFrame);
+        threeAnimFrame = null;
+      }
+      if (threeRenderer) {
+        threeRenderer.dispose();
+        threeRenderer = null;
+      }
+      container.innerHTML = '';
+
+      const width = container.clientWidth || 380;
+      const height = container.clientHeight || 340;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+      camera.position.set(0, 0, 5.4);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+      threeRenderer = renderer;
+
+      // Lights
+      const ambient = new THREE.AmbientLight(0xffffff, 0.65);
+      scene.add(ambient);
+
+      const lightEmerald = new THREE.PointLight(0x10b981, 2.2, 18);
+      lightEmerald.position.set(-3.5, 3, 4);
+      scene.add(lightEmerald);
+
+      const lightCyan = new THREE.PointLight(0x38bdf8, 2.2, 18);
+      lightCyan.position.set(3.5, -2.5, 4);
+      scene.add(lightCyan);
+
+      const lightViolet = new THREE.PointLight(0xa855f7, 2.4, 18);
+      lightViolet.position.set(0, 3.5, -3);
+      scene.add(lightViolet);
+
+      const rig = new THREE.Group();
+      scene.add(rig);
+
+      // 1. Sharp Faceted Core Octahedron
+      const coreGeo = new THREE.OctahedronGeometry(1.15, 0);
+      const coreMat = new THREE.MeshStandardMaterial({
+        color: 0x0f172a,
+        metalness: 0.75,
+        roughness: 0.18,
+        flatShading: true
+      });
+      const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+      rig.add(coreMesh);
+
+      // Core Sharp Edge Wireframe
+      const coreEdges = new THREE.EdgesGeometry(coreGeo);
+      const coreLines = new THREE.LineSegments(
+        coreEdges,
+        new THREE.LineBasicMaterial({ color: 0x22f3a8 })
+      );
+      coreMesh.add(coreLines);
+
+      // 2. Outer Sharp Icosahedron Cage
+      const cageGeo = new THREE.IcosahedronGeometry(1.75, 0);
+      const cageEdges = new THREE.EdgesGeometry(cageGeo);
+      const cageLines = new THREE.LineSegments(
+        cageEdges,
+        new THREE.LineBasicMaterial({ color: 0x38bdf8 })
+      );
+      rig.add(cageLines);
+
+      // 3. Sharp Orbital Diamond Nodes at Vertices
+      const nodeGeo = new THREE.OctahedronGeometry(0.14, 0);
+      const nodeMat = new THREE.MeshBasicMaterial({ color: 0xe879f9 });
+      const posAttr = cageGeo.attributes.position;
+      const seen = new Set();
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i).toFixed(2);
+        const vy = posAttr.getY(i).toFixed(2);
+        const vz = posAttr.getZ(i).toFixed(2);
+        const key = `${vx},${vy},${vz}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          const node = new THREE.Mesh(nodeGeo, nodeMat);
+          node.position.set(parseFloat(vx), parseFloat(vy), parseFloat(vz));
+          cageLines.add(node);
+        }
+      }
+
+      // 4. Crisp Geometric Orbital Ring
+      const ringGeo = new THREE.TorusGeometry(2.15, 0.025, 4, 6);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xa78bfa });
+      const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+      ringMesh.rotation.x = Math.PI / 3;
+      rig.add(ringMesh);
+
+      // Motion-Sensing State (Pointer + DeviceOrientation Gyroscope + Drag)
+      let targetRotX = 0.25;
+      let targetRotY = -0.35;
+      let isDragging = false;
+      let prevX = 0;
+      let prevY = 0;
+      let dragOffsetX = 0;
+      let dragOffsetY = 0;
+
+      const telemetryEl = document.getElementById('motionTelemetryReadout');
+
+      const updateTelemetry = (rx, ry, source) => {
+        if (telemetryEl) {
+          telemetryEl.textContent = `${source} // X:${rx.toFixed(2)} Y:${ry.toFixed(2)}`;
+        }
+      };
+
+      const onPointerMove = (e) => {
+        if (isDragging) {
+          const dx = e.clientX - prevX;
+          const dy = e.clientY - prevY;
+          dragOffsetY += dx * 0.01;
+          dragOffsetX += dy * 0.01;
+          prevX = e.clientX;
+          prevY = e.clientY;
+        }
+        const nx = (e.clientX / window.innerWidth) * 2 - 1;
+        const ny = (e.clientY / window.innerHeight) * 2 - 1;
+        targetRotY = nx * 1.15 + dragOffsetY;
+        targetRotX = ny * 0.95 + dragOffsetX;
+        updateTelemetry(targetRotX, targetRotY, 'SENSOR:POINTER');
+      };
+
+      const onPointerDown = (e) => {
+        isDragging = true;
+        prevX = e.clientX;
+        prevY = e.clientY;
+      };
+
+      const onPointerUp = () => {
+        isDragging = false;
+      };
+
+      const onDeviceOrientation = (e) => {
+        if (e.beta === null || e.gamma === null) return;
+        state.gyroActive = true;
+        const gx = THREE.MathUtils.clamp((e.beta - 45) / 45, -1, 1);
+        const gy = THREE.MathUtils.clamp(e.gamma / 45, -1, 1);
+        targetRotX = gx * 1.1 + dragOffsetX;
+        targetRotY = gy * 1.2 + dragOffsetY;
+        updateTelemetry(targetRotX, targetRotY, 'SENSOR:GYRO');
+      };
+
+      window.addEventListener('pointermove', onPointerMove);
+      container.addEventListener('pointerdown', onPointerDown);
+      window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('deviceorientation', onDeviceOrientation);
+
+      const onResize = () => {
+        if (!container || !threeRenderer) return;
+        const w = container.clientWidth || 380;
+        const h = container.clientHeight || 340;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      };
+      window.addEventListener('resize', onResize);
+
+      let clock = 0;
+      function animate() {
+        threeAnimFrame = requestAnimationFrame(animate);
+        clock += 0.012;
+
+        // Smooth inertial damping toward motion sensor target
+        rig.rotation.x += (targetRotX - rig.rotation.x) * 0.08;
+        rig.rotation.y += (targetRotY - rig.rotation.y) * 0.08;
+
+        // Continuous counter-rotation of internal sharp geometries
+        coreMesh.rotation.y = clock * 0.75;
+        coreMesh.rotation.z = Math.sin(clock * 0.6) * 0.25;
+        cageLines.rotation.y = -clock * 0.35;
+        ringMesh.rotation.z = clock * 0.5;
+
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+
+    function requestMotionSensor() {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        DeviceOrientationEvent.requestPermission()
+          .then(res => {
+            if (res === 'granted') {
+              state.gyroActive = true;
+              const btn = document.getElementById('gyroEnableBtn');
+              if (btn) btn.textContent = 'GYRO SENSOR ACTIVE ✓';
+            }
+          })
+          .catch(() => {});
+      } else {
+        const btn = document.getElementById('gyroEnableBtn');
+        if (btn) btn.textContent = 'POINTER + GYRO LIVE ✓';
+      }
+    }
+
+    function computeSimScore() {
+      const cScore = Math.min(100, Math.round((state.simCommits / 200) * 100));
+      const weighted = Math.round(cScore * 0.3 + state.simTests * 0.35 + state.simDepth * 0.35);
+      return Math.min(99, Math.max(40, weighted));
+    }
+
+    function updateSim(key, val) {
+      state[key] = Number(val);
+      render();
+    }
+
+    function runLiveAudit() {
+      const repoInput = document.getElementById('repoNameInput');
+      const repoName = repoInput && repoInput.value.trim() ? repoInput.value.trim() : 'aaryankasaudhan91-dev/FLoodDynamics';
+      state.auditRunning = true;
+      render();
+
+      setTimeout(() => {
+        const randomHex = Array.from({ length: 8 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+        const newScore = Math.floor(89 + Math.random() * 9);
+        state.credentials.unshift({
+          id: 'VRV-2026-' + Math.floor(1000 + Math.random() * 9000),
+          title: repoName,
+          category: 'LIVE AST & COMMIT ENTROPY AUDIT',
+          score: newScore,
+          accent: 'emerald',
+          hash: `0x${randomHex}...e49a10c2`,
+          stack: ['AST Verified', 'Commit Signed', 'Zero-Boilerplate Check'],
+          verifiedAt: 'JUST NOW • IST',
+          auditor: 'VERVE-LIVE-NODE-01'
+        });
+        state.auditRunning = false;
+        render();
+      }, 900);
+    }
+
+    function verifyHash() {
+      const val = document.getElementById('hashCheckInput')?.value.trim() || state.hashInput;
+      state.hashInput = val;
+      const isValid = val.startsWith('0x') && val.length >= 12;
+      state.hashResult = isValid
+        ? { valid: true, msg: 'SIGNATURE AUTHENTIC // ANCHORED TO VERVE MERKLE ROOT #40912' }
+        : { valid: false, msg: 'INVALID DIGEST FORMAT // EXPECTED 0x-PREFIXED SHA-256 HASH' };
+      render();
+    }
+
+    function copyPassportUrl() {
+      const url = 'https://verve.verify/passport/aaryan-kasaudhan';
+      if (navigator.clipboard) navigator.clipboard.writeText(url);
+      const btn = document.getElementById('copyUrlBtn');
+      if (btn) {
+        btn.textContent = 'COPIED TO CLIPBOARD ✓';
+        setTimeout(() => { btn.textContent = 'COPY PASSPORT URL'; }, 1800);
+      }
+    }
+
+    function renderHome() {
+      const simScore = computeSimScore();
+      const stakeholderSpecs = {
+        candidate: {
+          tag: 'FOR DEVELOPERS & STUDENTS',
+          accent: 'emerald',
+          headline: 'Turn Raw GitHub Commits & Hackathon Builds into Cryptographic Proof.',
+          points: [
+            'AST-level code originality & architectural complexity scoring—zero inflated resume buzzwords.',
+            'Instant SHA-256 Verifiable Skill Passports ready for technical recruiters and campus placements.',
+            'Selective zero-knowledge disclosure: prove system mastery without exposing private client source code.'
+          ]
+        },
+        recruiter: {
+          tag: 'FOR HIRING TEAMS & CTOs',
+          accent: 'cyan',
+          headline: 'Eliminate Resume Fraud with Deterministic Multi-Agent Telemetry.',
+          points: [
+            'Filter engineering pipelines by verified architectural depth, test coverage, and commit velocity.',
+            'One-click SHA-256 hash verification against immutable VERVE Merkle roots.',
+            'Cut technical screening overhead by 68% with pre-audited repository evidence.'
+          ]
+        },
+        verifier: {
+          tag: 'FOR UNIVERSITIES & HACKATHON ORGANISERS',
+          accent: 'violet',
+          headline: 'Issue Tamper-Proof Academic & Competition Credentials at Scale.',
+          points: [
+            'Co-sign hackathon wins, internship completions, and B.Tech capstone evaluations on-chain.',
+            'Institutional cryptographic keys prevent forged certificates and unauthorized badge claims.',
+            'Direct REST & webhook integration with campus placement cells.'
+          ]
+        }
+      }[state.stakeholder];
+
+      return `
+        <!-- 3D Sharp Hero Section -->
+        <section class="grid lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-7 space-y-6">
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-400 text-slate-950 border-2 border-[var(--border)] shadow-[4px_4px_0px_var(--shadow-hard)] font-mono text-xs font-bold uppercase">
+              <span>■</span>
+              <span>CRYPTOGRAPHIC EMPLOYABILITY ENGINE</span>
+            </div>
+
+            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.04] uppercase">
+              Proof of Skill.<br/>
+              <span class="bg-sky-500 text-slate-950 px-2 inline-block border-2 border-[var(--border)] shadow-[5px_5px_0px_var(--shadow-hard)] mt-1">Zero Resume</span><br/>
+              <span class="mt-1 inline-block">Guesswork.</span>
+            </h1>
+
+            <p class="text-base sm:text-lg text-[var(--ink-muted)] max-w-2xl leading-relaxed font-medium">
+              <strong>VERVE</strong> (Verified Employability & Recruitment Verification Engine) audits real software repositories, system architecture, and institutional credentials using multi-agent telemetry—minting sharp, verifiable SHA-256 skill passports.
+            </p>
+
+            <div class="flex flex-wrap gap-4 pt-2">
+              <button onclick="navigate('dashboard')" class="sharp-btn px-6 py-3.5 bg-emerald-400 text-slate-950 text-sm flex items-center gap-2">
+                <span>OPEN AUDIT WORKSPACE</span>
+                <span>→</span>
+              </button>
+              <button onclick="navigate('passport')" class="sharp-btn px-6 py-3.5 bg-[var(--surface)] text-[var(--ink)] text-sm flex items-center gap-2">
+                <span>INSPECT LIVE PASSPORT</span>
+                <span>◈</span>
+              </button>
+            </div>
+
+            <!-- Hard Metric Strip -->
+            <div class="grid grid-cols-3 gap-3 pt-4">
+              <div class="sharp-box p-3.5">
+                <div class="font-mono text-xs text-[var(--ink-muted)]">AUDIT AGENTS</div>
+                <div class="font-display font-bold text-2xl sm:text-3xl mt-1">06 NODES</div>
+              </div>
+              <div class="sharp-box-cyan p-3.5">
+                <div class="font-mono text-xs text-[var(--ink-muted)]">PROOF STANDARD</div>
+                <div class="font-display font-bold text-2xl sm:text-3xl mt-1">SHA-256</div>
+              </div>
+              <div class="sharp-box-violet p-3.5">
+                <div class="font-mono text-xs text-[var(--ink-muted)]">FALSE POSITIVES</div>
+                <div class="font-display font-bold text-2xl sm:text-3xl mt-1">&lt; 0.4%</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Three.js Motion-Sensing 3D Object Card -->
+          <div class="lg:col-span-5">
+            <div class="bg-slate-950 text-white border-2 border-[var(--border)] shadow-[12px_12px_0px_var(--accent-cyan)] p-5 sm:p-6 relative">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3 font-mono text-xs">
+                <span class="text-emerald-400 font-bold">● THREE.JS // MOTION-3D</span>
+                <span id="motionTelemetryReadout" class="text-slate-400">SENSOR:ACTIVE</span>
+              </div>
+
+              <!-- Live WebGL 3D Viewport -->
+              <div id="threeCanvasWrap" class="w-full h-[320px] sm:h-[340px] bg-[radial-gradient(circle_at_center,#0f172a_0%,#020617_100%)] border border-slate-800 relative overflow-hidden"></div>
+
+              <div class="mt-4 flex items-center justify-between gap-2 border-t border-slate-800 pt-3 font-mono text-xs">
+                <span class="text-slate-400 text-[11px]">MOVE CURSOR / DRAG / TILT</span>
+                <button id="gyroEnableBtn" onclick="requestMotionSensor()" class="px-2.5 py-1 bg-sky-500 text-slate-950 font-bold text-[11px] uppercase hover:bg-sky-400 transition-colors">
+                  CALIBRATE SENSOR
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Stakeholder 3-Facet Switcher -->
+        <section class="mt-16">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+            <div>
+              <div class="font-mono text-xs uppercase font-bold text-sky-600 dark:text-sky-400">// TRI-ACTOR ARCHITECTURE</div>
+              <h2 class="text-2xl sm:text-3xl font-bold uppercase mt-1">Engineered for Every Verification Node</h2>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="state.stakeholder='candidate'; render();" class="sharp-btn px-4 py-2 text-xs ${state.stakeholder === 'candidate' ? 'bg-emerald-400 text-slate-950' : 'bg-[var(--surface)] text-[var(--ink)]'}">01. CANDIDATES</button>
+              <button onclick="state.stakeholder='recruiter'; render();" class="sharp-btn px-4 py-2 text-xs ${state.stakeholder === 'recruiter' ? 'bg-sky-400 text-slate-950' : 'bg-[var(--surface)] text-[var(--ink)]'}">02. RECRUITERS</button>
+              <button onclick="state.stakeholder='verifier'; render();" class="sharp-btn px-4 py-2 text-xs ${state.stakeholder === 'verifier' ? 'bg-purple-400 text-slate-950' : 'bg-[var(--surface)] text-[var(--ink)]'}">03. INSTITUTIONS</button>
+            </div>
+          </div>
+
+          <div class="sharp-box-${stakeholderSpecs.accent} p-6 sm:p-8 grid md:grid-cols-12 gap-6 items-center">
+            <div class="md:col-span-7 space-y-4">
+              <span class="inline-block px-2.5 py-1 border-2 border-[var(--border)] bg-[var(--surface-alt)] font-mono text-xs font-bold">${stakeholderSpecs.tag}</span>
+              <h3 class="text-2xl sm:text-3xl font-bold leading-tight">${stakeholderSpecs.headline}</h3>
+              <ul class="space-y-3 pt-2">
+                ${stakeholderSpecs.points.map(pt => `
+                  <li class="flex items-start gap-3 text-sm sm:text-base">
+                    <span class="mt-1 w-4 h-4 shrink-0 bg-emerald-400 border-2 border-[var(--border)] inline-block"></span>
+                    <span>${pt}</span>
+                  </li>
+                `).join('')}
+              </ul>
+            </div>
+            <div class="md:col-span-5 bg-[var(--surface-alt)] border-2 border-[var(--border)] p-5 space-y-4">
+              <div class="font-mono text-xs font-bold uppercase border-b-2 border-[var(--border)] pb-2 flex justify-between">
+                <span>PIPELINE TELEMETRY</span>
+                <span>VERIFIED</span>
+              </div>
+              <div class="space-y-2.5 font-mono text-xs">
+                <div class="flex justify-between p-2 bg-[var(--surface)] border border-[var(--border)]">
+                  <span>01. AST Graph Parser</span>
+                  <span class="text-emerald-600 dark:text-emerald-400 font-bold">PASS</span>
+                </div>
+                <div class="flex justify-between p-2 bg-[var(--surface)] border border-[var(--border)]">
+                  <span>02. Commit Authorship Check</span>
+                  <span class="text-sky-600 dark:text-sky-400 font-bold">99.2%</span>
+                </div>
+                <div class="flex justify-between p-2 bg-[var(--surface)] border border-[var(--border)]">
+                  <span>03. Merkle Root Anchor</span>
+                  <span class="text-purple-600 dark:text-purple-400 font-bold">SEALED</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Interactive 3D Sharp Trust-Score Calibrator -->
+        <section class="mt-16 grid lg:grid-cols-12 gap-8 items-stretch">
+          <div class="lg:col-span-7 sharp-box p-6 sm:p-8 flex flex-col justify-between">
+            <div>
+              <div class="font-mono text-xs uppercase font-bold text-purple-600 dark:text-purple-400">// INTERACTIVE SCORING SIMULATOR</div>
+              <h2 class="text-2xl sm:text-3xl font-bold uppercase mt-1">Calibrate VERVE Trust Index</h2>
+              <p class="text-sm text-[var(--ink-muted)] mt-2">Adjust repository telemetry signals below to inspect how VERVE computes a deterministic employability rating.</p>
+            </div>
+
+            <div class="space-y-6 my-8">
+              <div>
+                <div class="flex justify-between font-mono text-xs font-bold mb-2">
+                  <span>VERIFIED COMMIT VELOCITY (90D)</span>
+                  <span>${state.simCommits} COMMITS</span>
+                </div>
+                <input type="range" min="20" max="200" value="${state.simCommits}" oninput="updateSim('simCommits', this.value)" class="w-full accent-emerald-500 cursor-pointer" />
+              </div>
+
+              <div>
+                <div class="flex justify-between font-mono text-xs font-bold mb-2">
+                  <span>AUTOMATED TEST & CI COVERAGE</span>
+                  <span>${state.simTests}%</span>
+                </div>
+                <input type="range" min="30" max="100" value="${state.simTests}" oninput="updateSim('simTests', this.value)" class="w-full accent-sky-500 cursor-pointer" />
+              </div>
+
+              <div>
+                <div class="flex justify-between font-mono text-xs font-bold mb-2">
+                  <span>SYSTEM ARCHITECTURE COMPLEXITY</span>
+                  <span>${state.simDepth} / 100</span>
+                </div>
+                <input type="range" min="35" max="100" value="${state.simDepth}" oninput="updateSim('simDepth', this.value)" class="w-full accent-purple-500 cursor-pointer" />
+              </div>
+            </div>
+
+            <div class="font-mono text-xs text-[var(--ink-muted)] border-t-2 border-[var(--border)] pt-3">
+              FORMULA: <span class="text-[var(--ink)] font-bold">0.30(CommitVelocity) + 0.35(TestCoverage) + 0.35(AST_Depth)</span>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 sharp-box-emerald p-6 sm:p-8 flex flex-col justify-between bg-[var(--surface)]">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-bold uppercase px-2.5 py-1 bg-emerald-400 text-slate-950 border-2 border-[var(--border)]">LIVE OUTPUT</span>
+              <span class="font-mono text-xs">NODE #Mumbai-01</span>
+            </div>
+
+            <div class="my-8 text-center">
+              <div class="font-mono text-xs uppercase text-[var(--ink-muted)]">COMPOSITE VERVE INDEX</div>
+              <div class="font-display font-bold text-7xl sm:text-8xl mt-2 tracking-tighter">${simScore}<span class="text-3xl text-emerald-500">/100</span></div>
+              <div class="inline-block mt-3 px-4 py-1.5 border-2 border-[var(--border)] bg-[var(--surface-alt)] font-mono text-xs font-bold">
+                TIER: ${simScore >= 90 ? 'DIAMOND SHARP (TOP 2%)' : simScore >= 78 ? 'PLATINUM SHARP (TOP 10%)' : 'VERIFIED BUILDER'}
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="razor-track">
+                <div class="razor-fill bg-gradient-to-r from-emerald-400 via-sky-500 to-purple-600" style="width: ${simScore}%"></div>
+              </div>
+              <div class="flex justify-between font-mono text-[11px] text-[var(--ink-muted)]">
+                <span>00</span>
+                <span>THRESHOLD: 75</span>
+                <span>100</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderDashboard() {
+      const filteredCandidates = state.candidates.filter(c => {
+        const q = state.searchFilter.toLowerCase();
+        const matchesQuery = !q || c.name.toLowerCase().includes(q) || c.skills.some(s => s.toLowerCase().includes(q)) || c.role.toLowerCase().includes(q);
+        return matchesQuery && c.trustScore >= state.minTrustFilter;
+      });
+
+      return `
+        <div class="space-y-8">
+          <div class="sharp-box p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div class="font-mono text-xs font-bold text-sky-600 dark:text-sky-400">// MULTI-ROLE VERIFICATION WORKSPACE</div>
+              <h1 class="text-3xl font-bold uppercase mt-1">VERVE Audit & Discovery Console</h1>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="state.workspaceRole='candidate'; render();" class="sharp-btn px-4 py-2.5 text-xs ${state.workspaceRole === 'candidate' ? 'bg-emerald-400 text-slate-950' : 'bg-[var(--surface)] text-[var(--ink)]'}">CANDIDATE STUDIO</button>
+              <button onclick="state.workspaceRole='recruiter'; render();" class="sharp-btn px-4 py-2.5 text-xs ${state.workspaceRole === 'recruiter' ? 'bg-sky-400 text-slate-950' : 'bg-[var(--surface)] text-[var(--ink)]'}">RECRUITER RADAR</button>
+            </div>
+          </div>
+
+          ${state.workspaceRole === 'candidate' ? `
+            <div class="sharp-box-emerald p-6 sm:p-8">
+              <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+                <div class="flex-1 space-y-2">
+                  <span class="px-2.5 py-1 bg-emerald-400 text-slate-950 border-2 border-[var(--border)] font-mono text-xs font-bold">MINT NEW PROOF-OF-SKILL</span>
+                  <h2 class="text-2xl font-bold uppercase pt-1">Run Multi-Agent Repository Audit</h2>
+                  <p class="text-sm text-[var(--ink-muted)]">Connect any public or OAuth-authorized GitHub repository to generate a timestamped SHA-256 skill attestation.</p>
+                  <div class="pt-2 flex flex-col sm:flex-row gap-3">
+                    <input id="repoNameInput" type="text" value="aaryankasaudhan91-dev/FLoodDynamics" placeholder="owner/repository" class="flex-1 px-4 py-3 border-2 border-[var(--border)] bg-[var(--surface-alt)] font-mono text-sm focus:outline-none" />
+                    <button onclick="runLiveAudit()" class="sharp-btn px-6 py-3 bg-emerald-400 text-slate-950 text-xs shrink-0">
+                      ${state.auditRunning ? 'AUDITING AST NODES...' : 'EXECUTE AUDIT & MINT ↗'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-xl uppercase">Verified Repository Proofs (${state.credentials.length})</h3>
+                <span class="font-mono text-xs text-[var(--ink-muted)]">HANDLE: @aaryankasaudhan91-dev</span>
+              </div>
+              <div class="grid md:grid-cols-3 gap-6">
+                ${state.credentials.map(cred => `
+                  <div class="sharp-box-${cred.accent} sharp-interactive p-5 flex flex-col justify-between">
+                    <div>
+                      <div class="flex items-center justify-between gap-2 font-mono text-xs">
+                        <span class="font-bold px-2 py-0.5 border border-[var(--border)] bg-[var(--surface-alt)]">${cred.id}</span>
+                        <span class="font-bold text-emerald-600 dark:text-emerald-400">SCORE: ${cred.score}/100</span>
+                      </div>
+                      <h4 class="font-display font-bold text-lg mt-3 leading-snug">${cred.title}</h4>
+                      <div class="font-mono text-[11px] text-[var(--ink-muted)] mt-1">${cred.category}</div>
+
+                      <div class="flex flex-wrap gap-1.5 mt-4">
+                        ${cred.stack.map(s => `<span class="px-2 py-0.5 text-[11px] font-mono border border-[var(--border)] bg-[var(--surface-alt)]">${s}</span>`).join('')}
+                      </div>
+                    </div>
+
+                    <div class="mt-6 pt-3 border-t-2 border-[var(--border)] font-mono text-[11px] space-y-1">
+                      <div class="flex justify-between">
+                        <span class="text-[var(--ink-muted)]">HASH:</span>
+                        <span class="font-bold">${cred.hash}</span>
+                      </div>
+                      <div class="flex justify-between">
+                        <span class="text-[var(--ink-muted)]">STAMP:</span>
+                        <span>${cred.verifiedAt}</span>
+                      </div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : `
+            <div class="grid lg:grid-cols-12 gap-6">
+              <div class="lg:col-span-7 sharp-box-cyan p-6 space-y-4">
+                <h2 class="text-xl font-bold uppercase">Filter Verified Talent Pipeline</h2>
+                <div class="grid sm:grid-cols-3 gap-3">
+                  <input type="text" value="${state.searchFilter}" oninput="state.searchFilter=this.value; render();" placeholder="Search skill, role, name..." class="sm:col-span-2 px-3.5 py-2.5 border-2 border-[var(--border)] bg-[var(--surface-alt)] font-mono text-xs focus:outline-none" />
+                  <select onchange="state.minTrustFilter=Number(this.value); render();" class="px-3 py-2.5 border-2 border-[var(--border)] bg-[var(--surface-alt)] font-mono text-xs font-bold">
+                    <option value="80" ${state.minTrustFilter === 80 ? 'selected' : ''}>MIN SCORE: 80+</option>
+                    <option value="90" ${state.minTrustFilter === 90 ? 'selected' : ''}>MIN SCORE: 90+</option>
+                    <option value="94" ${state.minTrustFilter === 94 ? 'selected' : ''}>MIN SCORE: 94+</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="lg:col-span-5 sharp-box-violet p-6 space-y-3">
+                <h2 class="text-xl font-bold uppercase">Instant SHA-256 Digest Verifier</h2>
+                <div class="flex gap-2">
+                  <input id="hashCheckInput" type="text" value="${state.hashInput}" class="flex-1 px-3 py-2 border-2 border-[var(--border)] bg-[var(--surface-alt)] font-mono text-xs focus:outline-none" />
+                  <button onclick="verifyHash()" class="sharp-btn px-4 py-2 bg-purple-400 text-slate-950 text-xs">VERIFY</button>
+                </div>
+                ${state.hashResult ? `
+                  <div class="p-2.5 border-2 border-[var(--border)] font-mono text-xs font-bold ${state.hashResult.valid ? 'bg-emerald-400 text-slate-950' : 'bg-rose-500 text-white'}">
+                    ${state.hashResult.msg}
+                  </div>
+                ` : `<div class="font-mono text-[11px] text-[var(--ink-muted)]">Paste any VERVE passport digest to check Merkle inclusion.</div>`}
+              </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-6">
+              ${filteredCandidates.map(cand => `
+                <div class="sharp-box-${cand.accent} sharp-interactive p-6 flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-start justify-between gap-4">
+                      <div>
+                        <span class="px-2 py-0.5 bg-[var(--surface-alt)] border border-[var(--border)] font-mono text-[10px] font-bold">${cand.tier}</span>
+                        <h3 class="text-2xl font-bold mt-2">${cand.name}</h3>
+                        <div class="text-sm font-semibold text-[var(--ink-muted)]">${cand.role}</div>
+                        <div class="font-mono text-xs text-[var(--ink-muted)] mt-0.5">${cand.college}</div>
+                      </div>
+                      <div class="text-right border-2 border-[var(--border)] px-3 py-2 bg-[var(--surface-alt)]">
+                        <div class="font-mono text-[10px]">TRUST</div>
+                        <div class="font-display font-bold text-3xl leading-none mt-0.5">${cand.trustScore}</div>
+                      </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-1.5 mt-4">
+                      ${cand.skills.map(sk => `<span class="px-2.5 py-1 border border-[var(--border)] bg-[var(--surface-alt)] font-mono text-xs font-bold">${sk}</span>`).join('')}
+                    </div>
+                  </div>
+
+                  <div class="mt-6 pt-4 border-t-2 border-[var(--border)] flex items-center justify-between gap-2">
+                    <span class="font-mono text-xs text-[var(--ink-muted)]">${cand.verifiedRepos} AUDITED REPOS • ${cand.hash}</span>
+                    <button onclick="navigate('passport')" class="sharp-btn px-3 py-1.5 bg-[var(--ink)] text-[var(--surface)] text-xs">PASSPORT →</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderPassport() {
+      return `
+        <div class="max-w-4xl mx-auto space-y-8">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div class="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">// PUBLIC CRYPTOGRAPHIC IDENTITY</div>
+              <h1 class="text-3xl font-bold uppercase mt-1">Verified Skill Passport</h1>
+            </div>
+            <div class="flex gap-3">
+              <button id="copyUrlBtn" onclick="copyPassportUrl()" class="sharp-btn px-4 py-2.5 bg-sky-400 text-slate-950 text-xs">COPY PASSPORT URL</button>
+              <button onclick="window.print()" class="sharp-btn px-4 py-2.5 bg-[var(--surface)] text-[var(--ink)] text-xs">PRINT CERTIFICATE</button>
+            </div>
+          </div>
+
+          <div class="sharp-box-lg p-6 sm:p-10 relative overflow-hidden">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b-2 border-[var(--border)] pb-6">
+              <div class="flex items-center gap-4">
+                <div class="w-16 h-16 bg-slate-950 border-2 border-[var(--border)] shadow-[4px_4px_0px_var(--accent-emerald)] flex items-center justify-center font-display font-bold text-2xl text-emerald-400">
+                  AK
+                </div>
+                <div>
+                  <div class="inline-flex items-center gap-2 px-2.5 py-0.5 bg-emerald-400 text-slate-950 border border-[var(--border)] font-mono text-[11px] font-bold">
+                    <span>✓ IDENTITY & GITHUB OAUTH VERIFIED</span>
+                  </div>
+                  <h2 class="text-3xl font-bold mt-1.5">Aaryan Rajkumar Kasaudhan</h2>
+                  <p class="font-mono text-xs text-[var(--ink-muted)] mt-0.5">B.Tech CSE (AI & ML) • Lokmanya Tilak College of Engineering • @aaryankasaudhan91-dev</p>
+                </div>
+              </div>
+
+              <div class="border-2 border-[var(--border)] bg-[var(--surface-alt)] p-4 text-center shrink-0">
+                <div class="font-mono text-[10px] uppercase">VERVE TRUST SCORE</div>
+                <div class="font-display font-bold text-5xl text-emerald-600 dark:text-emerald-400">95</div>
+                <div class="font-mono text-[10px] font-bold mt-1">DIAMOND SHARP</div>
+              </div>
+            </div>
+
+            <div class="grid sm:grid-cols-3 gap-4 my-6">
+              <div class="border-2 border-[var(--border)] p-4 bg-[var(--surface-alt)]">
+                <div class="font-mono text-xs text-[var(--ink-muted)]">FULL-STACK & AI SYSTEMS</div>
+                <div class="font-display font-bold text-2xl mt-1">96 / 100</div>
+                <div class="razor-track mt-2"><div class="razor-fill bg-emerald-500" style="width:96%"></div></div>
+              </div>
+              <div class="border-2 border-[var(--border)] p-4 bg-[var(--surface-alt)]">
+                <div class="font-mono text-xs text-[var(--ink-muted)]">CLOUD & DATA PIPELINES</div>
+                <div class="font-display font-bold text-2xl mt-1">93 / 100</div>
+                <div class="razor-track mt-2"><div class="razor-fill bg-sky-500" style="width:93%"></div></div>
+              </div>
+              <div class="border-2 border-[var(--border)] p-4 bg-[var(--surface-alt)]">
+                <div class="font-mono text-xs text-[var(--ink-muted)]">CODE ORIGINALITY (AST)</div>
+                <div class="font-display font-bold text-2xl mt-1">97 / 100</div>
+                <div class="razor-track mt-2"><div class="razor-fill bg-purple-600" style="width:97%"></div></div>
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <h3 class="font-mono text-xs font-bold uppercase tracking-wider">ANCHORED CREDENTIAL ATTESTATIONS</h3>
+              ${state.credentials.map(c => `
+                <div class="border-2 border-[var(--border)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--surface)]">
+                  <div>
+                    <div class="font-mono text-xs font-bold text-sky-600 dark:text-sky-400">${c.id} • ${c.auditor}</div>
+                    <div class="font-display font-bold text-lg">${c.title}</div>
+                  </div>
+                  <div class="font-mono text-xs sm:text-right">
+                    <div class="font-bold">DIGEST: ${c.hash}</div>
+                    <div class="text-[var(--ink-muted)]">${c.verifiedAt}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="mt-8 pt-4 border-t-2 border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-mono text-xs text-[var(--ink-muted)]">
+              <span>PASSPORT URI: https://verve.verify/passport/aaryan-kasaudhan</span>
+              <span class="font-bold text-[var(--ink)]">MERKLE ROOT: 0x9F84...EF0</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSettings() {
+      return `
+        <div class="max-w-3xl mx-auto space-y-6">
+          <div class="sharp-box p-6">
+            <div class="font-mono text-xs font-bold text-purple-600 dark:text-purple-400">// SYSTEM & ZERO-KNOWLEDGE CONTROLS</div>
+            <h1 class="text-3xl font-bold uppercase mt-1">Engine Configuration</h1>
+          </div>
+
+          <div class="sharp-box-cyan p-6 space-y-5">
+            <h2 class="text-xl font-bold uppercase border-b-2 border-[var(--border)] pb-2">01. Visual Surface Mode</h2>
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="font-bold">3D Sharp High-Contrast Theme</div>
+                <div class="text-sm text-[var(--ink-muted)]">Switch between Crisp Daylight Grid and Midnight Neon Edge.</div>
+              </div>
+              <button onclick="toggleTheme()" class="sharp-btn px-4 py-2 bg-sky-400 text-slate-950 text-xs">
+                ${state.dark ? 'SWITCH TO LIGHT GRID' : 'SWITCH TO DARK EDGE'}
+              </button>
+            </div>
+          </div>
+
+          <div class="sharp-box-emerald p-6 space-y-4">
+            <h2 class="text-xl font-bold uppercase border-b-2 border-[var(--border)] pb-2">02. Connected Attestation Sources</h2>
+            <div class="flex items-center justify-between p-3 border-2 border-[var(--border)] bg-[var(--surface-alt)]">
+              <div>
+                <div class="font-bold font-mono text-sm">GitHub OAuth (@aaryankasaudhan91-dev)</div>
+                <div class="text-xs text-[var(--ink-muted)]">Read-only AST & commit signature scope active</div>
+              </div>
+              <span class="px-2.5 py-1 bg-emerald-400 text-slate-950 border border-[var(--border)] font-mono text-xs font-bold">CONNECTED</span>
+            </div>
+            <div class="flex items-center justify-between p-3 border-2 border-[var(--border)] bg-[var(--surface-alt)]">
+              <div>
+                <div class="font-bold font-mono text-sm">Institutional Issuer Node (LTCE Navi Mumbai)</div>
+                <div class="text-xs text-[var(--ink-muted)]">Academic transcript & hackathon co-signing enabled</div>
+              </div>
+              <span class="px-2.5 py-1 bg-emerald-400 text-slate-950 border border-[var(--border)] font-mono text-xs font-bold">VERIFIED</span>
+            </div>
+          </div>
+
+          <div class="sharp-box-violet p-6 space-y-4">
+            <h2 class="text-xl font-bold uppercase border-b-2 border-[var(--border)] pb-2">03. Zero-Knowledge Disclosure Rules</h2>
+            <label class="flex items-center justify-between p-3 border-2 border-[var(--border)] cursor-pointer">
+              <span class="text-sm font-semibold">Expose AST complexity metrics without revealing private repository source code</span>
+              <input type="checkbox" checked class="w-5 h-5 accent-purple-600" />
+            </label>
+            <label class="flex items-center justify-between p-3 border-2 border-[var(--border)] cursor-pointer">
+              <span class="text-sm font-semibold">Allow verified recruiters to validate SHA-256 passport hashes via public API</span>
+              <input type="checkbox" checked class="w-5 h-5 accent-purple-600" />
+            </label>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLegal() {
+      return `
+        <div class="max-w-4xl mx-auto grid md:grid-cols-2 gap-8">
+          <div class="sharp-box-emerald p-6 sm:p-8 space-y-4">
+            <span class="px-2.5 py-1 bg-emerald-400 text-slate-950 border-2 border-[var(--border)] font-mono text-xs font-bold">PRIVACY PROTOCOL</span>
+            <h2 class="text-2xl font-bold uppercase">Zero-Retention Code Auditing</h2>
+            <p class="text-sm text-[var(--ink-muted)] leading-relaxed">
+              VERVE parses Abstract Syntax Trees (AST) and git commit signatures in ephemeral memory sandboxes. Proprietary source code is never stored, indexed for LLM training, or exposed to third-party recruiters.
+            </p>
+            <ul class="space-y-2 text-sm font-medium border-t-2 border-[var(--border)] pt-4">
+              <li>■ Only cryptographic SHA-256 digests and normalized skill scores persist in the verification ledger.</li>
+              <li>■ Candidates retain full revocation rights over public passport visibility at any moment.</li>
+            </ul>
+          </div>
+
+          <div class="sharp-box-cyan p-6 sm:p-8 space-y-4">
+            <span class="px-2.5 py-1 bg-sky-400 text-slate-950 border-2 border-[var(--border)] font-mono text-xs font-bold">TERMS OF ATTESTATION</span>
+            <h2 class="text-2xl font-bold uppercase">Cryptographic Integrity & Use</h2>
+            <p class="text-sm text-[var(--ink-muted)] leading-relaxed">
+              Every VERVE credential carries a deterministic audit timestamp and engine version signature. Attempting to spoof commit authorship or replay altered digests invalidates Merkle root verification.
+            </p>
+            <ul class="space-y-2 text-sm font-medium border-t-2 border-[var(--border)] pt-4">
+              <li>■ Institutional issuers are cryptographically bound to their issued hackathon and academic certificates.</li>
+              <li>■ Recruiters agree to evaluate VERVE Trust Scores alongside holistic human engineering interviews.</li>
+            </ul>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const root = document.getElementById('appRoot');
+      updateNavHighlight();
+
+      if (state.route === 'home') root.innerHTML = renderHome();
+      else if (state.route === 'dashboard') root.innerHTML = renderDashboard();
+      else if (state.route === 'passport') root.innerHTML = renderPassport();
+      else if (state.route === 'settings') root.innerHTML = renderSettings();
+      else if (state.route === 'legal') root.innerHTML = renderLegal();
+
+      if (state.route === 'home') {
+        requestAnimationFrame(initThreeObject);
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
