@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { AuthUser, getApiBaseUrl, verveApi } from "./api/client";
+import { AuthUser, verveApi } from "./api/client";
 
 type PortalRoute =
   | "/"
   | "/login"
   | "/register"
+  | "/privacy"
+  | "/terms"
+  | "/security"
   | "/student/dashboard"
   | "/student/mock-drive"
   | "/tp/dashboard"
@@ -14,23 +17,23 @@ type PortalRoute =
 
 type RegisterType = "student" | "college" | "staff" | "recruiter";
 
-interface StitchRouteMeta {
+interface PortalRouteMeta {
   route: PortalRoute;
   label: string;
-  stitchFile: string;
+  pageFile: string;
   screenId: string;
 }
 
-const STITCH_ROUTES: StitchRouteMeta[] = [
-  { route: "/", label: "Home", stitchFile: "/stitch/home.html", screenId: "ea4b5be0" },
-  { route: "/login", label: "Login", stitchFile: "/stitch/login.html", screenId: "00859dbc" },
-  { route: "/register", label: "Register", stitchFile: "/stitch/register.html", screenId: "84400f1f" },
-  { route: "/student/dashboard", label: "Student", stitchFile: "/stitch/student_dashboard.html", screenId: "3af996af" },
-  { route: "/student/mock-drive", label: "Practice", stitchFile: "/stitch/student_mock_drive.html", screenId: "079c5a28" },
-  { route: "/tp/dashboard", label: "Placement Cell", stitchFile: "/stitch/tp_dashboard.html", screenId: "f078981f" },
-  { route: "/recruiter/candidates", label: "Recruiter", stitchFile: "/stitch/recruiter_candidates.html", screenId: "1ce86aa5" },
-  { route: "/evaluator/review/1", label: "Evaluator", stitchFile: "/stitch/evaluator_review.html", screenId: "ea57c99c" },
-  { route: "/admin/dashboard", label: "Admin", stitchFile: "/stitch/admin_dashboard.html", screenId: "2647db60" }
+const PORTAL_ROUTES: PortalRouteMeta[] = [
+  { route: "/", label: "Home", pageFile: "/stitch/home.html", screenId: "ea4b5be0" },
+  { route: "/login", label: "Login", pageFile: "/stitch/login.html", screenId: "00859dbc" },
+  { route: "/register", label: "Register", pageFile: "/stitch/register.html", screenId: "84400f1f" },
+  { route: "/student/dashboard", label: "Student", pageFile: "/stitch/student_dashboard.html", screenId: "3af996af" },
+  { route: "/student/mock-drive", label: "Practice", pageFile: "/stitch/student_mock_drive.html", screenId: "079c5a28" },
+  { route: "/tp/dashboard", label: "Placement Cell", pageFile: "/stitch/tp_dashboard.html", screenId: "f078981f" },
+  { route: "/recruiter/candidates", label: "Recruiter", pageFile: "/stitch/recruiter_candidates.html", screenId: "1ce86aa5" },
+  { route: "/evaluator/review/1", label: "Evaluator", pageFile: "/stitch/evaluator_review.html", screenId: "ea57c99c" },
+  { route: "/admin/dashboard", label: "Admin", pageFile: "/stitch/admin_dashboard.html", screenId: "2647db60" }
 ];
 
 const USER_ROLES = [
@@ -49,14 +52,87 @@ const REGISTER_TYPES: Array<{ id: RegisterType; title: string; subtitle: string;
   { id: "recruiter", title: "4. Recruiter", subtitle: "Sign up your company for campus hiring", tag: "Company Access" }
 ];
 
+interface InfoPageContent {
+  route: "/privacy" | "/terms" | "/security";
+  tabLabel: string;
+  badge: string;
+  title: string;
+  summary: string;
+  sections: Array<{ heading: string; body: string }>;
+}
+
+const INFO_PAGES: InfoPageContent[] = [
+  {
+    route: "/privacy",
+    tabLabel: "Privacy Policy",
+    badge: "INDIA DPDP ACT 2023 COMPLIANT",
+    title: "Privacy Policy & Data Consent",
+    summary: "Your code, academic records, and personal data stay strictly inside your college silo. Nothing is sold or shared without explicit, revocable consent.",
+    sections: [
+      {
+        heading: "1. Granular Read-Only Consent",
+        body: "Students choose whether to connect GitHub or LeetCode evidence. You can pause, enable, or revoke connector access at any time from your dashboard."
+      },
+      {
+        heading: "2. College-Isolated Data Silos",
+        body: "Each institution operates in its own isolated tenant boundary. Student portfolios and placement records are never mixed across colleges."
+      },
+      {
+        heading: "3. Right to Erasure & Portability",
+        body: "Students and institutions can request full data export or account erasure with verifiable deletion confirmation in the compliance log."
+      }
+    ]
+  },
+  {
+    route: "/terms",
+    tabLabel: "Terms",
+    badge: "PLATFORM RULES & FAIRNESS",
+    title: "Terms of Service",
+    summary: "Clear rules for students, colleges, faculty evaluators, and recruiters to ensure transparent, merit-driven campus hiring.",
+    sections: [
+      {
+        heading: "1. Authentic Skill Evidence",
+        body: "Submissions, project repositories, and lab evaluations must represent original work. Fabricated metrics or tampered records invalidate verification status."
+      },
+      {
+        heading: "2. Human-in-the-Loop Decisions",
+        body: "Automated eligibility and skill checks provide plain-English explanations. Final academic exceptions and placement appeals are always reviewed by T&P officers or faculty."
+      },
+      {
+        heading: "3. Student Appeal Rights",
+        body: "Any student marked ineligible for a campus drive sees exact unmet criteria and may submit a formal review request directly to their college placement cell."
+      }
+    ]
+  },
+  {
+    route: "/security",
+    tabLabel: "Security",
+    badge: "CRYPTOGRAPHIC INTEGRITY",
+    title: "Security Architecture",
+    summary: "Built with tenant-isolated storage, multi-factor authentication for privileged roles, and tamper-evident audit trails.",
+    sections: [
+      {
+        heading: "1. Tamper-Evident Audit Ledger",
+        body: "Critical verification sign-offs, faculty rubric grades, and drive approvals are chained with SHA-256 hashes so unauthorized edits are immediately detectable."
+      },
+      {
+        heading: "2. Row-Level Tenant Isolation & MFA",
+        body: "Placement officers, college admins, and super admins must complete 6-digit MFA verification before accessing institutional dashboards or exporting reports."
+      },
+      {
+        heading: "3. Zero Third-Party Data Brokering",
+        body: "VERVE never sells candidate telemetry to external ad networks or data brokers. Recruiters only view verified skill proofs for authorized campus drives."
+      }
+    ]
+  }
+];
+
 export default function App() {
   const [route, setRoute] = useState<PortalRoute>("/");
   const [darkMode, setDarkMode] = useState(false);
   const [backendStatus, setBackendStatus] = useState<"checking" | "online" | "offline">("checking");
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  // Interactive vs Stitch view on /login & /register
-  const [authViewMode, setAuthViewMode] = useState<"live" | "stitch">("live");
   const [registerType, setRegisterType] = useState<RegisterType>("student");
   const [colleges, setColleges] = useState<Array<{ id: string; name: string; domain: string; status: string }>>([]);
 
@@ -176,7 +252,50 @@ export default function App() {
     refreshPortalData();
   }, [route, token]);
 
-  const activeMeta = STITCH_ROUTES.find((r) => r.route === route) || STITCH_ROUTES[0];
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [route]);
+
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      const data = event.data;
+      if (!data || data.type !== "verve-navigate") return;
+
+      if (data.route === "/register") {
+        if (data.registerType === "student" || data.registerType === "college" || data.registerType === "staff" || data.registerType === "recruiter") {
+          setRegisterType(data.registerType);
+          setRegStatus(null);
+        }
+        if (data.staffRole === "TP_OFFICER" || data.staffRole === "EVALUATOR") {
+          setStaffForm((prev) => ({ ...prev, role: data.staffRole }));
+        }
+        setRoute("/register");
+      } else if (data.route === "/login") {
+        if (user && (!data.role || user.role === data.role)) {
+          routeToRoleHome(user.role);
+          return;
+        }
+        if (data.role) {
+          const matchedRole = USER_ROLES.find((r) => r.role === data.role);
+          if (matchedRole) {
+            setSelectedRole(matchedRole.role);
+            setEmail(matchedRole.email);
+            setMfaChallenge(null);
+            setAuthErr("");
+          }
+        }
+        setRoute("/login");
+      } else if (data.route === "/privacy" || data.route === "/terms" || data.route === "/security" || data.route === "/") {
+        setRoute(data.route);
+      }
+    };
+
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, [user]);
+
+  const activeMeta = PORTAL_ROUTES.find((r) => r.route === route) || PORTAL_ROUTES[0];
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -269,7 +388,57 @@ export default function App() {
 
   const renderLoginWorkspace = () => {
     const activeRoleMeta = USER_ROLES.find((r) => r.role === selectedRole) || USER_ROLES[0];
+    const renderInfoPage = (pageRoute: "/privacy" | "/terms" | "/security") => {
+    const page = INFO_PAGES.find((p) => p.route === pageRoute) || INFO_PAGES[0];
     return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setRoute("/")}
+            className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]"
+          >
+            ← Back to Home
+          </button>
+          <div className="flex flex-wrap gap-2">
+            {INFO_PAGES.map((item) => (
+              <button
+                key={item.route}
+                type="button"
+                onClick={() => setRoute(item.route)}
+                className={`sharp-btn px-3 py-1.5 text-xs font-bold ${
+                  item.route === page.route ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"
+                }`}
+              >
+                {item.tabLabel}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="sharp-card p-6 sm:p-8 space-y-6">
+          <div className="border-b-2 border-[var(--verve-border)] pb-4 space-y-2">
+            <span className="inline-block font-mono text-[11px] font-bold px-2.5 py-0.5 bg-[var(--status-verified-bg)] text-[var(--status-verified-text)] border border-[var(--status-verified-border)]">
+              {page.badge}
+            </span>
+            <h1 className="font-headline font-bold text-2xl sm:text-3xl">{page.title}</h1>
+            <p className="text-sm text-[var(--verve-text-muted)] leading-relaxed">{page.summary}</p>
+          </div>
+
+          <div className="space-y-4">
+            {page.sections.map((sec) => (
+              <div key={sec.heading} className="p-4 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] space-y-1.5">
+                <h2 className="font-headline font-bold text-base">{sec.heading}</h2>
+                <p className="text-sm text-[var(--verve-text-muted)] leading-relaxed">{sec.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -279,38 +448,66 @@ export default function App() {
               <p className="text-sm text-[var(--verve-text-muted)]">Choose your role and enter your credentials.</p>
             </div>
           </div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setAuthViewMode("live")}
-              className={`sharp-btn px-3 py-1.5 text-xs font-bold ${authViewMode === "live" ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"}`}
-            >
-              Interactive Login
-            </button>
-            <button
-              onClick={() => setAuthViewMode("stitch")}
-              className={`sharp-btn px-3 py-1.5 text-xs font-bold ${authViewMode === "stitch" ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"}`}
-            >
-              Stitch Design
-            </button>
-          </div>
         </div>
 
-        {authViewMode === "stitch" ? (
-          <iframe
-            src="/stitch/login.html"
-            title="Stitch Login Design"
-            onLoad={(e) => syncIframeTheme(e.currentTarget)}
-            className="w-full min-h-[820px] border-2 border-[var(--verve-border)] bg-[var(--verve-surface)]"
-          />
-        ) : (
-          <div className="grid md:grid-cols-12 gap-6 items-start">
+        <div className="grid md:grid-cols-12 gap-6 items-start">
             {/* Left: Simple Role Selector */}
             <div className="md:col-span-5 sharp-card p-6 space-y-4">
               <div className="font-mono text-xs font-bold uppercase text-[var(--verve-text-muted)]">1. Select Your Role</div>
               <div className="grid grid-cols-2 gap-2">
                 {USER_ROLES.map((item) => {
                   const active = selectedRole === item.role;
-                  return (
+                  const renderInfoPage = (pageRoute: "/privacy" | "/terms" | "/security") => {
+    const page = INFO_PAGES.find((p) => p.route === pageRoute) || INFO_PAGES[0];
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setRoute("/")}
+            className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]"
+          >
+            ← Back to Home
+          </button>
+          <div className="flex flex-wrap gap-2">
+            {INFO_PAGES.map((item) => (
+              <button
+                key={item.route}
+                type="button"
+                onClick={() => setRoute(item.route)}
+                className={`sharp-btn px-3 py-1.5 text-xs font-bold ${
+                  item.route === page.route ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"
+                }`}
+              >
+                {item.tabLabel}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="sharp-card p-6 sm:p-8 space-y-6">
+          <div className="border-b-2 border-[var(--verve-border)] pb-4 space-y-2">
+            <span className="inline-block font-mono text-[11px] font-bold px-2.5 py-0.5 bg-[var(--status-verified-bg)] text-[var(--status-verified-text)] border border-[var(--status-verified-border)]">
+              {page.badge}
+            </span>
+            <h1 className="font-headline font-bold text-2xl sm:text-3xl">{page.title}</h1>
+            <p className="text-sm text-[var(--verve-text-muted)] leading-relaxed">{page.summary}</p>
+          </div>
+
+          <div className="space-y-4">
+            {page.sections.map((sec) => (
+              <div key={sec.heading} className="p-4 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] space-y-1.5">
+                <h2 className="font-headline font-bold text-base">{sec.heading}</h2>
+                <p className="text-sm text-[var(--verve-text-muted)] leading-relaxed">{sec.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
                     <button
                       key={item.role}
                       type="button"
@@ -338,7 +535,6 @@ export default function App() {
                 <button
                   onClick={() => {
                     setRoute("/register");
-                    setAuthViewMode("live");
                   }}
                   className="font-bold underline text-[var(--verve-primary)]"
                 >
@@ -456,13 +652,62 @@ export default function App() {
               )}
             </div>
           </div>
-        )}
       </div>
     );
   };
 
   const renderRegisterWorkspace = () => {
+    const renderInfoPage = (pageRoute: "/privacy" | "/terms" | "/security") => {
+    const page = INFO_PAGES.find((p) => p.route === pageRoute) || INFO_PAGES[0];
     return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setRoute("/")}
+            className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]"
+          >
+            ← Back to Home
+          </button>
+          <div className="flex flex-wrap gap-2">
+            {INFO_PAGES.map((item) => (
+              <button
+                key={item.route}
+                type="button"
+                onClick={() => setRoute(item.route)}
+                className={`sharp-btn px-3 py-1.5 text-xs font-bold ${
+                  item.route === page.route ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"
+                }`}
+              >
+                {item.tabLabel}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="sharp-card p-6 sm:p-8 space-y-6">
+          <div className="border-b-2 border-[var(--verve-border)] pb-4 space-y-2">
+            <span className="inline-block font-mono text-[11px] font-bold px-2.5 py-0.5 bg-[var(--status-verified-bg)] text-[var(--status-verified-text)] border border-[var(--status-verified-border)]">
+              {page.badge}
+            </span>
+            <h1 className="font-headline font-bold text-2xl sm:text-3xl">{page.title}</h1>
+            <p className="text-sm text-[var(--verve-text-muted)] leading-relaxed">{page.summary}</p>
+          </div>
+
+          <div className="space-y-4">
+            {page.sections.map((sec) => (
+              <div key={sec.heading} className="p-4 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] space-y-1.5">
+                <h2 className="font-headline font-bold text-base">{sec.heading}</h2>
+                <p className="text-sm text-[var(--verve-text-muted)] leading-relaxed">{sec.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -472,36 +717,70 @@ export default function App() {
               <p className="text-sm text-[var(--verve-text-muted)]">Pick your account type below — simple setup for every user.</p>
             </div>
           </div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setAuthViewMode("live")}
-              className={`sharp-btn px-3 py-1.5 text-xs font-bold ${authViewMode === "live" ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"}`}
-            >
-              Interactive Forms
-            </button>
-            <button
-              onClick={() => setAuthViewMode("stitch")}
-              className={`sharp-btn px-3 py-1.5 text-xs font-bold ${authViewMode === "stitch" ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"}`}
-            >
-              Stitch Design
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setRoute("/login")}
+            className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]"
+          >
+            Already have an account? Sign In →
+          </button>
         </div>
 
-        {authViewMode === "stitch" ? (
-          <iframe
-            src="/stitch/register.html"
-            title="Stitch Registration Design"
-            onLoad={(e) => syncIframeTheme(e.currentTarget)}
-            className="w-full min-h-[900px] border-2 border-[var(--verve-border)] bg-[var(--verve-surface)]"
-          />
-        ) : (
-          <>
             {/* 4 Distinct Registration Types */}
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {REGISTER_TYPES.map((t) => {
                 const active = registerType === t.id;
-                return (
+                const renderInfoPage = (pageRoute: "/privacy" | "/terms" | "/security") => {
+    const page = INFO_PAGES.find((p) => p.route === pageRoute) || INFO_PAGES[0];
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setRoute("/")}
+            className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]"
+          >
+            ← Back to Home
+          </button>
+          <div className="flex flex-wrap gap-2">
+            {INFO_PAGES.map((item) => (
+              <button
+                key={item.route}
+                type="button"
+                onClick={() => setRoute(item.route)}
+                className={`sharp-btn px-3 py-1.5 text-xs font-bold ${
+                  item.route === page.route ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"
+                }`}
+              >
+                {item.tabLabel}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="sharp-card p-6 sm:p-8 space-y-6">
+          <div className="border-b-2 border-[var(--verve-border)] pb-4 space-y-2">
+            <span className="inline-block font-mono text-[11px] font-bold px-2.5 py-0.5 bg-[var(--status-verified-bg)] text-[var(--status-verified-text)] border border-[var(--status-verified-border)]">
+              {page.badge}
+            </span>
+            <h1 className="font-headline font-bold text-2xl sm:text-3xl">{page.title}</h1>
+            <p className="text-sm text-[var(--verve-text-muted)] leading-relaxed">{page.summary}</p>
+          </div>
+
+          <div className="space-y-4">
+            {page.sections.map((sec) => (
+              <div key={sec.heading} className="p-4 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] space-y-1.5">
+                <h2 className="font-headline font-bold text-base">{sec.heading}</h2>
+                <p className="text-sm text-[var(--verve-text-muted)] leading-relaxed">{sec.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
                   <button
                     key={t.id}
                     type="button"
@@ -750,8 +1029,56 @@ export default function App() {
                 </ol>
               </div>
             </div>
-          </>
-        )}
+      </div>
+    );
+  };
+
+  const renderInfoPage = (pageRoute: "/privacy" | "/terms" | "/security") => {
+    const page = INFO_PAGES.find((p) => p.route === pageRoute) || INFO_PAGES[0];
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setRoute("/")}
+            className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]"
+          >
+            ← Back to Home
+          </button>
+          <div className="flex flex-wrap gap-2">
+            {INFO_PAGES.map((item) => (
+              <button
+                key={item.route}
+                type="button"
+                onClick={() => setRoute(item.route)}
+                className={`sharp-btn px-3 py-1.5 text-xs font-bold ${
+                  item.route === page.route ? "bg-[var(--verve-primary)] text-white" : "bg-[var(--verve-surface)]"
+                }`}
+              >
+                {item.tabLabel}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="sharp-card p-6 sm:p-8 space-y-6">
+          <div className="border-b-2 border-[var(--verve-border)] pb-4 space-y-2">
+            <span className="inline-block font-mono text-[11px] font-bold px-2.5 py-0.5 bg-[var(--status-verified-bg)] text-[var(--status-verified-text)] border border-[var(--status-verified-border)]">
+              {page.badge}
+            </span>
+            <h1 className="font-headline font-bold text-2xl sm:text-3xl">{page.title}</h1>
+            <p className="text-sm text-[var(--verve-text-muted)] leading-relaxed">{page.summary}</p>
+          </div>
+
+          <div className="space-y-4">
+            {page.sections.map((sec) => (
+              <div key={sec.heading} className="p-4 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] space-y-1.5">
+                <h2 className="font-headline font-bold text-base">{sec.heading}</h2>
+                <p className="text-sm text-[var(--verve-text-muted)] leading-relaxed">{sec.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     );
   };
@@ -774,24 +1101,18 @@ export default function App() {
           </div>
         </button>
 
-        {/* Clean Route Switcher */}
+        {/* Clean Route Switcher - Home Only */}
         <nav className="flex flex-wrap items-center gap-1">
-          {STITCH_ROUTES.map((item) => {
-            const active = route === item.route;
-            return (
-              <button
-                key={item.route}
-                onClick={() => setRoute(item.route)}
-                className={`px-2.5 py-1.5 text-xs font-headline font-bold border-2 transition-colors ${
-                  active
-                    ? "border-[var(--verve-border)] bg-[var(--verve-primary)] text-white shadow-[2px_2px_0px_var(--verve-shadow)]"
-                    : "border-transparent text-[var(--verve-text-muted)] hover:border-[var(--verve-border)] hover:text-[var(--verve-text)]"
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
+          <button
+            onClick={() => setRoute("/")}
+            className={`px-2.5 py-1.5 text-xs font-headline font-bold border-2 transition-colors ${
+              route === "/"
+                ? "border-[var(--verve-border)] bg-[var(--verve-primary)] text-white shadow-[2px_2px_0px_var(--verve-shadow)]"
+                : "border-transparent text-[var(--verve-text-muted)] hover:border-[var(--verve-border)] hover:text-[var(--verve-text)]"
+            }`}
+          >
+            Home
+          </button>
         </nav>
 
         <div className="flex items-center gap-2">
@@ -816,13 +1137,15 @@ export default function App() {
           renderLoginWorkspace()
         ) : route === "/register" ? (
           renderRegisterWorkspace()
+        ) : route === "/privacy" || route === "/terms" || route === "/security" ? (
+          renderInfoPage(route)
         ) : (
           <iframe
-            key={activeMeta.stitchFile}
-            src={activeMeta.stitchFile}
+            key={activeMeta.pageFile}
+            src={activeMeta.pageFile}
             title={activeMeta.label}
             onLoad={(e) => syncIframeTheme(e.currentTarget)}
-            className="w-full min-h-[calc(100vh-105px)] border-0 bg-[var(--verve-bg)]"
+            className="w-full min-h-[calc(100vh-58px)] border-0 bg-[var(--verve-bg)]"
           />
         )}
 
@@ -1040,20 +1363,6 @@ export default function App() {
           </aside>
         )}
       </div>
-
-      {/* Minimal Footer with VERVE SVG Logo */}
-      <footer className="border-t-2 border-[var(--verve-border)] bg-[var(--verve-surface)] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2.5">
-          <img src="/verve-logo.svg" alt="VERVE" className="w-7 h-7 bg-slate-950 p-1 border border-[var(--verve-border)]" />
-          <span className="font-headline font-bold">VERVE</span>
-          <span className="text-[var(--verve-text-muted)]">· Evidence-Backed Campus Placements · API: <code>{getApiBaseUrl()}</code></span>
-        </div>
-        <div className="flex gap-3 font-mono text-[11px]">
-          <button onClick={() => setRoute("/login")} className="underline">Login</button>
-          <button onClick={() => setRoute("/register")} className="underline">Register</button>
-          <button onClick={() => setRoute("/")} className="underline">Home</button>
-        </div>
-      </footer>
     </div>
   );
 }
