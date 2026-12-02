@@ -1670,7 +1670,7 @@ export default function App() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setDarkMode((d) => !d)}
-            className="sharp-btn px-2.5 py-1.5 text-xs font-bold bg-[var(--verve-surface-elevated)]"
+            className="sharp-btn px-2.5 py-1.5 text-xs font-bold bg-[var(--verve-surface-elevated)] text-slate-900 border border-slate-200"
           >
             {darkMode ? "Light" : "Dark"}
           </button>
@@ -1684,7 +1684,7 @@ export default function App() {
               </button>
               <button
                 onClick={handleLogout}
-                className="sharp-btn px-2.5 py-1.5 text-xs font-bold bg-[var(--verve-surface)]"
+                className="sharp-btn px-2.5 py-1.5 text-xs font-bold bg-[var(--verve-surface)] text-slate-900 border border-slate-200"
               >
                 Sign Out
               </button>
