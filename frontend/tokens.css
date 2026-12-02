@@ -206,3 +206,32 @@
     grid-column: span 12 / span 12;
   }
 }
+
+/* --- Spatial UI Design System --- */
+.spatial-workspace {
+  background: radial-gradient(circle at 12% 10%, rgba(15, 118, 110, 0.08), transparent 42%),
+              radial-gradient(circle at 88% 18%, rgba(67, 56, 202, 0.07), transparent 45%),
+              #f8fafc;
+}
+
+.spatial-glass {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.spatial-card {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(14px);
+  border-radius: 18px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 220ms ease;
+}
+
+.spatial-card:hover {
+  transform: translateY(-3px) scale(1.005);
+  box-shadow: 0 18px 36px -14px rgba(15, 118, 110, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}

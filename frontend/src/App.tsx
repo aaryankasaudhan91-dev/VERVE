@@ -210,7 +210,7 @@ const INFO_PAGES: InfoPageContent[] = [
 
 export default function App() {
   const [route, setRoute] = useState<PortalRoute>("/");
-  const [recruiterTab, setRecruiterTab] = useState<"dashboard" | "roles" | "candidates" | "pipeline">("candidates");
+  const [recruiterTab, setRecruiterTab] = useState<"dashboard" | "roles" | "candidates" | "pipeline" | "profile" | "settings">("candidates");
   const [darkMode, setDarkMode] = useState(false);
   const [backendStatus, setBackendStatus] = useState<"checking" | "online" | "offline">("checking");
 
@@ -1731,8 +1731,8 @@ export default function App() {
             <CoursesPortal token={token} role={user.role} />
           </div>
         ) : user?.role === "RECRUITER" && token ? (
-          <div className="flex flex-1 min-h-[calc(100vh-56px)]">
-            <aside className="w-60 border-r border-slate-200 bg-white p-4 flex flex-col justify-between">
+          <div className="flex flex-1 min-h-[calc(100vh-56px)] spatial-workspace">
+            <aside className="w-64 m-3 rounded-2xl spatial-glass p-4 flex flex-col justify-between">
               <div className="space-y-1.5">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2 pb-1">Recruiter Portal</div>
                 {[
@@ -1744,27 +1744,37 @@ export default function App() {
                   <button
                     key={item.id}
                     onClick={() => setRecruiterTab(item.id as any)}
-                    className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                      recruiterTab === item.id ? "bg-[#0F766E] text-white" : "text-slate-700 hover:bg-slate-100"
+                    className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                      recruiterTab === item.id ? "bg-[#0F766E] text-white shadow-sm" : "text-slate-700 hover:bg-slate-100"
                     }`}
                   >
                     {item.label}
                   </button>
                 ))}
               </div>
-              <div className="space-y-1.5 pt-4 border-t border-slate-200">
-                <button onClick={() => setRecruiterTab("dashboard")} className="w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">
+              <div className="space-y-2 pt-4 border-t border-slate-200">
+                <button
+                  onClick={() => setRecruiterTab("profile")}
+                  className={`w-full text-left px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
+                    recruiterTab === "profile" ? "bg-[#0F766E] text-white" : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
                   Profile
                 </button>
-                <button onClick={() => setRecruiterTab("dashboard")} className="w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">
+                <button
+                  onClick={() => setRecruiterTab("settings")}
+                  className={`w-full text-left px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
+                    recruiterTab === "settings" ? "bg-[#0F766E] text-white" : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
                   Settings
                 </button>
-                <button onClick={handleLogout} className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                <button onClick={handleLogout} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                   Sign Out
                 </button>
               </div>
             </aside>
-            <main className="flex-1 p-6 bg-slate-50 overflow-y-auto">
+            <main className="flex-1 p-6 overflow-y-auto">
               <RecruiterPortal token={token} activeTab={recruiterTab} onSelectTab={setRecruiterTab} />
             </main>
           </div>
