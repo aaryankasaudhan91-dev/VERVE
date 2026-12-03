@@ -1599,6 +1599,49 @@ def recruiter_candidates(
         return {"college_id": college_id, "candidates": cards}
 
 
+@app.get("/api/recruiter/profile")
+def get_recruiter_profile(claims: dict[str, Any] = Depends(_require_roles("RECRUITER", "TP_OFFICER", "COLLEGE_ADMIN"))) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        row = conn.execute("SELECT * FROM recruiter_profiles WHERE user_id = ?", (claims["user_id"],)).fetchone()
+    prof = dict(row) if row else {
+        "user_id": claims["user_id"],
+        "college_id": college_id,
+        "email": claims.get("email", ""),
+        "company_name": "Partner Corp",
+        "designation": "Technical Recruiter",
+        "linkedin_url": "",
+    }
+    return {"profile": {**prof, "full_name": claims.get("full_name", "Recruiter")}}
+
+
+@app.put("/api/recruiter/profile")
+def update_recruiter_profile(
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("RECRUITER", "TP_OFFICER", "COLLEGE_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    email = str(body.get("email", claims.get("email", ""))).strip()
+    company_name = str(body.get("company_name", "")).strip()
+    designation = str(body.get("designation", "")).strip()
+    linkedin_url = str(body.get("linkedin_url", "")).strip()
+    now = datetime.now(timezone.utc).isoformat()
+    with db.get_conn() as conn:
+        exists = conn.execute("SELECT user_id FROM recruiter_profiles WHERE user_id = ?", (claims["user_id"],)).fetchone()
+        if exists:
+            conn.execute(
+                "UPDATE recruiter_profiles SET email = ?, company_name = ?, designation = ?, linkedin_url = ?, updated_at = ? WHERE user_id = ?",
+                (email, company_name, designation, linkedin_url, now, claims["user_id"]),
+            )
+        else:
+            conn.execute(
+                "INSERT INTO recruiter_profiles (user_id, college_id, email, company_name, designation, linkedin_url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (claims["user_id"], college_id, email, company_name, designation, linkedin_url, now),
+            )
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "RECRUITER_PROFILE_UPDATED", claims["user_id"], {"company_name": company_name, "designation": designation}, claims.get("client_ip", ""))
+    return {"status": "UPDATED", "profile": {"email": email, "company_name": company_name, "designation": designation, "linkedin_url": linkedin_url}}
+
+
 @app.get("/api/recruiter/drives")
 def list_recruiter_drives(claims: dict[str, Any] = Depends(_require_roles("RECRUITER", "TP_OFFICER", "COLLEGE_ADMIN"))) -> dict[str, Any]:
     college_id = claims["college_id"]
@@ -1659,13 +1702,32 @@ def create_recruiter_role(
         "allowed_branches": allowed_branches,
         "required_verified_skills": {s["skill"]: s.get("min_level", 3.0) for s in required_skills if isinstance(s, dict) and "skill" in s},
     }
+    initial_status = "PENDING_TP_APPROVAL" if claims["role"] == "RECRUITER" else "PUBLISHED"
     with db.get_conn() as conn:
         conn.execute(
-            "INSERT INTO placement_drives (id, college_id, company_name, role_title, slot_date, rules_json, requirements_json, status, description, ctc_lpa, work_mode) VALUES (?, ?, ?, ?, ?, ?, ?, 'PUBLISHED', ?, ?, ?)",
-            (drive_id, college_id, company_name, role_title, slot_date, json.dumps(rules), json.dumps(required_skills), description, ctc_lpa, work_mode),
+            "INSERT INTO placement_drives (id, college_id, company_name, role_title, slot_date, rules_json, requirements_json, status, description, ctc_lpa, work_mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (drive_id, college_id, company_name, role_title, slot_date, json.dumps(rules), json.dumps(required_skills), initial_status, description, ctc_lpa, work_mode),
         )
-        db.append_ledger(conn, college_id, "RECRUITER_ROLE_CREATED", claims["user_id"], {"drive_id": drive_id, "role_title": role_title})
-    return {"id": drive_id, "company_name": company_name, "role_title": role_title, "status": "PUBLISHED"}
+        db.append_ledger(conn, college_id, "RECRUITER_ROLE_CREATED", claims["user_id"], {"drive_id": drive_id, "role_title": role_title, "status": initial_status})
+    return {"id": drive_id, "company_name": company_name, "role_title": role_title, "status": initial_status}
+
+
+@app.post("/api/tp/drives/{drive_id}/approve")
+def approve_tp_drive(
+    drive_id: str,
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    decision = str(body.get("decision", "APPROVE")).upper()
+    new_status = "PUBLISHED" if decision == "APPROVE" else "REJECTED"
+    with db.get_conn() as conn:
+        row = conn.execute("SELECT id FROM placement_drives WHERE id = ? AND college_id = ?", (drive_id, college_id)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Drive not found in college tenant.")
+        conn.execute("UPDATE placement_drives SET status = ? WHERE id = ? AND college_id = ?", (new_status, drive_id, college_id))
+        db.append_ledger(conn, college_id, "TP_DRIVE_APPROVAL", claims["user_id"], {"drive_id": drive_id, "status": new_status})
+    return {"id": drive_id, "status": new_status}
 
 
 @app.post("/api/recruiter/interviews")

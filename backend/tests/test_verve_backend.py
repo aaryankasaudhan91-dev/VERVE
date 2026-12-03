@@ -539,5 +539,19 @@ def test_security_privacy_compliance_controls():
                 rec_view = client.get("/api/recruiter/candidates?verified_only=false", headers={"Authorization": f"Bearer {tp_tok}"}).json()
                 peer_card = [c for c in rec_view["candidates"] if c["email"] == "peerb.work@nitdemo.ac.in"]
                 assert len(peer_card) == 1 and peer_card[0]["linkedin_url"] == "https://linkedin.com/in/peerb" and len(peer_card[0]["projects"]) == 1
+
+                # 17. Recruiter Profile (Email, Company Name, Designation, LinkedIn)
+                assert client.put("/api/recruiter/profile", json={"email": "hr@acme.io", "company_name": "Acme Cloud", "designation": "VP Talent", "linkedin_url": "https://linkedin.com/in/vp-acme"}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
+                rprof = client.get("/api/recruiter/profile", headers={"Authorization": f"Bearer {tp_tok}"}).json()["profile"]
+                assert rprof["company_name"] == "Acme Cloud" and rprof["designation"] == "VP Talent" and rprof["linkedin_url"] == "https://linkedin.com/in/vp-acme"
+
+                # 18. T&P Approval Gate: Recruiter-created role stays PENDING_TP_APPROVAL until T&P Officer approves
+                rec_login = client.post("/api/auth/login", json={"email": "hiring@acmecloud.example", "password": dev_pass}).json()
+                rec_tok = rec_login["access_token"]
+                pend_role = client.post("/api/recruiter/roles", json={"company_name": "PendingCorp", "role_title": "AI Intern", "slot_date": "2026-12-20", "min_cgpa": 6.5, "required_skills": []}, headers={"Authorization": f"Bearer {rec_tok}"}).json()
+                assert pend_role["status"] == "PENDING_TP_APPROVAL"
+                assert client.post(f"/api/student/drives/{pend_role['id']}/apply", headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 404
+                assert client.post(f"/api/tp/drives/{pend_role['id']}/approve", json={"decision": "APPROVE"}, headers={"Authorization": f"Bearer {tp_tok}"}).json()["status"] == "PUBLISHED"
+                assert client.post(f"/api/student/drives/{pend_role['id']}/apply", headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 200
         finally:
             main_mod.STORAGE_ROOT = orig_storage

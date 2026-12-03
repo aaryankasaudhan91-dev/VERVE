@@ -53,11 +53,19 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
   const [roleCtc, setRoleCtc] = useState(14.0);
   const [workMode, setWorkMode] = useState("Hybrid");
 
+  // Recruiter Profile fields
+  const [recEmail, setRecEmail] = useState("hiring@acmecloud.example");
+  const [recCompany, setRecCompany] = useState("Acme Cloud Systems");
+  const [recDesignation, setRecDesignation] = useState("Lead Technical Recruiter");
+  const [recLinkedin, setRecLinkedin] = useState("https://linkedin.com/in/acme-recruiter");
+  const [recFullName, setRecFullName] = useState("Demo Recruiter");
+
   const loadAll = async () => {
     try {
-      const [cRes, dRes] = await Promise.all([
+      const [cRes, dRes, pRes] = await Promise.all([
         api.recruiterCandidates(token, 0, false),
         api.listRecruiterDrives(token),
+        api.getRecruiterProfile(token),
       ]);
       setCandidates(cRes.candidates || []);
       setDrivesData({
@@ -66,6 +74,13 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
         offers: dRes.offers || [],
         applications: dRes.applications || [],
       });
+      if (pRes?.profile) {
+        setRecEmail(pRes.profile.email || "");
+        setRecCompany(pRes.profile.company_name || "");
+        setRecDesignation(pRes.profile.designation || "");
+        setRecLinkedin(pRes.profile.linkedin_url || "");
+        setRecFullName(pRes.profile.full_name || "Demo Recruiter");
+      }
       if (!selectedDriveId && dRes.drives?.length) {
         setSelectedDriveId(dRes.drives[0].id);
       }
@@ -159,7 +174,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
 
   const handleCreateRole = async (e: React.FormEvent) => {
     e.preventDefault();
-    await api.createRecruiterRole(token, {
+    const res = await api.createRecruiterRole(token, {
       company_name: companyName,
       role_title: roleTitle,
       slot_date: slotDate,
@@ -169,9 +184,13 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
       ctc_lpa: roleCtc,
       work_mode: workMode,
     });
-    setStatusMsg(`Job Role "${roleTitle}" published.`);
+    setStatusMsg(
+      res.status === "PENDING_TP_APPROVAL"
+        ? `Job Role "${roleTitle}" submitted for T&P Officer approval before students can view/apply.`
+        : `Job Role "${roleTitle}" published.`
+    );
     await loadAll();
-    onSelectTab("pipeline");
+    onSelectTab("dashboard");
   };
 
   const initials = (name: string) =>
@@ -604,20 +623,67 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
       )}
 
       {activeTab === "profile" && (
-        <div className="spatial-card p-6 max-w-2xl space-y-4 shadow-sm">
-          <h3 className="font-bold text-lg text-slate-900">Recruiter Profile</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-              <div className="text-xs font-semibold uppercase text-slate-500">Account Role</div>
-              <div className="font-bold text-slate-900 mt-1">RECRUITER</div>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            await api.updateRecruiterProfile(token, {
+              email: recEmail,
+              company_name: recCompany,
+              designation: recDesignation,
+              linkedin_url: recLinkedin,
+            });
+            setStatusMsg("Recruiter profile updated!");
+          }}
+          className="spatial-card p-6 max-w-3xl space-y-5 shadow-sm"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-[#0F766E] font-bold text-lg flex items-center justify-center">
+                {initials(recFullName)}
+              </div>
+              <div>
+                <h3 className="font-bold text-xl text-slate-900">{recFullName}</h3>
+                <p className="text-sm text-[#0F766E] font-semibold">{recDesignation} · {recCompany}</p>
+              </div>
             </div>
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-              <div className="text-xs font-semibold uppercase text-slate-500">Active Tenant</div>
-              <div className="font-bold text-[#0F766E] mt-1">NIT Demo Institute (Isolated)</div>
+            {recLinkedin && (
+              <a
+                href={recLinkedin.startsWith("http") ? recLinkedin : `https://${recLinkedin}`}
+                target="_blank"
+                rel="noreferrer"
+                className="px-3.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-[#4338CA] text-xs font-bold hover:bg-indigo-100"
+              >
+                Open LinkedIn Profile →
+              </a>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Work Email</label>
+              <input type="email" value={recEmail} onChange={(e) => setRecEmail(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Company Name</label>
+              <input value={recCompany} onChange={(e) => setRecCompany(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Designation</label>
+              <input value={recDesignation} onChange={(e) => setRecDesignation(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">LinkedIn Profile URL</label>
+              <input value={recLinkedin} onChange={(e) => setRecLinkedin(e.target.value)} placeholder="https://linkedin.com/in/..." className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
             </div>
           </div>
-          <p className="text-sm text-slate-600">All candidate views, interview schedules, and offer letters are scoped strictly to your authorized campus drives.</p>
-        </div>
+
+          <div className="flex items-center justify-between pt-2">
+            <span className="text-xs text-slate-500">Scoped to NIT Demo Institute (Tenant Isolated)</span>
+            <button type="submit" className="px-5 py-2 rounded-xl bg-[#0F766E] text-white text-sm font-bold hover:bg-emerald-800">
+              Save Recruiter Profile
+            </button>
+          </div>
+        </form>
       )}
 
       {activeTab === "settings" && (

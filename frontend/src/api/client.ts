@@ -152,6 +152,8 @@ export const verveApi = {
   tpDashboard: (token: string) => request<any>("/api/tp/dashboard", {}, token),
   createDrive: (token: string, payload: { company_name: string; role_title: string; slot_date: string; min_cgpa: number }) =>
     request<any>("/api/tp/drives", { method: "POST", body: JSON.stringify(payload) }, token),
+  approveTpDrive: (token: string, driveId: string, decision: "APPROVE" | "REJECT") =>
+    request<any>(`/api/tp/drives/${driveId}/approve`, { method: "POST", body: JSON.stringify({ decision }) }, token),
   decideHitl: (token: string, hitlId: string, decision: "APPROVED" | "ADJUSTED" | "DISMISSED") =>
     request<any>(`/api/tp/hitl/${hitlId}/decide`, { method: "POST", body: JSON.stringify({ decision }) }, token),
   naacExport: (token: string) => request<any>("/api/tp/naac-export", {}, token),
@@ -172,6 +174,9 @@ export const verveApi = {
   universityAggregate: (token: string) => request<any>("/api/admin/university/aggregate", {}, token),
   recruiterCandidates: (token: string, minCgpa = 0.0, verifiedOnly = true) =>
     request<any>(`/api/recruiter/candidates?min_cgpa=${minCgpa}&verified_only=${verifiedOnly}`, {}, token),
+  getRecruiterProfile: (token: string) => request<any>("/api/recruiter/profile", {}, token),
+  updateRecruiterProfile: (token: string, payload: { email: string; company_name: string; designation: string; linkedin_url: string }) =>
+    request<any>("/api/recruiter/profile", { method: "PUT", body: JSON.stringify(payload) }, token),
   createRecruiterRole: (token: string, payload: { company_name: string; role_title: string; slot_date: string; min_cgpa: number; required_skills: any[]; description?: string; ctc_lpa?: number; work_mode?: string }) =>
     request<any>("/api/recruiter/roles", { method: "POST", body: JSON.stringify(payload) }, token),
   scheduleRecruiterInterview: (token: string, payload: { drive_id: string; student_id: string; round_name: string; scheduled_at: string; rubric_feedback?: string }) =>

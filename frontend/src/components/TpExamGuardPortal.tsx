@@ -8,6 +8,7 @@ interface TpExamGuardPortalProps {
 export const TpExamGuardPortal: React.FC<TpExamGuardPortalProps> = ({ token }) => {
   const [reports, setReports] = useState<any[]>([]);
   const [assessments, setAssessments] = useState<any[]>([]);
+  const [tpDrives, setTpDrives] = useState<any[]>([]);
   const [selectedReport, setSelectedReport] = useState<any | null>(null);
   const [reviewerNotes, setReviewerNotes] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
@@ -20,12 +21,14 @@ export const TpExamGuardPortal: React.FC<TpExamGuardPortalProps> = ({ token }) =
   const [requireWebcam, setRequireWebcam] = useState(false);
 
   const loadData = async () => {
-    const [repRes, assRes] = await Promise.all([
+    const [repRes, assRes, tpRes] = await Promise.all([
       api.listTpExamGuardReports(token),
       api.listExamGuardAssessments(token),
+      api.tpDashboard(token),
     ]);
     setReports(repRes.reports || []);
     setAssessments(assRes.assessments || []);
+    setTpDrives(tpRes.drives || []);
   };
 
   useEffect(() => {
@@ -58,6 +61,48 @@ export const TpExamGuardPortal: React.FC<TpExamGuardPortalProps> = ({ token }) =
   return (
     <div className="space-y-6">
       {statusMsg && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold">{statusMsg}</div>}
+
+      {/* Recruiter Offer / Drive Approval Gate (only T&P-approved offers are visible to students) */}
+      <div className="spatial-card p-6 space-y-3">
+        <h3 className="text-lg font-bold text-slate-900">Recruiter Job Offers — T&P Approval Gate</h3>
+        <p className="text-xs text-slate-500">Students can see and apply only to drives approved (`PUBLISHED`) by a T&P Officer.</p>
+        <div className="space-y-2">
+          {tpDrives.map((d) => (
+            <div key={d.id} className="p-3.5 rounded-xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="font-bold text-sm text-slate-900">{d.role_title} — {d.company_name}</div>
+                <div className="text-xs text-slate-500">Slot: {d.slot_date} · Status: <strong>{d.status}</strong></div>
+              </div>
+              <div className="flex gap-2">
+                {d.status !== "PUBLISHED" && (
+                  <button
+                    onClick={async () => {
+                      await api.approveTpDrive(token, d.id, "APPROVE");
+                      setStatusMsg(`Approved "${d.role_title}" — now visible to Students!`);
+                      await loadData();
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-[#0F766E] text-white text-xs font-bold"
+                  >
+                    Approve for Students
+                  </button>
+                )}
+                {d.status !== "REJECTED" && (
+                  <button
+                    onClick={async () => {
+                      await api.approveTpDrive(token, d.id, "REJECT");
+                      setStatusMsg(`Rejected "${d.role_title}" — hidden from Students.`);
+                      await loadData();
+                    }}
+                    className="px-3 py-1.5 rounded-lg border border-rose-300 text-rose-700 text-xs font-bold"
+                  >
+                    Reject
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
 
       <form onSubmit={handleCreate} className="spatial-card p-6 space-y-4">
         <h3 className="text-lg font-bold text-slate-900">Create ExamGuard Assessment</h3>

@@ -1747,20 +1747,9 @@ export default function App() {
             <CoursesPortal token={token} role={user.role} />
           </div>
         ) : user?.role === "STUDENT" && token ? (
-          <div className="flex flex-1 min-h-[calc(100vh-56px)] spatial-workspace">
-            <aside className="w-64 m-3 rounded-2xl spatial-glass p-4 flex flex-col justify-between">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2.5 px-2 pb-3 mb-2 border-b border-slate-200/70">
-                  <img
-                    src={`https://api.dicebear.com/9.x/notionists/svg?seed=${encodeURIComponent(user.full_name || "Aarav")}&backgroundColor=b6e3f4,c0aede,d1d4f9`}
-                    alt={user.full_name}
-                    className="w-9 h-9 rounded-xl object-cover border border-slate-200"
-                  />
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-slate-900 truncate">{user.full_name}</div>
-                    <div className="text-[11px] font-semibold text-[#0F766E]">STUDENT</div>
-                  </div>
-                </div>
+          <div className="flex flex-col flex-1 min-h-[calc(100vh-56px)] spatial-workspace p-4 md:p-6 gap-5">
+            <div className="spatial-glass rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {[
                   { id: "dashboard", label: "Dashboard" },
                   { id: "skills", label: "Skill Graph & Imports" },
@@ -1769,6 +1758,7 @@ export default function App() {
                   { id: "courses", label: "Courses" },
                   { id: "drives", label: "Target Drives & Appeals" },
                   { id: "privacy", label: "Privacy & Transfers" },
+                  { id: "profile", label: "Profile" },
                 ].map((item) => (
                   <button
                     key={item.id}
@@ -1779,7 +1769,7 @@ export default function App() {
                       }
                       setStudentTab(item.id as StudentSubRoute);
                     }}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                       studentTab === item.id ? "bg-[#0F766E] text-white shadow-sm" : "text-slate-700 hover:bg-slate-100"
                     }`}
                   >
@@ -1787,116 +1777,60 @@ export default function App() {
                   </button>
                 ))}
               </div>
-              <div className="space-y-2 pt-4 border-t border-slate-200">
-                <button
-                  onClick={() => {
-                    if (examGuardActive) {
-                      window.dispatchEvent(new CustomEvent("examguard-nav-blocked"));
-                      return;
-                    }
-                    setStudentTab("profile");
-                  }}
-                  className={`w-full text-left px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
-                    studentTab === "profile" ? "bg-[#0F766E] text-white" : "text-slate-600 hover:bg-slate-100"
-                  }`}
-                >
-                  Profile
-                </button>
-                <button
-                  onClick={() => {
-                    if (examGuardActive) {
-                      window.dispatchEvent(new CustomEvent("examguard-nav-blocked"));
-                      return;
-                    }
-                    handleLogout();
-                  }}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  Sign Out
-                </button>
-              </div>
-            </aside>
-            <main className="flex-1 p-6 overflow-y-auto">
+            </div>
+            <main className="flex-1">
               <StudentPortal token={token} activeTab={studentTab} onSelectTab={setStudentTab} onExamActiveChange={setExamGuardActive} />
             </main>
           </div>
         ) : user?.role === "RECRUITER" && token ? (
-          <div className="flex flex-1 min-h-[calc(100vh-56px)] spatial-workspace">
-            <aside className="w-64 m-3 rounded-2xl spatial-glass p-4 flex flex-col justify-between">
-              <div className="space-y-1.5">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2 pb-1">Recruiter Portal</div>
-                {[
-                  { id: "dashboard", label: "Dashboard" },
-                  { id: "roles", label: "Job Roles" },
-                  { id: "candidates", label: "Talent Discovery" },
-                  { id: "pipeline", label: "Drive Pipeline" },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    onClick={() => setRecruiterTab(item.id as any)}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-                      recruiterTab === item.id ? "bg-[#0F766E] text-white shadow-sm" : "text-slate-700 hover:bg-slate-100"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-              <div className="space-y-2 pt-4 border-t border-slate-200">
+          <div className="flex flex-col flex-1 min-h-[calc(100vh-56px)] spatial-workspace p-4 md:p-6 gap-5">
+            <div className="spatial-glass rounded-2xl px-4 py-2.5 flex flex-wrap items-center gap-1.5">
+              {[
+                { id: "dashboard", label: "Dashboard" },
+                { id: "roles", label: "Job Roles" },
+                { id: "candidates", label: "Talent Discovery" },
+                { id: "pipeline", label: "Drive Pipeline" },
+                { id: "profile", label: "Profile" },
+                { id: "settings", label: "Settings" },
+              ].map((item) => (
                 <button
-                  onClick={() => setRecruiterTab("profile")}
-                  className={`w-full text-left px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
-                    recruiterTab === "profile" ? "bg-[#0F766E] text-white" : "text-slate-600 hover:bg-slate-100"
+                  key={item.id}
+                  onClick={() => setRecruiterTab(item.id as any)}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                    recruiterTab === item.id ? "bg-[#0F766E] text-white shadow-sm" : "text-slate-700 hover:bg-slate-100"
                   }`}
                 >
-                  Profile
+                  {item.label}
                 </button>
-                <button
-                  onClick={() => setRecruiterTab("settings")}
-                  className={`w-full text-left px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
-                    recruiterTab === "settings" ? "bg-[#0F766E] text-white" : "text-slate-600 hover:bg-slate-100"
-                  }`}
-                >
-                  Settings
-                </button>
-                <button onClick={handleLogout} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                  Sign Out
-                </button>
-              </div>
-            </aside>
-            <main className="flex-1 p-6 overflow-y-auto">
+              ))}
+            </div>
+            <main className="flex-1">
               <RecruiterPortal token={token} activeTab={recruiterTab} onSelectTab={setRecruiterTab} />
             </main>
           </div>
         ) : (user?.role === "TP_OFFICER" || user?.role === "COLLEGE_ADMIN" || user?.role === "SUPER_ADMIN") && token ? (
-          <div className="flex flex-1 min-h-[calc(100vh-56px)] spatial-workspace">
-            <aside className="w-64 m-3 rounded-2xl spatial-glass p-4 flex flex-col justify-between">
-              <div className="space-y-1.5">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2 pb-1">{user.role} Portal</div>
-                <button
-                  onClick={() => setTpExamGuardOpen(false)}
-                  className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${!tpExamGuardOpen ? "bg-[#0F766E] text-white shadow-sm" : "text-slate-700 hover:bg-slate-100"}`}
-                >
-                  Overview & Governance
-                </button>
-                <button
-                  onClick={() => setTpExamGuardOpen(true)}
-                  className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${tpExamGuardOpen ? "bg-[#0F766E] text-white shadow-sm" : "text-slate-700 hover:bg-slate-100"}`}
-                >
-                  ExamGuard Integrity
-                </button>
-                <button
-                  onClick={() => setRoute("/tp/courses")}
-                  className="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100"
-                >
-                  Courses & Workshops
-                </button>
-              </div>
-              <button onClick={handleLogout} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                Sign Out
+          <div className="flex flex-col flex-1 min-h-[calc(100vh-56px)] spatial-workspace p-4 md:p-6 gap-5">
+            <div className="spatial-glass rounded-2xl px-4 py-2.5 flex flex-wrap items-center gap-1.5">
+              <button
+                onClick={() => setTpExamGuardOpen(false)}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${!tpExamGuardOpen ? "bg-[#0F766E] text-white shadow-sm" : "text-slate-700 hover:bg-slate-100"}`}
+              >
+                Overview & Governance
               </button>
-            </aside>
-            <main className="flex-1 p-6 overflow-y-auto">
+              <button
+                onClick={() => setTpExamGuardOpen(true)}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${tpExamGuardOpen ? "bg-[#0F766E] text-white shadow-sm" : "text-slate-700 hover:bg-slate-100"}`}
+              >
+                ExamGuard & Job Approvals
+              </button>
+              <button
+                onClick={() => setRoute("/tp/courses")}
+                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                Courses & Workshops
+              </button>
+            </div>
+            <main className="flex-1">
               {tpExamGuardOpen ? <TpExamGuardPortal token={token} /> : renderPortalWorkspace()}
             </main>
           </div>

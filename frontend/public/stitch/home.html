@@ -43,8 +43,9 @@
     };
   </script>
   <style>
-    html { scroll-behavior: smooth; }
-    body { font-family: 'Inter', sans-serif; color: #0F172A; background: #FFFFFF; margin: 0; }
+    html { scroll-behavior: smooth; scrollbar-width: none; -ms-overflow-style: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    body { font-family: 'Inter', sans-serif; color: #0F172A; background: #FFFFFF; margin: 0; overflow-x: hidden; }
     html.dark body { background-color: #070a12 !important; color: #f8fafc !important; }
     .hero-gradient {
       background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 32%, #1E293B 72%, #0F172A 100%);
