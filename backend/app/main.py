@@ -2336,18 +2336,35 @@ def create_tp_course(
     delivery_mode = str(body.get("delivery_mode", "Virtual")).strip()
     venue_or_link = str(body.get("venue_or_link", "")).strip()
     description = str(body.get("description", "College-specific skill workshop.")).strip()
-    source_label = f"College {format_type} ({delivery_mode})"
+    lessons = body.get("lessons", [])
+    source_label = f"College {format_type} ({delivery_mode})" if format_type == "Workshop" else "College Course"
     now = datetime.now(timezone.utc).isoformat()
     with db.get_conn() as conn:
         conn.execute(
             "INSERT INTO courses (id, college_id, title, target_skill, target_level, duration_hours, source, format_type, delivery_mode, venue_or_link, description, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (cid, college_id, title, target_skill, target_level, duration_hours, source_label, format_type, delivery_mode, venue_or_link, description, now),
         )
+        for idx, ls in enumerate(lessons, start=1):
+            vurl = str(ls.get("video_url", "https://www.youtube.com/embed/HXV3zeQKqGY")).strip() or "https://www.youtube.com/embed/HXV3zeQKqGY"
+            if "watch?v=" in vurl:
+                vurl = vurl.replace("watch?v=", "embed/")
+            conn.execute(
+                "INSERT INTO course_lessons (id, course_id, lesson_order, title, is_capstone, video_url, notes_md, quiz_json) VALUES (?, ?, ?, ?, 0, ?, ?, ?)",
+                (
+                    f"{cid}-l{idx}",
+                    cid,
+                    idx,
+                    str(ls.get("title", f"Module {idx}")).strip(),
+                    vurl,
+                    str(ls.get("notes_md", "")).strip(),
+                    json.dumps([{"q": f"Key concept check for {ls.get('title', 'Module')}?", "options": ["Verified implementation", "Skip validation"], "answer": 0, "rationale": "Hands-on verification ensures readiness."}]),
+                ),
+            )
         conn.execute(
-            "INSERT INTO course_lessons (id, course_id, lesson_order, title, is_capstone, video_url, notes_md, quiz_json) VALUES (?, ?, 1, ?, 1, 'https://www.youtube.com/embed/HXV3zeQKqGY', ?, '[]')",
-            (f"{cid}-cap", cid, f"{format_type} Capstone: {target_skill}", f"### {title} ({delivery_mode})\n\n{venue_or_link}\n\n{description}"),
+            "INSERT INTO course_lessons (id, course_id, lesson_order, title, is_capstone, video_url, notes_md, quiz_json) VALUES (?, ?, ?, ?, 1, 'https://www.youtube.com/embed/HXV3zeQKqGY', ?, '[]')",
+            (f"{cid}-cap", cid, len(lessons) + 1, f"{format_type} Capstone: {target_skill}", f"### {title} ({delivery_mode})\n\n{venue_or_link}\n\n{description}"),
         )
-    return {"id": cid, "title": title, "target_skill": target_skill, "source": source_label, "format_type": format_type, "delivery_mode": delivery_mode}
+    return {"id": cid, "title": title, "target_skill": target_skill, "source": source_label, "format_type": format_type, "delivery_mode": delivery_mode, "lessons_count": len(lessons) + 1}
 
 
 def _gemini_generate_json(prompt_text: str) -> dict[str, Any] | None:

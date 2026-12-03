@@ -19,12 +19,24 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
   const [sourceFilter, setSourceFilter] = useState<string>("ALL");
   const [skillFilter, setSkillFilter] = useState<string>("ALL");
 
-  // T&P modals
+  // T&P Workshop vs Course Forms
+  const [tpFormTab, setTpFormTab] = useState<"course" | "workshop">("course");
   const [assignBranch, setAssignBranch] = useState<string>("CSE");
+  // Course Form + Materials
+  const [crsTitle, setCrsTitle] = useState<string>("");
+  const [crsSkill, setCrsSkill] = useState<string>("Python");
+  const [crsHours, setCrsHours] = useState<number>(4.0);
+  const [crsDesc, setCrsDesc] = useState<string>("");
+  const [crsModules, setCrsModules] = useState<Array<{ title: string; video_url: string; notes_md: string }>>([
+    { title: "Module 1: Core Foundations & Setup", video_url: "https://www.youtube.com/embed/rfscVS0vtbw", notes_md: "Read core syntax, lab guide, and starter checklist." },
+  ]);
+  const [modTitle, setModTitle] = useState<string>("");
+  const [modVideo, setModVideo] = useState<string>("");
+  const [modNotes, setModNotes] = useState<string>("");
+  // Workshop Form
   const [wsTitle, setWsTitle] = useState<string>("");
   const [wsSkill, setWsSkill] = useState<string>("Docker");
   const [wsHours, setWsHours] = useState<number>(3.5);
-  const [wsFormat, setWsFormat] = useState<string>("Workshop");
   const [wsMode, setWsMode] = useState<string>("Virtual");
   const [wsVenue, setWsVenue] = useState<string>("");
   const [wsDesc, setWsDesc] = useState<string>("");
@@ -82,6 +94,24 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
     setStatusMsg(`Assigned course to ${res.assigned_count ?? 0} students in ${assignBranch}.`);
   };
 
+  const handleCreateCourse = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!crsTitle.trim()) return;
+    await api.createTpCourse(token, {
+      title: crsTitle,
+      target_skill: crsSkill,
+      duration_hours: crsHours,
+      format_type: "Course",
+      delivery_mode: "Self-Paced",
+      description: crsDesc || "Self-paced institutional course with video & study materials.",
+      lessons: crsModules,
+    });
+    setCrsTitle("");
+    setCrsDesc("");
+    setStatusMsg(`Course "${crsTitle}" with ${crsModules.length} material module(s) published!`);
+    await loadCourses();
+  };
+
   const handleCreateWorkshop = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!wsTitle.trim()) return;
@@ -89,15 +119,15 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
       title: wsTitle,
       target_skill: wsSkill,
       duration_hours: wsHours,
-      format_type: wsFormat,
+      format_type: "Workshop",
       delivery_mode: wsMode,
       venue_or_link: wsVenue,
-      description: wsDesc || `${wsFormat} (${wsMode})`,
+      description: wsDesc || `Workshop (${wsMode})`,
     });
     setWsTitle("");
     setWsVenue("");
     setWsDesc("");
-    setStatusMsg(`${wsFormat} (${wsMode}) published successfully!`);
+    setStatusMsg(`Workshop (${wsMode}) published successfully!`);
     await loadCourses();
   };
 
@@ -219,33 +249,104 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
 
       {isTp ? (
         <div className="space-y-6">
-          <form onSubmit={handleCreateWorkshop} className="bento-card space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="bento-card space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
               <div>
-                <h3 className="font-bold text-lg text-slate-900">Create College Course or Workshop</h3>
-                <p className="text-xs text-slate-500">Publish self-paced Courses or live Workshops in Virtual or In-Person mode.</p>
+                <h3 className="font-bold text-lg text-slate-900">T&P Curriculum Studio</h3>
+                <p className="text-xs text-slate-500">Use separate dedicated forms to publish structured Courses with study materials OR live Workshops.</p>
               </div>
-              <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-[#0F766E] text-xs font-bold">{wsFormat} · {wsMode}</span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setTpFormTab("course")}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border ${tpFormTab === "course" ? "bg-[#0F766E] text-white border-[#0F766E]" : "bg-white text-slate-700 border-slate-300"}`}
+                >
+                  Create Course (With Materials)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTpFormTab("workshop")}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border ${tpFormTab === "workshop" ? "bg-[#4338CA] text-white border-[#4338CA]" : "bg-white text-slate-700 border-slate-300"}`}
+                >
+                  Create Workshop (Virtual / In-Person)
+                </button>
+              </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <input value={wsTitle} onChange={(e) => setWsTitle(e.target.value)} placeholder="Course / Workshop Title" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
-              <input value={wsSkill} onChange={(e) => setWsSkill(e.target.value)} placeholder="Target Skill (e.g., Docker, SQL)" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
-              <input type="number" step="0.5" value={wsHours} onChange={(e) => setWsHours(parseFloat(e.target.value) || 2)} placeholder="Hours" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
-              <select value={wsFormat} onChange={(e) => setWsFormat(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold">
-                <option value="Workshop">Workshop</option>
-                <option value="Course">Course</option>
-              </select>
-              <select value={wsMode} onChange={(e) => setWsMode(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold">
-                <option value="Virtual">Virtual (Online Link)</option>
-                <option value="In-Person">In-Person (Campus Venue)</option>
-              </select>
-              <input value={wsVenue} onChange={(e) => setWsVenue(e.target.value)} placeholder={wsMode === "Virtual" ? "Meet / Zoom URL" : "Room / Seminar Hall"} className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
-              <input value={wsDesc} onChange={(e) => setWsDesc(e.target.value)} placeholder="Session syllabus or instructions..." className="px-3 py-2 rounded-lg border border-slate-300 text-xs md:col-span-2" />
-              <button type="submit" className="px-4 py-2 rounded-lg bg-[#0F766E] text-white text-xs font-bold hover:bg-emerald-800">
-                Publish {wsFormat}
-              </button>
-            </div>
-          </form>
+
+            {tpFormTab === "course" ? (
+              <form onSubmit={handleCreateCourse} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <input value={crsTitle} onChange={(e) => setCrsTitle(e.target.value)} placeholder="Course Title (e.g., System Design Essentials)" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+                  <input value={crsSkill} onChange={(e) => setCrsSkill(e.target.value)} placeholder="Target Skill (e.g., Python, SQL)" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+                  <input type="number" step="0.5" value={crsHours} onChange={(e) => setCrsHours(parseFloat(e.target.value) || 4)} placeholder="Total Hours" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+                  <input value={crsDesc} onChange={(e) => setCrsDesc(e.target.value)} placeholder="Course description & learning outcomes..." className="px-3 py-2 rounded-lg border border-slate-300 text-xs md:col-span-3" />
+                </div>
+
+                {/* Course Materials & Modules Builder */}
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                  <div className="font-bold text-xs uppercase text-slate-700">Course Materials & Lessons ({crsModules.length})</div>
+                  {crsModules.map((m, idx) => (
+                    <div key={idx} className="p-3 rounded-lg bg-white border border-slate-200 flex items-start justify-between gap-2 text-xs">
+                      <div>
+                        <div className="font-bold text-slate-900">{idx + 1}. {m.title}</div>
+                        <div className="text-[#4338CA]">Video: {m.video_url}</div>
+                        <div className="text-slate-600">Notes / Material: {m.notes_md}</div>
+                      </div>
+                      <button type="button" onClick={() => setCrsModules((prev) => prev.filter((_, i) => i !== idx))} className="text-rose-600 font-bold hover:underline">
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1">
+                    <input value={modTitle} onChange={(e) => setModTitle(e.target.value)} placeholder="Module / Lesson Title" className="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+                    <input value={modVideo} onChange={(e) => setModVideo(e.target.value)} placeholder="Video URL (YouTube / NPTEL link)" className="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+                    <textarea rows={2} value={modNotes} onChange={(e) => setModNotes(e.target.value)} placeholder="Study Notes (Markdown) & Reference PDF/Docs links..." className="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white md:col-span-2" />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!modTitle.trim()) return;
+                      setCrsModules((prev) => [
+                        ...prev,
+                        {
+                          title: modTitle,
+                          video_url: modVideo || "https://www.youtube.com/embed/HXV3zeQKqGY",
+                          notes_md: modNotes || "Study notes & practice checklist.",
+                        },
+                      ]);
+                      setModTitle("");
+                      setModVideo("");
+                      setModNotes("");
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-[#4338CA] text-white text-xs font-semibold"
+                  >
+                    + Add Course Material Module
+                  </button>
+                </div>
+
+                <button type="submit" className="px-5 py-2.5 rounded-xl bg-[#0F766E] text-white text-xs font-bold hover:bg-emerald-800">
+                  Publish Full Course ({crsModules.length} Modules + Capstone)
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleCreateWorkshop} className="space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <input value={wsTitle} onChange={(e) => setWsTitle(e.target.value)} placeholder="Workshop Title" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+                  <input value={wsSkill} onChange={(e) => setWsSkill(e.target.value)} placeholder="Target Skill (e.g., Docker)" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+                  <input type="number" step="0.5" value={wsHours} onChange={(e) => setWsHours(parseFloat(e.target.value) || 2)} placeholder="Duration (hrs)" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+                  <select value={wsMode} onChange={(e) => setWsMode(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold">
+                    <option value="Virtual">Virtual (Online Session)</option>
+                    <option value="In-Person">In-Person (Campus Venue)</option>
+                  </select>
+                  <input value={wsVenue} onChange={(e) => setWsVenue(e.target.value)} placeholder={wsMode === "Virtual" ? "Meet / Zoom URL" : "Seminar Hall / Lab Room"} className="px-3 py-2 rounded-lg border border-slate-300 text-xs md:col-span-2" />
+                  <input value={wsDesc} onChange={(e) => setWsDesc(e.target.value)} placeholder="Workshop agenda & prerequisites..." className="px-3 py-2 rounded-lg border border-slate-300 text-xs md:col-span-2" />
+                  <button type="submit" className="px-4 py-2 rounded-lg bg-[#4338CA] text-white text-xs font-bold hover:bg-indigo-800">
+                    Publish {wsMode} Workshop
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
           <div className="bento-grid">
             {courses.map((c) => (
               <div key={c.id} className="bento-card bento-span-6 space-y-2">
