@@ -219,6 +219,16 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
             }
             return;
           }
+          const box = faces[0].boundingBox;
+          const faceCenterX = (box.x + box.width / 2) / Math.max(1, v.videoWidth);
+          if (faceCenterX < 0.28 || faceCenterX > 0.72) {
+            awayStreak += 1;
+            if (awayStreak >= 2) {
+              awayStreak = 0;
+              triggerViolationRef.current?.("LOOKING_AWAY", "Looking away (turned left/right) detected — keep your face centered on the screen. Overall warning count increased by 1.");
+            }
+            return;
+          }
           awayStreak = 0;
           return;
         } catch {
@@ -234,20 +244,35 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
         return;
       }
       let diffSum = 0;
+      let leftDiffSum = 0;
+      let rightDiffSum = 0;
       let lumaSum = 0;
       const pxCount = center.length / 4;
       for (let i = 0; i < center.length; i += 4) {
+        const pxIdx = i / 4;
+        const colX = pxIdx % 16;
         const luma = (center[i] + center[i + 1] + center[i + 2]) / 3;
         lumaSum += luma;
-        diffSum += (Math.abs(center[i] - baselineCenter[i]) + Math.abs(center[i + 1] - baselineCenter[i + 1]) + Math.abs(center[i + 2] - baselineCenter[i + 2])) / (3 * 255);
+        const pxDiff = (Math.abs(center[i] - baselineCenter[i]) + Math.abs(center[i + 1] - baselineCenter[i + 1]) + Math.abs(center[i + 2] - baselineCenter[i + 2])) / (3 * 255);
+        diffSum += pxDiff;
+        if (colX < 8) leftDiffSum += pxDiff;
+        else rightDiffSum += pxDiff;
       }
       const avgLuma = lumaSum / pxCount;
       const centerDiff = diffSum / pxCount;
+      const halfCount = pxCount / 2;
+      const lrAsymmetry = Math.abs(leftDiffSum / halfCount - rightDiffSum / halfCount);
       if (avgLuma < 12 || centerDiff > 0.22) {
         awayStreak += 1;
         if (awayStreak >= 2) {
           awayStreak = 0;
           triggerViolationRef.current?.("NO_FACE_DETECTED", "You moved away from the camera frame or covered the camera. Overall warning count increased by 1.");
+        }
+      } else if (lrAsymmetry > 0.13) {
+        awayStreak += 1;
+        if (awayStreak >= 2) {
+          awayStreak = 0;
+          triggerViolationRef.current?.("LOOKING_AWAY", "Looking away (left/right head turn) detected. Please keep facing the screen. Overall warning count increased by 1.");
         }
       } else {
         awayStreak = 0;
