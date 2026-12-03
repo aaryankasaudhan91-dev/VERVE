@@ -352,6 +352,15 @@ def init_db(db_path: Path | None = None) -> None:
                 reviewed_by TEXT DEFAULT '',
                 created_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS recruiter_profiles (
+                user_id TEXT PRIMARY KEY,
+                college_id TEXT NOT NULL REFERENCES colleges(id),
+                email TEXT DEFAULT '',
+                company_name TEXT DEFAULT '',
+                designation TEXT DEFAULT '',
+                linkedin_url TEXT DEFAULT '',
+                updated_at TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS mock_attempts (
                 id TEXT PRIMARY KEY,
                 college_id TEXT NOT NULL REFERENCES colleges(id),
@@ -743,4 +752,10 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
         conn.executemany(
             "INSERT INTO exam_questions (id, assessment_id, prompt, options_json, correct_index, explanation, difficulty) VALUES (?, ?, ?, ?, ?, ?, ?)",
             exam_questions_seed,
+        )
+
+        # Seed Demo Recruiter Profile
+        conn.execute(
+            "INSERT INTO recruiter_profiles (user_id, college_id, email, company_name, designation, linkedin_url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            ("user-recruiter-acme", "college-nit-demo", "hiring@acmecloud.example", "Acme Cloud Systems", "Lead Technical Recruiter", "https://linkedin.com/in/acme-recruiter", now),
         )

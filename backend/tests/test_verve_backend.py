@@ -519,5 +519,25 @@ def test_security_privacy_compliance_controls():
                 assert len(reps["reports"]) >= 2
                 rep_id = reps["reports"][0]["id"]
                 assert client.post(f"/api/tp/examguard/reports/{rep_id}/review", json={"review_status": "REVIEWED_FLAGGED", "reviewer_notes": "Confirmed 3 strikes"}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
+
+                # 16. Student Profile Portfolio + Marksheet + Recruiter Job Application Visibility
+                prof_up = client.put(
+                    "/api/student/profile",
+                    json={
+                        "contact_email": "peerb.work@nitdemo.ac.in",
+                        "github_handle": "peerb-github",
+                        "linkedin_url": "https://linkedin.com/in/peerb",
+                        "projects": [{"title": "VERVE Ledger", "tech_stack": "FastAPI, React", "repo_url": "https://github.com/peerb/verve", "description": "Audit chain"}],
+                        "marksheet_summary": "Sem 1-6 SGPA 8.4",
+                        "marksheet_filename": "sem6_marksheet.pdf",
+                    },
+                    headers={"Authorization": f"Bearer {tok_b2}"},
+                )
+                assert prof_up.status_code == 200
+                app_res = client.post(f"/api/student/drives/{drv_id}/apply", headers={"Authorization": f"Bearer {tok_b2}"})
+                assert app_res.status_code == 200
+                rec_view = client.get("/api/recruiter/candidates?verified_only=false", headers={"Authorization": f"Bearer {tp_tok}"}).json()
+                peer_card = [c for c in rec_view["candidates"] if c["email"] == "peerb.work@nitdemo.ac.in"]
+                assert len(peer_card) == 1 and peer_card[0]["linkedin_url"] == "https://linkedin.com/in/peerb" and len(peer_card[0]["projects"]) == 1
         finally:
             main_mod.STORAGE_ROOT = orig_storage

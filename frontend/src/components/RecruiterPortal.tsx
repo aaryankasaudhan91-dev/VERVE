@@ -165,6 +165,9 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
       slot_date: slotDate,
       min_cgpa: roleMinCgpa,
       required_skills: [{ skill: reqSkill, min_level: 3.5, weight: 1.0 }],
+      description: roleDescription,
+      ctc_lpa: roleCtc,
+      work_mode: workMode,
     });
     setStatusMsg(`Job Role "${roleTitle}" published.`);
     await loadAll();
@@ -404,7 +407,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
                             — {blindMode ? `Candidate #${c.roll_number}` : c.full_name}
                           </div>
                           <div className="text-xs text-rose-300/90 font-medium">
-                            {c.branch} · CGPA {c.cgpa}
+                            {c.branch} · CGPA {c.cgpa} {c.college_name ? `· ${c.college_name}` : ""}
                           </div>
                         </div>
                         <button onClick={() => setDrawerCandidate(c)} className="text-xs font-semibold text-emerald-400 hover:underline">
@@ -535,6 +538,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
                                   {blindMode ? `Candidate #${c.roll_number}` : c.full_name}
                                 </div>
                                 <div className="text-sm text-slate-500">{c.branch} · CGPA {c.cgpa}</div>
+                                {c.college_name && <div className="text-xs text-[#0F766E] font-medium truncate">{c.college_name}</div>}
                               </div>
                             </div>
 
@@ -652,7 +656,52 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
               </h3>
               <button onClick={() => setDrawerCandidate(null)} className="text-sm font-bold text-slate-500">Close ✕</button>
             </div>
-            <div className="text-sm text-slate-600">{drawerCandidate.branch} · CGPA {drawerCandidate.cgpa}</div>
+            <div className="text-sm text-slate-600">{drawerCandidate.branch} · CGPA {drawerCandidate.cgpa} {drawerCandidate.college_name ? `· ${drawerCandidate.college_name}` : ""}</div>
+
+            {/* Full Applicant Profile (Email, GitHub, LinkedIn, Applied Drives, Projects, Marksheet) */}
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+              <div className="font-bold text-slate-800 uppercase">Applicant Profile & Links</div>
+              {!blindMode && <div><strong>Email:</strong> {drawerCandidate.email}</div>}
+              <div><strong>GitHub:</strong> {drawerCandidate.github_handle || "Not provided"}</div>
+              <div><strong>LinkedIn:</strong> {drawerCandidate.linkedin_url || "Not provided"}</div>
+              {drawerCandidate.marksheet_summary && <div><strong>Marksheet:</strong> {drawerCandidate.marksheet_summary}</div>}
+              {drawerCandidate.marksheet_filename && (
+                <div>
+                  <strong>Marksheet File:</strong>{" "}
+                  {drawerCandidate.marksheet_file_b64 ? (
+                    <a
+                      href={`data:application/octet-stream;base64,${drawerCandidate.marksheet_file_b64}`}
+                      download={drawerCandidate.marksheet_filename}
+                      className="text-[#0F766E] font-bold underline"
+                    >
+                      Download {drawerCandidate.marksheet_filename}
+                    </a>
+                  ) : (
+                    drawerCandidate.marksheet_filename
+                  )}
+                </div>
+              )}
+              {(drawerCandidate.applied_drives || []).length > 0 && (
+                <div className="pt-1">
+                  <strong>Applied Jobs:</strong>{" "}
+                  {drawerCandidate.applied_drives.map((d: any) => `${d.role_title} (${d.status})`).join(", ")}
+                </div>
+              )}
+            </div>
+
+            {(drawerCandidate.projects || []).length > 0 && (
+              <div className="space-y-2">
+                <h4 className="font-semibold text-sm text-slate-800">Student Projects</h4>
+                {drawerCandidate.projects.map((p: any, idx: number) => (
+                  <div key={idx} className="p-3 rounded-lg border border-slate-200 text-xs space-y-1">
+                    <div className="font-bold text-slate-900">{p.title} ({p.tech_stack})</div>
+                    <div className="text-slate-600">{p.description}</div>
+                    {p.repo_url && <div className="text-[#4338CA]">{p.repo_url}</div>}
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div className="space-y-2">
               <h4 className="font-semibold text-sm text-slate-800">Verified Evidence Trail</h4>
               {(drawerCandidate.verified_skills || []).map((s: any) => (

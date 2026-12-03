@@ -45,11 +45,30 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
   const [transferCollege, setTransferCollege] = useState("college-ltce-demo");
   const [vcOutput, setVcOutput] = useState<any | null>(null);
 
+  // Editable Student Profile (Projects, GitHub, LinkedIn, Email, Marksheet)
+  const [contactEmail, setContactEmail] = useState("");
+  const [profileGithub, setProfileGithub] = useState("");
+  const [linkedinUrl, setLinkedinUrl] = useState("");
+  const [projectsList, setProjectsList] = useState<Array<{ title: string; tech_stack: string; repo_url: string; description: string }>>([]);
+  const [projTitle, setProjTitle] = useState("");
+  const [projTech, setProjTech] = useState("");
+  const [projUrl, setProjUrl] = useState("");
+  const [projDesc, setProjDesc] = useState("");
+  const [marksheetSummary, setMarksheetSummary] = useState("");
+  const [marksheetFilename, setMarksheetFilename] = useState("");
+  const [marksheetB64, setMarksheetB64] = useState("");
+
   const loadDash = async () => {
     try {
       const res = await api.studentDashboard(token);
       setDash(res);
       setRecruiterVisible(Boolean(res.student?.recruiter_visible ?? 1));
+      setContactEmail(res.student?.contact_email || res.student?.email || "");
+      setProfileGithub(res.student?.github_handle || "");
+      setLinkedinUrl(res.student?.linkedin_url || "");
+      setProjectsList(Array.isArray(res.student?.projects) ? res.student.projects : []);
+      setMarksheetSummary(res.student?.marksheet_summary || "");
+      setMarksheetFilename(res.student?.marksheet_filename || "");
     } catch (err: any) {
       setStatusMsg(err.message || "Failed to load student dashboard.");
     }
@@ -167,7 +186,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
               <img src={avatarUrl} alt={student.full_name} className="w-16 h-16 rounded-2xl object-cover border border-slate-200 shrink-0" />
               <div className="min-w-0">
                 <h2 className="text-lg font-bold text-slate-900 truncate">{student.full_name || "Student"}</h2>
-                <p className="text-sm text-slate-500">{student.branch} · Batch {student.batch_year} · {student.roll_number}</p>
+                <p className="text-sm text-slate-500">{student.college_name ? `${student.college_name} · ` : ""}{student.branch} · Batch {student.batch_year} · {student.roll_number}</p>
                 <div className="flex flex-wrap gap-2 mt-2">
                   <button onClick={handleDownloadPdfResume} className="px-3 py-1 rounded-lg bg-[#0F766E] text-white text-xs font-semibold hover:bg-emerald-800">
                     1-Click PDF Resume
@@ -468,32 +487,56 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
       {activeTab === "courses" && <CoursesPortal token={token} role="STUDENT" />}
 
       {activeTab === "drives" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {drives.map((d) => (
-            <div key={d.id} className="spatial-card p-5 space-y-3">
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="font-bold text-slate-900">{d.role_title} — {d.company_name}</div>
-                  <div className="text-xs text-slate-500">Slot: {d.slot_date}</div>
-                </div>
-                <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${d.eligibility?.eligible ? "bg-emerald-50 text-[#0F766E]" : "bg-rose-50 text-rose-700"}`}>
-                  {d.eligibility?.eligible ? "Eligible" : "Ineligible"}
-                </span>
-              </div>
-              {!d.eligibility?.eligible && (d.eligibility?.failed_rules || []).length > 0 && (
-                <div className="text-xs text-rose-700">Failed Rules: {d.eligibility.failed_rules.join(", ")}</div>
-              )}
-              <div className="flex gap-2">
-                <button
-                  disabled={Boolean(d.application)}
-                  onClick={() => handleApplyDrive(d.id)}
-                  className="px-3 py-1.5 rounded-lg bg-[#0F766E] text-white text-xs font-semibold disabled:opacity-50"
-                >
-                  {d.application ? `Applied (${d.application.status})` : "1-Click Apply"}
-                </button>
-              </div>
+        <div className="space-y-4">
+          <div className="spatial-card p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-lg font-bold text-slate-900">Campus Jobs & Placement Drives</h3>
+              <p className="text-sm text-slate-500">Apply directly to jobs published by Recruiters & T&P. Your verified skills & full profile are shared upon application.</p>
             </div>
-          ))}
+            <span className="px-3 py-1 rounded-full bg-emerald-50 text-[#0F766E] text-xs font-bold border border-emerald-200">{drives.length} Open Roles</span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {drives.map((d) => (
+              <div key={d.id} className="spatial-card p-5 space-y-3 flex flex-col justify-between">
+                <div className="space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-base text-slate-900">{d.role_title} — {d.company_name}</div>
+                      <div className="text-xs text-slate-500">
+                        Slot: {d.slot_date} · {d.work_mode || "Hybrid"} {d.ctc_lpa ? `· ${d.ctc_lpa} LPA` : ""}
+                      </div>
+                    </div>
+                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${d.eligibility?.eligible ? "bg-emerald-50 text-[#0F766E]" : "bg-rose-50 text-rose-700"}`}>
+                      {d.eligibility?.eligible ? "Eligible" : "Ineligible"}
+                    </span>
+                  </div>
+                  {d.description && <p className="text-xs text-slate-600 leading-relaxed">{d.description}</p>}
+                  {(d.requirements || []).length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {d.requirements.map((req: any, idx: number) => (
+                        <span key={idx} className="px-2 py-0.5 rounded bg-indigo-50 text-[#4338CA] text-xs font-semibold">
+                          {req.skill} (L{req.min_level ?? req.required_level ?? 3})
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {!d.eligibility?.eligible && (d.eligibility?.failed_rules || []).length > 0 && (
+                    <div className="text-xs text-rose-700 font-medium">Failed Rules: {d.eligibility.failed_rules.join(", ")}</div>
+                  )}
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                  <button
+                    disabled={Boolean(d.application)}
+                    onClick={() => handleApplyDrive(d.id)}
+                    className="px-4 py-2 rounded-xl bg-[#0F766E] text-white text-xs font-bold hover:bg-emerald-800 disabled:opacity-50"
+                  >
+                    {d.application ? `Applied (${d.application.status})` : "1-Click Apply Now"}
+                  </button>
+                  {d.application && <span className="text-xs font-semibold text-emerald-700">✓ Profile Shared with Recruiter</span>}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -525,13 +568,124 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
       )}
 
       {activeTab === "profile" && (
-        <div className="spatial-card p-6 max-w-2xl flex items-center gap-5">
-          <img src={avatarUrl} alt={student.full_name} className="w-24 h-24 rounded-2xl object-cover border border-slate-200" />
-          <div className="space-y-1">
-            <h3 className="font-bold text-xl text-slate-900">{student.full_name}</h3>
-            <p className="text-sm text-slate-600">{student.email}</p>
-            <p className="text-sm text-[#0F766E] font-semibold">{student.branch} · CGPA {student.cgpa} · Batch {student.batch_year}</p>
+        <div className="space-y-5 max-w-4xl">
+          <div className="spatial-card p-6 flex flex-wrap items-center gap-5">
+            <img src={avatarUrl} alt={student.full_name} className="w-20 h-20 rounded-2xl object-cover border border-slate-200" />
+            <div>
+              <h3 className="font-bold text-xl text-slate-900">{student.full_name}</h3>
+              <p className="text-sm text-slate-600">{contactEmail || student.email}</p>
+              <p className="text-sm text-[#0F766E] font-semibold">{student.college_name ? `${student.college_name} · ` : ""}{student.branch} · CGPA {student.cgpa} · Batch {student.batch_year}</p>
+            </div>
           </div>
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await api.updateStudentProfile(token, {
+                contact_email: contactEmail,
+                github_handle: profileGithub,
+                linkedin_url: linkedinUrl,
+                projects: projectsList,
+                marksheet_summary: marksheetSummary,
+                marksheet_filename: marksheetFilename,
+                marksheet_file_b64: marksheetB64,
+              });
+              setStatusMsg("Profile saved! Recruiters viewing your applications will see your updated portfolio & marksheet.");
+              await loadDash();
+            }}
+            className="spatial-card p-6 space-y-5"
+          >
+            <h4 className="font-bold text-lg text-slate-900">Portfolio, Links & Student Marksheet</h4>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Email Address</label>
+                <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">GitHub Profile / Handle</label>
+                <input value={profileGithub} onChange={(e) => setProfileGithub(e.target.value)} placeholder="https://github.com/username" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">LinkedIn URL</label>
+                <input value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} placeholder="https://linkedin.com/in/username" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
+            </div>
+
+            {/* Projects Builder */}
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <div className="font-bold text-sm text-slate-900">Projects ({projectsList.length})</div>
+              {projectsList.map((p, idx) => (
+                <div key={idx} className="p-3 rounded-lg bg-white border border-slate-200 flex items-start justify-between gap-3">
+                  <div>
+                    <div className="font-bold text-sm text-slate-900">{p.title} <span className="text-xs font-normal text-[#4338CA]">({p.tech_stack})</span></div>
+                    <div className="text-xs text-slate-600">{p.description}</div>
+                    {p.repo_url && <div className="text-xs text-[#0F766E]">{p.repo_url}</div>}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setProjectsList((prev) => prev.filter((_, i) => i !== idx))}
+                    className="text-xs font-bold text-rose-600 hover:underline"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-2">
+                <input value={projTitle} onChange={(e) => setProjTitle(e.target.value)} placeholder="Project Title" className="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+                <input value={projTech} onChange={(e) => setProjTech(e.target.value)} placeholder="Tech Stack (e.g., React, FastAPI)" className="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+                <input value={projUrl} onChange={(e) => setProjUrl(e.target.value)} placeholder="GitHub / Live URL" className="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+                <input value={projDesc} onChange={(e) => setProjDesc(e.target.value)} placeholder="Short Description" className="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!projTitle.trim()) return;
+                  setProjectsList((prev) => [...prev, { title: projTitle, tech_stack: projTech, repo_url: projUrl, description: projDesc }]);
+                  setProjTitle("");
+                  setProjTech("");
+                  setProjUrl("");
+                  setProjDesc("");
+                }}
+                className="px-3 py-1.5 rounded-lg bg-[#4338CA] text-white text-xs font-semibold"
+              >
+                + Add Project
+              </button>
+            </div>
+
+            {/* Student Marksheet */}
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <div className="font-bold text-sm text-slate-900">Student Marksheet</div>
+              <input
+                value={marksheetSummary}
+                onChange={(e) => setMarksheetSummary(e.target.value)}
+                placeholder="Semester marksheet summary (e.g., Sem 1–6 SGPA: 8.7, Zero Backlogs)"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white"
+              />
+              <div className="flex flex-wrap items-center gap-3">
+                <input
+                  type="file"
+                  accept=".pdf,image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    setMarksheetFilename(file.name);
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      const res = String(reader.result || "");
+                      setMarksheetB64(res.split(",")[1] || res);
+                    };
+                    reader.readAsDataURL(file);
+                  }}
+                  className="text-xs"
+                />
+                {marksheetFilename && <span className="text-xs font-semibold text-[#0F766E]">Uploaded: {marksheetFilename}</span>}
+              </div>
+            </div>
+
+            <button type="submit" className="px-5 py-2.5 rounded-xl bg-[#0F766E] text-white text-sm font-bold hover:bg-emerald-800">
+              Save Full Student Profile
+            </button>
+          </form>
         </div>
       )}
     </div>

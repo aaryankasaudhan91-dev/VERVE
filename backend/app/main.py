@@ -547,9 +547,10 @@ def student_dashboard(claims: dict[str, Any] = Depends(_require_roles("STUDENT",
     with db.get_conn() as conn:
         student = conn.execute(
             """
-            SELECT sp.*, u.full_name, u.email
+            SELECT sp.*, u.full_name, u.email, c.name AS college_name
             FROM student_profiles sp
             JOIN users u ON u.id = sp.user_id
+            JOIN colleges c ON c.id = sp.college_id
             WHERE sp.college_id = ? AND (sp.user_id = ? OR ? IN ('TP_OFFICER', 'COLLEGE_ADMIN'))
             LIMIT 1
             """,
@@ -1544,9 +1545,10 @@ def recruiter_candidates(
     with db.get_conn() as conn:
         students = conn.execute(
             """
-            SELECT sp.*, u.full_name, u.email
+            SELECT sp.*, u.full_name, u.email, c.name AS college_name
             FROM student_profiles sp
             JOIN users u ON u.id = sp.user_id
+            JOIN colleges c ON c.id = sp.college_id
             WHERE sp.college_id = ? AND sp.cgpa >= ? AND sp.recruiter_visible = 1 AND u.email NOT LIKE 'erased_%'
             """,
             (college_id, min_cgpa),
@@ -1580,6 +1582,7 @@ def recruiter_candidates(
                 "student_id": s["id"],
                 "roll_number": s["roll_number"],
                 "full_name": s["full_name"],
+                "college_name": sd.get("college_name") or "",
                 "email": sd.get("contact_email") or s["email"],
                 "branch": s["branch"],
                 "cgpa": s["cgpa"],
