@@ -580,8 +580,15 @@ def student_dashboard(claims: dict[str, Any] = Depends(_require_roles("STUDENT",
             for r in skills_rows
         }
         drives = []
+        stu_adm_year = int(dict(student).get("admission_year") or 2022)
         for d in drives_rows:
             rules = json.loads(d["rules_json"])
+            allowed_branches = [str(b).upper() for b in (rules.get("allowed_branches") or [])]
+            allowed_years = [int(y) for y in (rules.get("allowed_admission_years") or [])]
+            if allowed_branches and student["branch"].upper() not in allowed_branches:
+                continue
+            if allowed_years and stu_adm_year not in allowed_years:
+                continue
             reqs = json.loads(d["requirements_json"])
             elig = engines.evaluate_eligibility(
                 {"cgpa": student["cgpa"], "backlogs": student["active_backlogs"], "branch": student["branch"]},
@@ -597,6 +604,8 @@ def student_dashboard(claims: dict[str, Any] = Depends(_require_roles("STUDENT",
                 "description": d["description"] if "description" in d.keys() else "",
                 "ctc_lpa": d["ctc_lpa"] if "ctc_lpa" in d.keys() else 0.0,
                 "work_mode": d["work_mode"] if "work_mode" in d.keys() else "Hybrid",
+                "allowed_branches": allowed_branches,
+                "allowed_admission_years": allowed_years,
                 "requirements": reqs,
                 "eligibility": elig,
                 "match": match,
@@ -686,6 +695,14 @@ def apply_to_drive(
         ).fetchone()
         if not student or not drive:
             raise HTTPException(status_code=404, detail="Drive or student not found in your college tenant.")
+        rules = json.loads(drive["rules_json"] or "{}")
+        allowed_branches = [str(b).upper() for b in (rules.get("allowed_branches") or [])]
+        allowed_years = [int(y) for y in (rules.get("allowed_admission_years") or [])]
+        stu_adm_year = int(dict(student).get("admission_year") or 2022)
+        if allowed_branches and student["branch"].upper() not in allowed_branches:
+            raise HTTPException(status_code=403, detail="Drive is restricted to T&P-approved branches.")
+        if allowed_years and stu_adm_year not in allowed_years:
+            raise HTTPException(status_code=403, detail="Drive is restricted to T&P-approved admission years.")
         existing = conn.execute(
             "SELECT id, status FROM drive_applications WHERE college_id = ? AND student_id = ? AND drive_id = ?",
             (college_id, student["id"], drive_id),
@@ -873,6 +890,14 @@ def submit_appeal(
         ).fetchone()
         if not student or not drive:
             raise HTTPException(status_code=404, detail="Drive or student not found in your college tenant.")
+        rules = json.loads(drive["rules_json"] or "{}")
+        allowed_branches = [str(b).upper() for b in (rules.get("allowed_branches") or [])]
+        allowed_years = [int(y) for y in (rules.get("allowed_admission_years") or [])]
+        stu_adm_year = int(dict(student).get("admission_year") or 2022)
+        if allowed_branches and student["branch"].upper() not in allowed_branches:
+            raise HTTPException(status_code=403, detail="Drive is restricted to T&P-approved branches.")
+        if allowed_years and stu_adm_year not in allowed_years:
+            raise HTTPException(status_code=403, detail="Drive is restricted to T&P-approved admission years.")
         appeal_id = f"app-{secrets.token_hex(4)}"
         now = datetime.now(timezone.utc).isoformat()
         conn.execute(
@@ -1504,15 +1529,19 @@ def update_student_profile_details(
     marksheet_summary = str(body.get("marksheet_summary", "")).strip()
     marksheet_filename = str(body.get("marksheet_filename", "")).strip()
     marksheet_file_b64 = str(body.get("marksheet_file_b64", "")).strip()
+    admission_year = body.get("admission_year")
 
     with db.get_conn() as conn:
-        stu = conn.execute("SELECT id FROM student_profiles WHERE user_id = ? AND college_id = ?", (claims["user_id"], college_id)).fetchone()
+        stu = conn.execute("SELECT id, admission_year, batch_year FROM student_profiles WHERE user_id = ? AND college_id = ?", (claims["user_id"], college_id)).fetchone()
         if not stu:
             raise HTTPException(status_code=404, detail="Student profile not found.")
+        adm_yr = int(admission_year) if admission_year else int(dict(stu).get("admission_year") or 2022)
+        batch_yr = adm_yr + 4 if admission_year else int(stu["batch_year"])
         conn.execute(
             """
             UPDATE student_profiles
             SET contact_email = ?, github_handle = ?, linkedin_url = ?, projects_json = ?,
+                admission_year = ?, batch_year = ?,
                 marksheet_summary = ?, marksheet_filename = CASE WHEN ? != '' THEN ? ELSE marksheet_filename END,
                 marksheet_file_b64 = CASE WHEN ? != '' THEN ? ELSE marksheet_file_b64 END
             WHERE id = ? AND college_id = ?
@@ -1522,6 +1551,8 @@ def update_student_profile_details(
                 github_handle,
                 linkedin_url,
                 json.dumps(projects),
+                adm_yr,
+                batch_yr,
                 marksheet_summary,
                 marksheet_filename,
                 marksheet_filename,
@@ -1531,28 +1562,35 @@ def update_student_profile_details(
                 college_id,
             ),
         )
-        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "STUDENT_PROFILE_UPDATED", stu["id"], {"projects_count": len(projects)}, claims.get("client_ip", ""))
-    return {"status": "UPDATED", "student_id": stu["id"]}
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "STUDENT_PROFILE_UPDATED", stu["id"], {"projects_count": len(projects), "admission_year": adm_yr}, claims.get("client_ip", ""))
+    return {"status": "UPDATED", "student_id": stu["id"], "admission_year": adm_yr}
 
 
 @app.get("/api/recruiter/candidates")
 def recruiter_candidates(
     min_cgpa: float = 0.0,
     verified_only: bool = True,
+    admission_year: int = 0,
+    branch: str = "",
     claims: dict[str, Any] = Depends(_require_roles("RECRUITER", "TP_OFFICER", "COLLEGE_ADMIN")),
 ) -> dict[str, Any]:
     college_id = claims["college_id"]
     with db.get_conn() as conn:
-        students = conn.execute(
-            """
+        query = """
             SELECT sp.*, u.full_name, u.email, c.name AS college_name
             FROM student_profiles sp
             JOIN users u ON u.id = sp.user_id
             JOIN colleges c ON c.id = sp.college_id
             WHERE sp.college_id = ? AND sp.cgpa >= ? AND sp.recruiter_visible = 1 AND u.email NOT LIKE 'erased_%'
-            """,
-            (college_id, min_cgpa),
-        ).fetchall()
+        """
+        params: list[Any] = [college_id, min_cgpa]
+        if admission_year > 0:
+            query += " AND sp.admission_year = ?"
+            params.append(admission_year)
+        if branch.strip() and branch.strip().upper() != "ALL":
+            query += " AND UPPER(sp.branch) = ?"
+            params.append(branch.strip().upper())
+        students = conn.execute(query, tuple(params)).fetchall()
         drive_rows = conn.execute(
             "SELECT requirements_json FROM placement_drives WHERE college_id = ? AND status = 'PUBLISHED' LIMIT 1",
             (college_id,),
@@ -1585,6 +1623,8 @@ def recruiter_candidates(
                 "college_name": sd.get("college_name") or "",
                 "email": sd.get("contact_email") or s["email"],
                 "branch": s["branch"],
+                "batch_year": s["batch_year"],
+                "admission_year": sd.get("admission_year") or 2022,
                 "cgpa": s["cgpa"],
                 "github_handle": sd.get("github_handle") or "",
                 "linkedin_url": sd.get("linkedin_url") or "",
@@ -1722,12 +1762,17 @@ def approve_tp_drive(
     decision = str(body.get("decision", "APPROVE")).upper()
     new_status = "PUBLISHED" if decision == "APPROVE" else "REJECTED"
     with db.get_conn() as conn:
-        row = conn.execute("SELECT id FROM placement_drives WHERE id = ? AND college_id = ?", (drive_id, college_id)).fetchone()
+        row = conn.execute("SELECT id, rules_json FROM placement_drives WHERE id = ? AND college_id = ?", (drive_id, college_id)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="Drive not found in college tenant.")
-        conn.execute("UPDATE placement_drives SET status = ? WHERE id = ? AND college_id = ?", (new_status, drive_id, college_id))
-        db.append_ledger(conn, college_id, "TP_DRIVE_APPROVAL", claims["user_id"], {"drive_id": drive_id, "status": new_status})
-    return {"id": drive_id, "status": new_status}
+        rules = json.loads(row["rules_json"] or "{}")
+        if "allowed_branches" in body and isinstance(body["allowed_branches"], list):
+            rules["allowed_branches"] = [str(b).upper() for b in body["allowed_branches"]]
+        if "allowed_admission_years" in body and isinstance(body["allowed_admission_years"], list):
+            rules["allowed_admission_years"] = [int(y) for y in body["allowed_admission_years"]]
+        conn.execute("UPDATE placement_drives SET status = ?, rules_json = ? WHERE id = ? AND college_id = ?", (new_status, json.dumps(rules), drive_id, college_id))
+        db.append_ledger(conn, college_id, "TP_DRIVE_APPROVAL", claims["user_id"], {"drive_id": drive_id, "status": new_status, "allowed_branches": rules.get("allowed_branches"), "allowed_admission_years": rules.get("allowed_admission_years")})
+    return {"id": drive_id, "status": new_status, "rules": rules}
 
 
 @app.post("/api/recruiter/interviews")

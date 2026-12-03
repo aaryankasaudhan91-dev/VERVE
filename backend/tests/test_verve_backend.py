@@ -553,5 +553,14 @@ def test_security_privacy_compliance_controls():
                 assert client.post(f"/api/student/drives/{pend_role['id']}/apply", headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 404
                 assert client.post(f"/api/tp/drives/{pend_role['id']}/approve", json={"decision": "APPROVE"}, headers={"Authorization": f"Bearer {tp_tok}"}).json()["status"] == "PUBLISHED"
                 assert client.post(f"/api/student/drives/{pend_role['id']}/apply", headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 200
+
+                # 19. Student Admission Year + T&P Branch/Year Drive Filter
+                assert client.put("/api/student/profile", json={"contact_email": "peerb.work@nitdemo.ac.in", "admission_year": 2023, "projects": []}, headers={"Authorization": f"Bearer {tok_b2}"}).json()["admission_year"] == 2023
+                yr_role = client.post("/api/recruiter/roles", json={"company_name": "YearCorp", "role_title": "SDE 2022 Only", "slot_date": "2026-12-22", "min_cgpa": 6.5, "required_skills": []}, headers={"Authorization": f"Bearer {rec_tok}"}).json()
+                assert client.post(f"/api/tp/drives/{yr_role['id']}/approve", json={"decision": "APPROVE", "allowed_branches": ["CSE"], "allowed_admission_years": [2022]}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
+                assert client.post(f"/api/student/drives/{yr_role['id']}/apply", headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 403
+                assert client.post(f"/api/tp/drives/{yr_role['id']}/approve", json={"decision": "APPROVE", "allowed_branches": ["CSE"], "allowed_admission_years": [2022, 2023]}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
+                assert client.post(f"/api/student/drives/{yr_role['id']}/apply", headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 200
+                assert len(client.get("/api/recruiter/candidates?verified_only=false&admission_year=2023&branch=CSE", headers={"Authorization": f"Bearer {rec_tok}"}).json()["candidates"]) >= 1
         finally:
             main_mod.STORAGE_ROOT = orig_storage

@@ -128,6 +128,7 @@ export const verveApi = {
       contact_email: string;
       github_handle: string;
       linkedin_url: string;
+      admission_year?: number;
       projects: Array<{ title: string; tech_stack: string; repo_url: string; description: string }>;
       marksheet_summary: string;
       marksheet_filename?: string;
@@ -152,8 +153,8 @@ export const verveApi = {
   tpDashboard: (token: string) => request<any>("/api/tp/dashboard", {}, token),
   createDrive: (token: string, payload: { company_name: string; role_title: string; slot_date: string; min_cgpa: number }) =>
     request<any>("/api/tp/drives", { method: "POST", body: JSON.stringify(payload) }, token),
-  approveTpDrive: (token: string, driveId: string, decision: "APPROVE" | "REJECT") =>
-    request<any>(`/api/tp/drives/${driveId}/approve`, { method: "POST", body: JSON.stringify({ decision }) }, token),
+  approveTpDrive: (token: string, driveId: string, decision: "APPROVE" | "REJECT", allowed_branches?: string[], allowed_admission_years?: number[]) =>
+    request<any>(`/api/tp/drives/${driveId}/approve`, { method: "POST", body: JSON.stringify({ decision, allowed_branches, allowed_admission_years }) }, token),
   decideHitl: (token: string, hitlId: string, decision: "APPROVED" | "ADJUSTED" | "DISMISSED") =>
     request<any>(`/api/tp/hitl/${hitlId}/decide`, { method: "POST", body: JSON.stringify({ decision }) }, token),
   naacExport: (token: string) => request<any>("/api/tp/naac-export", {}, token),

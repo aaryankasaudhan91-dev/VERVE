@@ -37,6 +37,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [skillFilter, setSkillFilter] = useState<string>("ALL");
   const [branchFilter, setBranchFilter] = useState<string>("ALL");
+  const [yearFilter, setYearFilter] = useState<number>(0);
   const [minCgpa, setMinCgpa] = useState<number>(0);
   const [blindMode, setBlindMode] = useState<boolean>(false);
   const [drawerCandidate, setDrawerCandidate] = useState<any | null>(null);
@@ -111,6 +112,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
     return candidates.filter((c) => {
       if (c.cgpa < minCgpa) return false;
       if (branchFilter !== "ALL" && c.branch !== branchFilter) return false;
+      if (yearFilter > 0 && Number(c.admission_year || 2022) !== yearFilter) return false;
       if (skillFilter !== "ALL" && !(c.verified_skills || []).some((s: any) => s.skill === skillFilter)) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -120,7 +122,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
       }
       return true;
     });
-  }, [candidates, minCgpa, branchFilter, skillFilter, searchQuery]);
+  }, [candidates, minCgpa, branchFilter, yearFilter, skillFilter, searchQuery]);
 
   const activeDrive = drivesData.drives.find((d) => d.id === selectedDriveId) || drivesData.drives[0];
   const driveApps = drivesData.applications.filter((a) => a.drive_id === (activeDrive?.id || ""));
@@ -348,6 +350,15 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
                 <option value="CSE">CSE</option>
                 <option value="IT">IT</option>
                 <option value="AI-ML">AI-ML</option>
+                <option value="ECE">ECE</option>
+              </select>
+              <select value={yearFilter} onChange={(e) => setYearFilter(parseInt(e.target.value, 10))} className="px-3 py-1.5 rounded-lg border border-slate-300 text-sm">
+                <option value={0}>All Admission Years</option>
+                <option value={2021}>Adm 2021</option>
+                <option value={2022}>Adm 2022</option>
+                <option value={2023}>Adm 2023</option>
+                <option value={2024}>Adm 2024</option>
+                <option value={2025}>Adm 2025</option>
               </select>
               <input
                 type="number"
@@ -426,7 +437,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
                             — {blindMode ? `Candidate #${c.roll_number}` : c.full_name}
                           </div>
                           <div className="text-xs text-rose-300/90 font-medium">
-                            {c.branch} · CGPA {c.cgpa} {c.college_name ? `· ${c.college_name}` : ""}
+                            {c.branch} · Adm {c.admission_year || 2022} · CGPA {c.cgpa} {c.college_name ? `· ${c.college_name}` : ""}
                           </div>
                         </div>
                         <button onClick={() => setDrawerCandidate(c)} className="text-xs font-semibold text-emerald-400 hover:underline">

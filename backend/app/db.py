@@ -109,6 +109,7 @@ def init_db(db_path: Path | None = None) -> None:
                 roll_number TEXT NOT NULL,
                 branch TEXT NOT NULL,
                 batch_year INTEGER NOT NULL,
+                admission_year INTEGER NOT NULL DEFAULT 2022,
                 cgpa REAL NOT NULL,
                 active_backlogs INTEGER NOT NULL DEFAULT 0,
                 github_handle TEXT DEFAULT '',

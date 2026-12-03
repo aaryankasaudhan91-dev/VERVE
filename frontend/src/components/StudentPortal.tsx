@@ -57,6 +57,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
   const [marksheetSummary, setMarksheetSummary] = useState("");
   const [marksheetFilename, setMarksheetFilename] = useState("");
   const [marksheetB64, setMarksheetB64] = useState("");
+  const [admissionYear, setAdmissionYear] = useState<number>(2022);
 
   const loadDash = async () => {
     try {
@@ -66,6 +67,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
       setContactEmail(res.student?.contact_email || res.student?.email || "");
       setProfileGithub(res.student?.github_handle || "");
       setLinkedinUrl(res.student?.linkedin_url || "");
+      setAdmissionYear(Number(res.student?.admission_year || 2022));
       setProjectsList(Array.isArray(res.student?.projects) ? res.student.projects : []);
       setMarksheetSummary(res.student?.marksheet_summary || "");
       setMarksheetFilename(res.student?.marksheet_filename || "");
@@ -574,7 +576,9 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
             <div>
               <h3 className="font-bold text-xl text-slate-900">{student.full_name}</h3>
               <p className="text-sm text-slate-600">{contactEmail || student.email}</p>
-              <p className="text-sm text-[#0F766E] font-semibold">{student.college_name ? `${student.college_name} · ` : ""}{student.branch} · CGPA {student.cgpa} · Batch {student.batch_year}</p>
+              <p className="text-sm text-[#0F766E] font-semibold">
+                {student.college_name ? `${student.college_name} · ` : ""}{student.branch} · CGPA {student.cgpa} · Adm {student.admission_year || admissionYear} (Batch {student.batch_year})
+              </p>
             </div>
           </div>
 
@@ -585,18 +589,27 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
                 contact_email: contactEmail,
                 github_handle: profileGithub,
                 linkedin_url: linkedinUrl,
+                admission_year: admissionYear,
                 projects: projectsList,
                 marksheet_summary: marksheetSummary,
                 marksheet_filename: marksheetFilename,
                 marksheet_file_b64: marksheetB64,
               });
-              setStatusMsg("Profile saved! Recruiters viewing your applications will see your updated portfolio & marksheet.");
+              setStatusMsg("Profile saved! Your Admission Year, portfolio & marksheet are updated.");
               await loadDash();
             }}
             className="spatial-card p-6 space-y-5"
           >
-            <h4 className="font-bold text-lg text-slate-900">Portfolio, Links & Student Marksheet</h4>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <h4 className="font-bold text-lg text-slate-900">Portfolio, Admission Year, Links & Student Marksheet</h4>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">College Admission Year</label>
+                <select value={admissionYear} onChange={(e) => setAdmissionYear(parseInt(e.target.value, 10))} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold">
+                  {[2021, 2022, 2023, 2024, 2025, 2026].map((yr) => (
+                    <option key={yr} value={yr}>{yr} (Batch {yr + 4})</option>
+                  ))}
+                </select>
+              </div>
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Email Address</label>
                 <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />

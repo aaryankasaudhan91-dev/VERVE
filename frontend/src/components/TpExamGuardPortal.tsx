@@ -12,6 +12,8 @@ export const TpExamGuardPortal: React.FC<TpExamGuardPortalProps> = ({ token }) =
   const [selectedReport, setSelectedReport] = useState<any | null>(null);
   const [reviewerNotes, setReviewerNotes] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
+  const [approveBranches, setApproveBranches] = useState<string[]>(["CSE", "IT", "AI-ML"]);
+  const [approveYears, setApproveYears] = useState<number[]>([2022, 2023]);
 
   // Create Assessment form
   const [title, setTitle] = useState("Cloud & SQL Readiness Assessment");
@@ -62,10 +64,48 @@ export const TpExamGuardPortal: React.FC<TpExamGuardPortalProps> = ({ token }) =
     <div className="space-y-6">
       {statusMsg && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold">{statusMsg}</div>}
 
-      {/* Recruiter Offer / Drive Approval Gate (only T&P-approved offers are visible to students) */}
-      <div className="spatial-card p-6 space-y-3">
-        <h3 className="text-lg font-bold text-slate-900">Recruiter Job Offers — T&P Approval Gate</h3>
-        <p className="text-xs text-slate-500">Students can see and apply only to drives approved (`PUBLISHED`) by a T&P Officer.</p>
+      {/* Recruiter Offer / Drive Approval Gate (only T&P-approved offers matching Branch & Admission Year are visible to students) */}
+      <div className="spatial-card p-6 space-y-4">
+        <div>
+          <h3 className="text-lg font-bold text-slate-900">Recruiter Job Offers — T&P Year & Branch Filter Gate</h3>
+          <p className="text-xs text-slate-500">Select which Branches and College Admission Years can view and apply before approving a Recruiter offer.</p>
+        </div>
+        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap gap-6 text-xs">
+          <div className="space-y-1">
+            <span className="font-bold text-slate-700 block">Allowed Branches:</span>
+            <div className="flex flex-wrap gap-2">
+              {["CSE", "IT", "AI-ML", "ECE"].map((br) => (
+                <label key={br} className="flex items-center gap-1 cursor-pointer font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={approveBranches.includes(br)}
+                    onChange={(e) =>
+                      setApproveBranches((prev) => (e.target.checked ? [...prev, br] : prev.filter((x) => x !== br)))
+                    }
+                  />
+                  {br}
+                </label>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-1">
+            <span className="font-bold text-slate-700 block">Allowed Admission Years:</span>
+            <div className="flex flex-wrap gap-2">
+              {[2021, 2022, 2023, 2024, 2025].map((yr) => (
+                <label key={yr} className="flex items-center gap-1 cursor-pointer font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={approveYears.includes(yr)}
+                    onChange={(e) =>
+                      setApproveYears((prev) => (e.target.checked ? [...prev, yr] : prev.filter((x) => x !== yr)))
+                    }
+                  />
+                  {yr}
+                </label>
+              ))}
+            </div>
+          </div>
+        </div>
         <div className="space-y-2">
           {tpDrives.map((d) => (
             <div key={d.id} className="p-3.5 rounded-xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2">
@@ -74,18 +114,16 @@ export const TpExamGuardPortal: React.FC<TpExamGuardPortalProps> = ({ token }) =
                 <div className="text-xs text-slate-500">Slot: {d.slot_date} · Status: <strong>{d.status}</strong></div>
               </div>
               <div className="flex gap-2">
-                {d.status !== "PUBLISHED" && (
-                  <button
-                    onClick={async () => {
-                      await api.approveTpDrive(token, d.id, "APPROVE");
-                      setStatusMsg(`Approved "${d.role_title}" — now visible to Students!`);
-                      await loadData();
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-[#0F766E] text-white text-xs font-bold"
-                  >
-                    Approve for Students
-                  </button>
-                )}
+                <button
+                  onClick={async () => {
+                    await api.approveTpDrive(token, d.id, "APPROVE", approveBranches, approveYears);
+                    setStatusMsg(`Approved "${d.role_title}" for [${approveBranches.join(", ")}] · Admission Years [${approveYears.join(", ")}]`);
+                    await loadData();
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-[#0F766E] text-white text-xs font-bold"
+                >
+                  {d.status === "PUBLISHED" ? "Update Year/Branch Filter" : "Approve for Students"}
+                </button>
                 {d.status !== "REJECTED" && (
                   <button
                     onClick={async () => {
