@@ -14,6 +14,7 @@ export const CollegeAdminPortal: React.FC<CollegeAdminPortalProps> = ({ token })
   const [courses, setCourses] = useState<any[]>([]);
   const [roleFilter, setRoleFilter] = useState<string>("ALL");
   const [branchFilter, setBranchFilter] = useState<string>("ALL");
+  const [searchTerm, setSearchTerm] = useState<string>("");
   const [statusMsg, setStatusMsg] = useState<string>("");
 
   const loadOverview = async () => {
@@ -32,9 +33,19 @@ export const CollegeAdminPortal: React.FC<CollegeAdminPortalProps> = ({ token })
   }, [token]);
 
   const filteredStudents = useMemo(() => {
-    if (branchFilter === "ALL") return students;
-    return students.filter((s) => s.branch === branchFilter);
-  }, [students, branchFilter]);
+    return students.filter((s) => {
+      if (branchFilter !== "ALL" && s.branch !== branchFilter) return false;
+      if (searchTerm.trim()) {
+        const q = searchTerm.toLowerCase();
+        const hit =
+          (s.full_name || "").toLowerCase().includes(q) ||
+          (s.roll_number || "").toLowerCase().includes(q) ||
+          (s.email || "").toLowerCase().includes(q);
+        if (!hit) return false;
+      }
+      return true;
+    });
+  }, [students, branchFilter, searchTerm]);
 
   const filteredMembers = useMemo(() => {
     if (roleFilter === "ALL") return members;
@@ -113,34 +124,58 @@ export const CollegeAdminPortal: React.FC<CollegeAdminPortalProps> = ({ token })
           </div>
 
           <div className="spatial-card p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="font-bold text-lg text-slate-900">Student Academic, Skill & Course Progress</h3>
-              <select value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">
-                <option value="ALL">All Branches</option>
-                <option value="CSE">CSE</option>
-                <option value="IT">IT</option>
-                <option value="AI-ML">AI-ML</option>
-                <option value="ECE">ECE</option>
-              </select>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Search student, roll no, or email..."
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs w-56"
+                />
+                <select value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">
+                  <option value="ALL">All Branches</option>
+                  <option value="CSE">CSE</option>
+                  <option value="IT">IT</option>
+                  <option value="AI-ML">AI-ML</option>
+                  <option value="ECE">ECE</option>
+                </select>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredStudents.map((s) => (
-                <div key={s.student_id} className="p-4 rounded-xl border border-slate-200 bg-white space-y-2.5">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <div className="font-bold text-sm text-slate-900">{s.full_name}</div>
-                      <div className="text-xs text-slate-500">{s.roll_number} · {s.branch} · Adm {s.admission_year}</div>
+                <div key={s.student_id} className="p-4 rounded-2xl border border-slate-200/80 bg-white/95 shadow-sm hover:shadow-md transition-all space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <img
+                        src={`https://api.dicebear.com/9.x/notionists/svg?seed=${encodeURIComponent(s.full_name || s.student_id)}&backgroundColor=b6e3f4,c0aede,d1d4f9`}
+                        alt={s.full_name}
+                        className="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <div className="font-bold text-sm text-slate-900 truncate">{s.full_name}</div>
+                        <div className="text-xs text-slate-500">{s.roll_number} · {s.branch} · Adm {s.admission_year}</div>
+                      </div>
                     </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${s.membership_status === "ACTIVE" ? "bg-emerald-50 text-[#0F766E]" : "bg-rose-50 text-rose-700"}`}>
+                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${s.membership_status === "ACTIVE" ? "bg-emerald-50 text-[#0F766E]" : "bg-rose-50 text-rose-700"}`}>
                       {s.membership_status}
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-xs text-slate-700 bg-slate-50 p-2.5 rounded-lg">
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[11px] font-semibold text-slate-600">
+                      <span>Course Progress</span>
+                      <span>{s.avg_course_progress_pct}%</span>
+                    </div>
+                    <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                      <div className="h-full bg-[#0F766E] transition-all duration-300" style={{ width: `${s.avg_course_progress_pct}%` }} />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-xs text-slate-700 bg-slate-50 p-2.5 rounded-xl">
                     <div>CGPA: <strong>{s.cgpa}</strong></div>
-                    <div>Proven Skills: <strong>{s.verified_skills_count}</strong></div>
-                    <div>Courses: <strong>{s.courses_enrolled} ({s.avg_course_progress_pct}%)</strong></div>
-                    <div>Applied: <strong>{s.applications_count}</strong></div>
+                    <div>Proven Skills: <strong className="text-[#0F766E]">{s.verified_skills_count}</strong></div>
+                    <div>Courses: <strong>{s.courses_enrolled}</strong></div>
+                    <div>Applied: <strong className="text-[#4338CA]">{s.applications_count}</strong></div>
                   </div>
                 </div>
               ))}
