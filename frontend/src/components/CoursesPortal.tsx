@@ -24,6 +24,9 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
   const [wsTitle, setWsTitle] = useState<string>("");
   const [wsSkill, setWsSkill] = useState<string>("Docker");
   const [wsHours, setWsHours] = useState<number>(3.5);
+  const [wsFormat, setWsFormat] = useState<string>("Workshop");
+  const [wsMode, setWsMode] = useState<string>("Virtual");
+  const [wsVenue, setWsVenue] = useState<string>("");
   const [wsDesc, setWsDesc] = useState<string>("");
   const [statusMsg, setStatusMsg] = useState<string>("");
 
@@ -82,10 +85,19 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
   const handleCreateWorkshop = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!wsTitle.trim()) return;
-    await api.createTpCourse(token, { title: wsTitle, target_skill: wsSkill, duration_hours: wsHours, description: wsDesc || "Campus workshop" });
+    await api.createTpCourse(token, {
+      title: wsTitle,
+      target_skill: wsSkill,
+      duration_hours: wsHours,
+      format_type: wsFormat,
+      delivery_mode: wsMode,
+      venue_or_link: wsVenue,
+      description: wsDesc || `${wsFormat} (${wsMode})`,
+    });
     setWsTitle("");
+    setWsVenue("");
     setWsDesc("");
-    setStatusMsg("College workshop published!");
+    setStatusMsg(`${wsFormat} (${wsMode}) published successfully!`);
     await loadCourses();
   };
 
@@ -207,13 +219,31 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
 
       {isTp ? (
         <div className="space-y-6">
-          <form onSubmit={handleCreateWorkshop} className="bento-card space-y-3">
-            <h3 className="font-bold text-slate-900">Create College Workshop</h3>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-              <input value={wsTitle} onChange={(e) => setWsTitle(e.target.value)} placeholder="Workshop Title" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
-              <input value={wsSkill} onChange={(e) => setWsSkill(e.target.value)} placeholder="Target Skill" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
-              <input type="number" step="0.5" value={wsHours} onChange={(e) => setWsHours(parseFloat(e.target.value) || 2)} className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
-              <button type="submit" className="px-3 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold">Publish Workshop</button>
+          <form onSubmit={handleCreateWorkshop} className="bento-card space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-bold text-lg text-slate-900">Create College Course or Workshop</h3>
+                <p className="text-xs text-slate-500">Publish self-paced Courses or live Workshops in Virtual or In-Person mode.</p>
+              </div>
+              <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-[#0F766E] text-xs font-bold">{wsFormat} · {wsMode}</span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <input value={wsTitle} onChange={(e) => setWsTitle(e.target.value)} placeholder="Course / Workshop Title" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+              <input value={wsSkill} onChange={(e) => setWsSkill(e.target.value)} placeholder="Target Skill (e.g., Docker, SQL)" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+              <input type="number" step="0.5" value={wsHours} onChange={(e) => setWsHours(parseFloat(e.target.value) || 2)} placeholder="Hours" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+              <select value={wsFormat} onChange={(e) => setWsFormat(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold">
+                <option value="Workshop">Workshop</option>
+                <option value="Course">Course</option>
+              </select>
+              <select value={wsMode} onChange={(e) => setWsMode(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold">
+                <option value="Virtual">Virtual (Online Link)</option>
+                <option value="In-Person">In-Person (Campus Venue)</option>
+              </select>
+              <input value={wsVenue} onChange={(e) => setWsVenue(e.target.value)} placeholder={wsMode === "Virtual" ? "Meet / Zoom URL" : "Room / Seminar Hall"} className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+              <input value={wsDesc} onChange={(e) => setWsDesc(e.target.value)} placeholder="Session syllabus or instructions..." className="px-3 py-2 rounded-lg border border-slate-300 text-xs md:col-span-2" />
+              <button type="submit" className="px-4 py-2 rounded-lg bg-[#0F766E] text-white text-xs font-bold hover:bg-emerald-800">
+                Publish {wsFormat}
+              </button>
             </div>
           </form>
           <div className="bento-grid">

@@ -255,6 +255,9 @@ def init_db(db_path: Path | None = None) -> None:
                 target_level REAL NOT NULL,
                 duration_hours REAL NOT NULL,
                 source TEXT NOT NULL,
+                format_type TEXT DEFAULT 'Course',
+                delivery_mode TEXT DEFAULT 'Virtual',
+                venue_or_link TEXT DEFAULT '',
                 description TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );

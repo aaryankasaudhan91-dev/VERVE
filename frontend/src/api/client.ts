@@ -201,7 +201,7 @@ export const verveApi = {
     request<any>(`/api/courses/${courseId}/lessons/${lessonId}/complete`, { method: "POST", body: JSON.stringify({ answers }) }, token),
   submitCourseCapstone: (token: string, courseId: string, submission_text: string) =>
     request<any>(`/api/courses/${courseId}/capstone`, { method: "POST", body: JSON.stringify({ submission_text }) }, token),
-  createTpCourse: (token: string, payload: { title: string; target_skill: string; duration_hours: number; description: string }) =>
+  createTpCourse: (token: string, payload: { title: string; target_skill: string; duration_hours: number; description: string; format_type?: string; delivery_mode?: string; venue_or_link?: string }) =>
     request<any>("/api/tp/courses", { method: "POST", body: JSON.stringify(payload) }, token),
   generatePracticeQuestions: (token: string, language: string, topic: string, count = 3) =>
     request<any>("/api/student/practice/generate", { method: "POST", body: JSON.stringify({ language, topic, count }) }, token),

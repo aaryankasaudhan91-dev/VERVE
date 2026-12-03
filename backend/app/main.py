@@ -2332,18 +2332,22 @@ def create_tp_course(
     target_skill = str(body.get("target_skill", "SQL")).strip()
     target_level = float(body.get("target_level", 2.0))
     duration_hours = float(body.get("duration_hours", 3.0))
+    format_type = str(body.get("format_type", "Workshop")).strip()
+    delivery_mode = str(body.get("delivery_mode", "Virtual")).strip()
+    venue_or_link = str(body.get("venue_or_link", "")).strip()
     description = str(body.get("description", "College-specific skill workshop.")).strip()
+    source_label = f"College {format_type} ({delivery_mode})"
     now = datetime.now(timezone.utc).isoformat()
     with db.get_conn() as conn:
         conn.execute(
-            "INSERT INTO courses (id, college_id, title, target_skill, target_level, duration_hours, source, description, created_at) VALUES (?, ?, ?, ?, ?, ?, 'College Workshop', ?, ?)",
-            (cid, college_id, title, target_skill, target_level, duration_hours, description, now),
+            "INSERT INTO courses (id, college_id, title, target_skill, target_level, duration_hours, source, format_type, delivery_mode, venue_or_link, description, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (cid, college_id, title, target_skill, target_level, duration_hours, source_label, format_type, delivery_mode, venue_or_link, description, now),
         )
         conn.execute(
             "INSERT INTO course_lessons (id, course_id, lesson_order, title, is_capstone, video_url, notes_md, quiz_json) VALUES (?, ?, 1, ?, 1, 'https://www.youtube.com/embed/HXV3zeQKqGY', ?, '[]')",
-            (f"{cid}-cap", cid, f"Workshop Capstone: {target_skill}", f"### {title}\n\n{description}"),
+            (f"{cid}-cap", cid, f"{format_type} Capstone: {target_skill}", f"### {title} ({delivery_mode})\n\n{venue_or_link}\n\n{description}"),
         )
-    return {"id": cid, "title": title, "target_skill": target_skill, "source": "College Workshop"}
+    return {"id": cid, "title": title, "target_skill": target_skill, "source": source_label, "format_type": format_type, "delivery_mode": delivery_mode}
 
 
 def _gemini_generate_json(prompt_text: str) -> dict[str, Any] | None:

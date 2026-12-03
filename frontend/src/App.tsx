@@ -215,7 +215,7 @@ export default function App() {
   const [recruiterTab, setRecruiterTab] = useState<"dashboard" | "roles" | "candidates" | "pipeline" | "profile" | "settings">("candidates");
   const [studentTab, setStudentTab] = useState<StudentSubRoute>("dashboard");
   const [examGuardActive, setExamGuardActive] = useState(false);
-  const [tpExamGuardOpen, setTpExamGuardOpen] = useState(false);
+  const [tpTab, setTpTab] = useState<"overview" | "examguard" | "courses">("overview");
   const [darkMode, setDarkMode] = useState(false);
   const [backendStatus, setBackendStatus] = useState<"checking" | "online" | "offline">("checking");
 
@@ -1812,26 +1812,32 @@ export default function App() {
           <div className="flex flex-col flex-1 min-h-[calc(100vh-56px)] spatial-workspace p-4 md:p-6 gap-5">
             <div className="spatial-glass rounded-2xl px-4 py-2.5 flex flex-wrap items-center gap-1.5">
               <button
-                onClick={() => setTpExamGuardOpen(false)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${!tpExamGuardOpen ? "bg-[#0F766E] text-white shadow-sm" : "text-slate-700 hover:bg-slate-100"}`}
+                onClick={() => { setTpTab("overview"); if (route === "/tp/courses") setRoute("/tp/dashboard"); }}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${tpTab === "overview" ? "bg-[#0F766E] text-white shadow-sm" : "text-slate-700 hover:bg-slate-100"}`}
               >
                 Overview & Governance
               </button>
               <button
-                onClick={() => setTpExamGuardOpen(true)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${tpExamGuardOpen ? "bg-[#0F766E] text-white shadow-sm" : "text-slate-700 hover:bg-slate-100"}`}
+                onClick={() => { setTpTab("examguard"); if (route === "/tp/courses") setRoute("/tp/dashboard"); }}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${tpTab === "examguard" ? "bg-[#0F766E] text-white shadow-sm" : "text-slate-700 hover:bg-slate-100"}`}
               >
                 ExamGuard & Job Approvals
               </button>
               <button
-                onClick={() => setRoute("/tp/courses")}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                onClick={() => setTpTab("courses")}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${tpTab === "courses" ? "bg-[#0F766E] text-white shadow-sm" : "text-slate-700 hover:bg-slate-100"}`}
               >
                 Courses & Workshops
               </button>
             </div>
             <main className="flex-1">
-              {tpExamGuardOpen ? <TpExamGuardPortal token={token} /> : renderPortalWorkspace()}
+              {tpTab === "examguard" ? (
+                <TpExamGuardPortal token={token} />
+              ) : tpTab === "courses" ? (
+                <CoursesPortal token={token} role={user.role} />
+              ) : (
+                renderPortalWorkspace()
+              )}
             </main>
           </div>
         ) : (
