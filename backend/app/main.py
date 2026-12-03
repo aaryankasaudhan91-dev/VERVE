@@ -593,6 +593,10 @@ def student_dashboard(claims: dict[str, Any] = Depends(_require_roles("STUDENT",
                 "company_name": d["company_name"],
                 "role_title": d["role_title"],
                 "slot_date": d["slot_date"],
+                "description": d["description"] if "description" in d.keys() else "",
+                "ctc_lpa": d["ctc_lpa"] if "ctc_lpa" in d.keys() else 0.0,
+                "work_mode": d["work_mode"] if "work_mode" in d.keys() else "Hybrid",
+                "requirements": reqs,
                 "eligibility": elig,
                 "match": match,
                 "application": app_rows.get(d["id"]),
@@ -620,7 +624,7 @@ def student_dashboard(claims: dict[str, Any] = Depends(_require_roles("STUDENT",
 
         return {
             "college_id": college_id,
-            "student": dict(student),
+            "student": {**dict(student), "projects": json.loads(dict(student).get("projects_json") or "[]")},
             "skills": [
                 {
                     **dict(r),
@@ -1486,6 +1490,50 @@ def university_aggregate(claims: dict[str, Any] = Depends(_require_roles("SUPER_
     return {"campuses": agg}
 
 
+@app.put("/api/student/profile")
+def update_student_profile_details(
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    contact_email = str(body.get("contact_email", "")).strip()
+    github_handle = str(body.get("github_handle", "")).strip()
+    linkedin_url = str(body.get("linkedin_url", "")).strip()
+    projects = body.get("projects", [])
+    marksheet_summary = str(body.get("marksheet_summary", "")).strip()
+    marksheet_filename = str(body.get("marksheet_filename", "")).strip()
+    marksheet_file_b64 = str(body.get("marksheet_file_b64", "")).strip()
+
+    with db.get_conn() as conn:
+        stu = conn.execute("SELECT id FROM student_profiles WHERE user_id = ? AND college_id = ?", (claims["user_id"], college_id)).fetchone()
+        if not stu:
+            raise HTTPException(status_code=404, detail="Student profile not found.")
+        conn.execute(
+            """
+            UPDATE student_profiles
+            SET contact_email = ?, github_handle = ?, linkedin_url = ?, projects_json = ?,
+                marksheet_summary = ?, marksheet_filename = CASE WHEN ? != '' THEN ? ELSE marksheet_filename END,
+                marksheet_file_b64 = CASE WHEN ? != '' THEN ? ELSE marksheet_file_b64 END
+            WHERE id = ? AND college_id = ?
+            """,
+            (
+                contact_email,
+                github_handle,
+                linkedin_url,
+                json.dumps(projects),
+                marksheet_summary,
+                marksheet_filename,
+                marksheet_filename,
+                marksheet_file_b64,
+                marksheet_file_b64,
+                stu["id"],
+                college_id,
+            ),
+        )
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "STUDENT_PROFILE_UPDATED", stu["id"], {"projects_count": len(projects)}, claims.get("client_ip", ""))
+    return {"status": "UPDATED", "student_id": stu["id"]}
+
+
 @app.get("/api/recruiter/candidates")
 def recruiter_candidates(
     min_cgpa: float = 0.0,
@@ -1496,7 +1544,7 @@ def recruiter_candidates(
     with db.get_conn() as conn:
         students = conn.execute(
             """
-            SELECT sp.*, u.full_name
+            SELECT sp.*, u.full_name, u.email
             FROM student_profiles sp
             JOIN users u ON u.id = sp.user_id
             WHERE sp.college_id = ? AND sp.cgpa >= ? AND sp.recruiter_visible = 1 AND u.email NOT LIKE 'erased_%'
@@ -1514,18 +1562,34 @@ def recruiter_candidates(
                 "SELECT * FROM skill_verifications WHERE college_id = ? AND student_id = ?",
                 (college_id, s["id"]),
             ).fetchall()
+            apps = [
+                dict(a)
+                for a in conn.execute(
+                    "SELECT da.drive_id, da.status, da.created_at, pd.role_title, pd.company_name FROM drive_applications da JOIN placement_drives pd ON pd.id = da.drive_id WHERE da.college_id = ? AND da.student_id = ?",
+                    (college_id, s["id"]),
+                ).fetchall()
+            ]
             smap = {
                 r["skill"]: {"status": r["status"], "level": r["level"], "tier": r["evidence_tier"]}
                 for r in rows
                 if not verified_only or r["status"] in ("VERIFIED", "ASSESSED")
             }
             match = engines.compute_two_part_match(smap, reqs)
+            sd = dict(s)
             cards.append({
                 "student_id": s["id"],
                 "roll_number": s["roll_number"],
                 "full_name": s["full_name"],
+                "email": sd.get("contact_email") or s["email"],
                 "branch": s["branch"],
                 "cgpa": s["cgpa"],
+                "github_handle": sd.get("github_handle") or "",
+                "linkedin_url": sd.get("linkedin_url") or "",
+                "projects": json.loads(sd.get("projects_json") or "[]"),
+                "marksheet_summary": sd.get("marksheet_summary") or "",
+                "marksheet_filename": sd.get("marksheet_filename") or "",
+                "marksheet_file_b64": sd.get("marksheet_file_b64") or "",
+                "applied_drives": apps,
                 "verified_skills": [dict(r) for r in rows if r["status"] in ("VERIFIED", "ASSESSED")],
                 "match": match,
             })
@@ -1582,6 +1646,9 @@ def create_recruiter_role(
     max_backlogs = int(body.get("max_backlogs", 0))
     allowed_branches = [str(b).upper() for b in body.get("allowed_branches", ["CSE", "IT", "ECE"])]
     required_skills = body.get("required_skills", [])
+    description = str(body.get("description", "")).strip()
+    ctc_lpa = float(body.get("ctc_lpa", 0.0))
+    work_mode = str(body.get("work_mode", "Hybrid")).strip()
     rules = {
         "version": "v1.0",
         "min_cgpa": min_cgpa,
@@ -1591,8 +1658,8 @@ def create_recruiter_role(
     }
     with db.get_conn() as conn:
         conn.execute(
-            "INSERT INTO placement_drives (id, college_id, company_name, role_title, slot_date, rules_json, requirements_json, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'PUBLISHED')",
-            (drive_id, college_id, company_name, role_title, slot_date, json.dumps(rules), json.dumps(required_skills)),
+            "INSERT INTO placement_drives (id, college_id, company_name, role_title, slot_date, rules_json, requirements_json, status, description, ctc_lpa, work_mode) VALUES (?, ?, ?, ?, ?, ?, ?, 'PUBLISHED', ?, ?, ?)",
+            (drive_id, college_id, company_name, role_title, slot_date, json.dumps(rules), json.dumps(required_skills), description, ctc_lpa, work_mode),
         )
         db.append_ledger(conn, college_id, "RECRUITER_ROLE_CREATED", claims["user_id"], {"drive_id": drive_id, "role_title": role_title})
     return {"id": drive_id, "company_name": company_name, "role_title": role_title, "status": "PUBLISHED"}

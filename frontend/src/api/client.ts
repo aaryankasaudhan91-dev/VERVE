@@ -122,6 +122,18 @@ export const verveApi = {
     request<any>(`/api/student/drives/${driveId}/appeal`, { method: "POST", body: JSON.stringify({ reason }) }, token),
   applyToDrive: (token: string, driveId: string) =>
     request<any>(`/api/student/drives/${driveId}/apply`, { method: "POST" }, token),
+  updateStudentProfile: (
+    token: string,
+    payload: {
+      contact_email: string;
+      github_handle: string;
+      linkedin_url: string;
+      projects: Array<{ title: string; tech_stack: string; repo_url: string; description: string }>;
+      marksheet_summary: string;
+      marksheet_filename?: string;
+      marksheet_file_b64?: string;
+    }
+  ) => request<any>("/api/student/profile", { method: "PUT", body: JSON.stringify(payload) }, token),
   importConnectors: (token: string, github_handle: string, leetcode_handle: string) =>
     request<any>("/api/student/connectors/import", { method: "POST", body: JSON.stringify({ github_handle, leetcode_handle }) }, token),
   getMockDriveQuestions: (token: string, role = "Backend Engineer") =>
@@ -160,7 +172,7 @@ export const verveApi = {
   universityAggregate: (token: string) => request<any>("/api/admin/university/aggregate", {}, token),
   recruiterCandidates: (token: string, minCgpa = 0.0, verifiedOnly = true) =>
     request<any>(`/api/recruiter/candidates?min_cgpa=${minCgpa}&verified_only=${verifiedOnly}`, {}, token),
-  createRecruiterRole: (token: string, payload: { company_name: string; role_title: string; slot_date: string; min_cgpa: number; required_skills: any[] }) =>
+  createRecruiterRole: (token: string, payload: { company_name: string; role_title: string; slot_date: string; min_cgpa: number; required_skills: any[]; description?: string; ctc_lpa?: number; work_mode?: string }) =>
     request<any>("/api/recruiter/roles", { method: "POST", body: JSON.stringify(payload) }, token),
   scheduleRecruiterInterview: (token: string, payload: { drive_id: string; student_id: string; round_name: string; scheduled_at: string; rubric_feedback?: string }) =>
     request<any>("/api/recruiter/interviews", { method: "POST", body: JSON.stringify(payload) }, token),

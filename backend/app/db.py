@@ -117,7 +117,13 @@ def init_db(db_path: Path | None = None) -> None:
                 leetcode_consent INTEGER NOT NULL DEFAULT 1,
                 recruiter_visible INTEGER NOT NULL DEFAULT 1,
                 is_minor INTEGER NOT NULL DEFAULT 0,
-                parental_consent_verified INTEGER NOT NULL DEFAULT 0
+                parental_consent_verified INTEGER NOT NULL DEFAULT 0,
+                contact_email TEXT DEFAULT '',
+                linkedin_url TEXT DEFAULT '',
+                projects_json TEXT DEFAULT '[]',
+                marksheet_summary TEXT DEFAULT '',
+                marksheet_filename TEXT DEFAULT '',
+                marksheet_file_b64 TEXT DEFAULT ''
             );
             CREATE TABLE IF NOT EXISTS skill_verifications (
                 id TEXT PRIMARY KEY,
@@ -142,7 +148,10 @@ def init_db(db_path: Path | None = None) -> None:
                 slot_date TEXT NOT NULL,
                 rules_json TEXT NOT NULL,
                 requirements_json TEXT NOT NULL,
-                status TEXT NOT NULL
+                status TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                ctc_lpa REAL DEFAULT 0.0,
+                work_mode TEXT DEFAULT 'Hybrid'
             );
             CREATE TABLE IF NOT EXISTS hitl_approvals (
                 id TEXT PRIMARY KEY,
