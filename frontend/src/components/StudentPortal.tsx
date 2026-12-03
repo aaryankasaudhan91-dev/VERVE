@@ -31,6 +31,8 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
   const [errorTrace, setErrorTrace] = useState("");
   const [expectedOutput, setExpectedOutput] = useState("");
   const [socraticFeedback, setSocraticFeedback] = useState<any | null>(null);
+  const [generatingQuestions, setGeneratingQuestions] = useState(false);
+  const [evaluatingPractice, setEvaluatingPractice] = useState(false);
 
   // Bilingual Coach + Mock Drive
   const [bilingualLang, setBilingualLang] = useState("Hinglish");
@@ -57,18 +59,27 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
   }, [token]);
 
   const handleGenerateQuestions = async () => {
-    const res = await api.generatePracticeQuestions(token, practiceLang, practiceTopic, 3);
-    setPracticeQuestions(res.questions || []);
-    setActiveQIdx(0);
-    if (res.questions?.[0]?.starter_code) {
-      setCodeAttempt(res.questions[0].starter_code);
+    setGeneratingQuestions(true);
+    setStatusMsg("");
+    try {
+      const res = await api.generatePracticeQuestions(token, practiceLang, practiceTopic, 3);
+      setPracticeQuestions(res.questions || []);
+      setActiveQIdx(0);
+      if (res.questions?.[0]?.starter_code) {
+        setCodeAttempt(res.questions[0].starter_code);
+      }
+      setSocraticFeedback(null);
+      setStatusMsg(`Generated ${res.questions?.length || 0} ${practiceLang} practice questions (${res.source}).`);
+    } catch (err: any) {
+      setStatusMsg(err?.message?.includes("fetch") ? "Backend server (port 8000) is offline. Start FastAPI backend to generate AI questions." : (err.message || "Failed to generate practice questions."));
+    } finally {
+      setGeneratingQuestions(false);
     }
-    setSocraticFeedback(null);
-    setStatusMsg(`Generated ${res.questions?.length || 0} ${practiceLang} practice questions (${res.source}).`);
   };
 
   const handleEvaluatePractice = async () => {
     const q = practiceQuestions[activeQIdx];
+    setEvaluatingPractice(true);
     try {
       const res = await api.evaluatePracticeSocratic(token, {
         language: practiceLang,
@@ -80,6 +91,8 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
       setSocraticFeedback(res);
     } catch (err: any) {
       setStatusMsg(err.message || "Evaluation error.");
+    } finally {
+      setEvaluatingPractice(false);
     }
   };
 
@@ -273,10 +286,38 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
                 <option value="SQL Indexing">SQL Indexing & Joins</option>
                 <option value="Arrays & Sliding Window">Arrays & Sliding Window</option>
               </select>
-              <button onClick={handleGenerateQuestions} className="px-4 py-2 rounded-xl bg-[#0F766E] text-white text-sm font-semibold hover:bg-emerald-800">
-                Generate Practice Questions
+              <button
+                disabled={generatingQuestions}
+                onClick={handleGenerateQuestions}
+                className="px-4 py-2 rounded-xl bg-[#0F766E] text-white text-sm font-semibold hover:bg-emerald-800 disabled:opacity-60"
+              >
+                {generatingQuestions ? "Generating..." : "Generate Practice Questions"}
               </button>
             </div>
+
+            {generatingQuestions && (
+              <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4">
+                <div className="bg-white rounded-2xl max-w-md w-full p-8 text-center space-y-5 shadow-2xl border border-emerald-200">
+                  <div className="relative w-16 h-16 mx-auto">
+                    <div className="absolute inset-0 rounded-full border-4 border-emerald-100" />
+                    <div className="absolute inset-0 rounded-full border-4 border-t-[#0F766E] border-r-[#4338CA] animate-spin" />
+                    <div className="absolute inset-3 rounded-full bg-gradient-to-br from-[#0F766E] to-[#4338CA] flex items-center justify-center text-white font-bold text-xs">
+                      AI
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="text-xs font-bold uppercase tracking-wider text-[#4338CA]">Gemini Socratic Coach</div>
+                    <h4 className="text-lg font-bold text-slate-900">Generating {practiceLang} Questions...</h4>
+                    <p className="text-xs text-slate-500">
+                      Crafting {practiceTopic} problems, starter templates, and edge cases via Gemini AI.
+                    </p>
+                  </div>
+                  <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                    <div className="h-full w-2/3 rounded-full bg-gradient-to-r from-[#0F766E] to-[#4338CA] animate-pulse" />
+                  </div>
+                </div>
+              </div>
+            )}
 
             {practiceQuestions.length > 0 && (
               <div className="space-y-4 pt-2">
