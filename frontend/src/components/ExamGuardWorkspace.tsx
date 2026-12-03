@@ -51,11 +51,13 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
   const [webcamStatus, setWebcamStatus] = useState<string>("Off");
 
   const streamRef = useRef<MediaStream | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const attemptRef = useRef<any | null>(null);
   attemptRef.current = attempt;
   const answersRef = useRef<Record<string, number>>({});
   answersRef.current = answers;
   const lastViolationAtRef = useRef<number>(0);
+  const triggerViolationRef = useRef<((eventType: string, reasonText: string) => void) | null>(null);
 
   useEffect(() => {
     onExamActiveChange?.(Boolean(attempt && !resultReport));
@@ -120,6 +122,8 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
       }
     };
 
+    triggerViolationRef.current = triggerViolation;
+
     const onVisibility = () => {
       if (document.hidden) triggerViolation("TAB_HIDDEN", "You left the test tab (`visibilitychange`). Overall warning count increased by 1.");
     };
@@ -159,6 +163,7 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
     window.addEventListener("examguard-nav-blocked", onNavAttempt);
 
     return () => {
+      triggerViolationRef.current = null;
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("blur", onBlur);
       document.removeEventListener("fullscreenchange", onFullscreen);
@@ -170,6 +175,87 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
       window.removeEventListener("examguard-nav-blocked", onNavAttempt);
     };
   }, [attempt, resultReport, token]);
+
+  // Periodic Webcam Face / Presence Monitor (triggers NO_FACE_DETECTED when moving away from camera)
+  useEffect(() => {
+    if (!attempt || resultReport || !streamRef.current) return;
+    const video = videoRef.current;
+    if (video && video.srcObject !== streamRef.current) {
+      video.srcObject = streamRef.current;
+      video.play().catch(() => {});
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = 32;
+    canvas.height = 24;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    let baselineCenter: Uint8ClampedArray | null = null;
+    let awayStreak = 0;
+
+    const detector = "FaceDetector" in window ? new (window as any).FaceDetector({ fastMode: true, maxDetectedFaces: 3 }) : null;
+
+    const iv = setInterval(async () => {
+      if (!attemptRef.current || !streamRef.current) return;
+      const track = streamRef.current.getVideoTracks()[0];
+      if (!track || track.readyState === "ended") {
+        triggerViolationRef.current?.("CAMERA_DISCONNECTED", "Camera disconnected during exam. Overall warning count increased by 1.");
+        return;
+      }
+      const v = videoRef.current;
+      if (!v || v.readyState < 2) return;
+
+      if (detector) {
+        try {
+          const faces = await detector.detect(v);
+          if (faces.length > 1) {
+            awayStreak = 0;
+            triggerViolationRef.current?.("MULTIPLE_FACES_DETECTED", "Multiple faces detected in camera frame. Overall warning count increased by 1.");
+            return;
+          }
+          if (faces.length === 0) {
+            awayStreak += 1;
+            if (awayStreak >= 2) {
+              awayStreak = 0;
+              triggerViolationRef.current?.("NO_FACE_DETECTED", "Moved away from camera frame (no face detected). Overall warning count increased by 1.");
+            }
+            return;
+          }
+          awayStreak = 0;
+          return;
+        } catch {
+          // Fall through to canvas presence heuristic if FaceDetector fails
+        }
+      }
+
+      if (!ctx) return;
+      ctx.drawImage(v, 0, 0, 32, 24);
+      const center = ctx.getImageData(8, 5, 16, 14).data;
+      if (!baselineCenter) {
+        baselineCenter = new Uint8ClampedArray(center);
+        return;
+      }
+      let diffSum = 0;
+      let lumaSum = 0;
+      const pxCount = center.length / 4;
+      for (let i = 0; i < center.length; i += 4) {
+        const luma = (center[i] + center[i + 1] + center[i + 2]) / 3;
+        lumaSum += luma;
+        diffSum += (Math.abs(center[i] - baselineCenter[i]) + Math.abs(center[i + 1] - baselineCenter[i + 1]) + Math.abs(center[i + 2] - baselineCenter[i + 2])) / (3 * 255);
+      }
+      const avgLuma = lumaSum / pxCount;
+      const centerDiff = diffSum / pxCount;
+      if (avgLuma < 12 || centerDiff > 0.22) {
+        awayStreak += 1;
+        if (awayStreak >= 2) {
+          awayStreak = 0;
+          triggerViolationRef.current?.("NO_FACE_DETECTED", "You moved away from the camera frame or covered the camera. Overall warning count increased by 1.");
+        }
+      } else {
+        awayStreak = 0;
+      }
+    }, 1200);
+
+    return () => clearInterval(iv);
+  }, [attempt, resultReport, webcamStatus]);
 
   const handleStartExam = async () => {
     if (!consentTarget || !agreedNotice) return;
@@ -281,6 +367,9 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
               Strikes: {strikes} / 3
             </span>
             <span className="text-xs text-slate-500">Webcam: {webcamStatus}</span>
+            {streamRef.current && (
+              <video ref={videoRef} autoPlay playsInline muted className="w-16 h-10 rounded-lg object-cover border border-emerald-300 bg-slate-900" />
+            )}
           </div>
           <div className="flex items-center gap-3">
             <span className="font-mono text-sm font-bold text-slate-900 px-3 py-1 rounded-lg bg-slate-100">
@@ -449,7 +538,7 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
               <p className="text-xs text-slate-600">Target Skill: {a.target_skill} · Difficulty: {a.difficulty}</p>
             </div>
             <button
-              onClick={() => { setConsentTarget(a); setAgreedNotice(false); setWebcamOptIn(Boolean(a.require_webcam_consent)); }}
+              onClick={() => { setConsentTarget(a); setAgreedNotice(false); setWebcamOptIn(true); }}
               className="px-4 py-2 rounded-xl bg-[#0F766E] text-white text-xs font-bold hover:bg-emerald-800"
             >
               Launch Assessment →
@@ -470,12 +559,10 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
               <li><strong>Honest Scope Disclosure:</strong> Browser telemetry checks focus & fullscreen state only—it does not guarantee 100% prevention, stores zero video streams, and never uses emotion recognition or eye tracking.</li>
             </ul>
 
-            {Boolean(consentTarget.require_webcam_consent) && (
-              <label className="flex items-start gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 cursor-pointer">
-                <input type="checkbox" checked={webcamOptIn} onChange={(e) => setWebcamOptIn(e.target.checked)} className="mt-0.5" />
-                <span>Optional Webcam Check Consent (browser-local presence check only; falls back cleanly if webcam hardware is unavailable).</span>
-              </label>
-            )}
+            <label className="flex items-start gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 cursor-pointer">
+              <input type="checkbox" checked={webcamOptIn} onChange={(e) => setWebcamOptIn(e.target.checked)} className="mt-0.5" />
+              <span>Enable Webcam Presence Monitoring (detects leaving the camera frame locally in browser; falls back cleanly if hardware is unavailable).</span>
+            </label>
 
             <label className="flex items-start gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
               <input type="checkbox" checked={agreedNotice} onChange={(e) => setAgreedNotice(e.target.checked)} className="mt-0.5" />
