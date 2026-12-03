@@ -295,6 +295,17 @@ export default function App() {
     document.documentElement.classList.toggle("dark", darkMode);
   }, [darkMode]);
 
+  useEffect(() => {
+    const onExpired = () => {
+      setToken(null);
+      setUser(null);
+      setAuthErr("Your session expired after a server restart. Please sign in again.");
+      setRoute("/login");
+    };
+    window.addEventListener("verve-session-expired", onExpired);
+    return () => window.removeEventListener("verve-session-expired", onExpired);
+  }, []);
+
   const loadColleges = () => {
     verveApi
       .listColleges()

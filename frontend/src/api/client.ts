@@ -24,6 +24,11 @@ async function request<T>(path: string, options: RequestInit = {}, token?: strin
   const res = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (res.status === 401 && token) {
+      localStorage.removeItem("verve_token");
+      localStorage.removeItem("verve_user");
+      window.dispatchEvent(new CustomEvent("verve-session-expired"));
+    }
     throw new Error(data.detail || `Request failed (${res.status})`);
   }
   return data as T;
