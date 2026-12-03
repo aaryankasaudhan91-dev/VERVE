@@ -490,5 +490,11 @@ def test_security_privacy_compliance_controls():
                 cap = client.post(f"/api/courses/{cid}/capstone", json={"submission_text": "Built indexed PostgreSQL query tuning pipeline with EXPLAIN ANALYZE."}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
                 assert cap["passed"] is True and cap["skill_graph_updated"] is True
                 assert client.post("/api/tp/courses", json={"title": "Campus Docker Bootcamp", "target_skill": "Docker", "duration_hours": 3.0}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
+
+                # 14. Gemini Socratic Practice Endpoints
+                pgen = client.post("/api/student/practice/generate", json={"language": "Python", "topic": "DSA", "count": 2}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
+                assert len(pgen["questions"]) == 2
+                peval = client.post("/api/student/practice/evaluate", json={"language": "Python", "question_prompt": "Solve array", "code": "def solve(nums):\n    pass\n", "error_text": "IndexError"}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
+                assert "what_went_wrong" in peval and len(peval["guiding_questions"]) >= 1
         finally:
             main_mod.STORAGE_ROOT = orig_storage

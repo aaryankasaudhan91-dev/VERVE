@@ -181,6 +181,12 @@ export const verveApi = {
     request<any>(`/api/courses/${courseId}/capstone`, { method: "POST", body: JSON.stringify({ submission_text }) }, token),
   createTpCourse: (token: string, payload: { title: string; target_skill: string; duration_hours: number; description: string }) =>
     request<any>("/api/tp/courses", { method: "POST", body: JSON.stringify(payload) }, token),
+  generatePracticeQuestions: (token: string, language: string, topic: string, count = 3) =>
+    request<any>("/api/student/practice/generate", { method: "POST", body: JSON.stringify({ language, topic, count }) }, token),
+  evaluatePracticeSocratic: (
+    token: string,
+    payload: { language: string; question_prompt: string; code: string; error_text?: string; expected_behavior?: string }
+  ) => request<any>("/api/student/practice/evaluate", { method: "POST", body: JSON.stringify(payload) }, token),
   evaluatorQueue: (token: string) => request<any>("/api/evaluator/queue", {}, token),
   submitEvaluatorReview: (token: string, verificationId: string, decision: "VERIFIED" | "NEEDS_MORE_EVIDENCE", level: number, feedback: string) =>
     request<any>(`/api/evaluator/review/${verificationId}`, { method: "POST", body: JSON.stringify({ decision, level, feedback }) }, token),

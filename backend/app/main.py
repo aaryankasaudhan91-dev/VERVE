@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ast
 import json
+import os
 import secrets
 import time
 from collections import defaultdict, deque
@@ -2210,3 +2212,171 @@ def create_tp_course(
             (f"{cid}-cap", cid, f"Workshop Capstone: {target_skill}", f"### {title}\n\n{description}"),
         )
     return {"id": cid, "title": title, "target_skill": target_skill, "source": "College Workshop"}
+
+
+def _gemini_generate_json(prompt_text: str) -> dict[str, Any] | None:
+    """Call Google Gemini API if GEMINI_API_KEY is configured; returns None if unavailable."""
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        return None
+    import urllib.request
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+    payload = json.dumps({
+        "contents": [{"parts": [{"text": prompt_text}]}],
+        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.4},
+    }).encode("utf-8")
+    req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        text = data["candidates"][0]["content"]["parts"][0]["text"]
+        return json.loads(text)
+    except Exception:
+        return None
+
+
+@app.post("/api/student/practice/generate")
+def generate_practice_questions(
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
+) -> dict[str, Any]:
+    language = str(body.get("language", "Python")).strip()
+    topic = str(body.get("topic", "DSA & Algorithms")).strip()
+    count = min(5, max(1, int(body.get("count", 3))))
+
+    prompt = (
+        f"Generate {count} coding interview practice questions in {language} on topic '{topic}'. "
+        "Return JSON with key 'questions', an array of objects with: "
+        "'id', 'title', 'prompt', 'difficulty', 'starter_code', 'expected_edge_cases' (array of 3 strings)."
+    )
+    ai_res = _gemini_generate_json(prompt)
+    if ai_res and isinstance(ai_res.get("questions"), list) and ai_res["questions"]:
+        return {"source": "gemini-api", "language": language, "topic": topic, "questions": ai_res["questions"][:count]}
+
+    # Deterministic structured fallback when GEMINI_API_KEY is not set
+    starter_map = {
+        "Python": "def solve(nums):\n    # TODO: Handle empty & duplicate edge cases\n    pass\n",
+        "JavaScript": "function solve(nums) {\n  // TODO: Handle empty & edge cases\n}\n",
+        "Java": "class Solution {\n    public int solve(int[] nums) {\n        return 0;\n    }\n}\n",
+        "C++": "#include <vector>\nusing namespace std;\nint solve(vector<int>& nums) {\n    return 0;\n}\n",
+        "SQL": "-- Write an indexed, sargable SELECT query\nSELECT * FROM orders WHERE created_at >= '2026-01-01';\n",
+    }
+    starter = starter_map.get(language, starter_map["Python"])
+    bank = [
+        {
+            "id": f"pq-{language.lower()}-1",
+            "title": f"{topic}: Sliding Window & Boundary Check ({language})",
+            "difficulty": "Medium",
+            "prompt": f"Given an array/stream of integers in {language}, find the longest contiguous subarray whose sum <= K without quadratic brute force.",
+            "starter_code": starter,
+            "expected_edge_cases": ["Empty input array []", "All elements greater than K", "Negative numbers if applicable / single element"],
+        },
+        {
+            "id": f"pq-{language.lower()}-2",
+            "title": f"{topic}: Frequency Map & O(1) Lookup ({language})",
+            "difficulty": "Easy-Medium",
+            "prompt": f"Implement a deterministic function in {language} to detect the first non-repeating element while preserving order and guarding null/empty inputs.",
+            "starter_code": starter,
+            "expected_edge_cases": ["Empty input", "All elements duplicated", "Single element input"],
+        },
+        {
+            "id": f"pq-{language.lower()}-3",
+            "title": f"{topic}: Safe State & Error Guarding ({language})",
+            "difficulty": "Medium-Hard",
+            "prompt": f"Validate and transform hierarchical records in {language} safely without mutating caller state or causing off-by-one slicing bugs.",
+            "starter_code": starter,
+            "expected_edge_cases": ["Index out of bounds at len-1", "Duplicate keys", "Zero or negative boundary values"],
+        },
+    ]
+    return {"source": "socratic-engine", "language": language, "topic": topic, "questions": bank[:count]}
+
+
+@app.post("/api/student/practice/evaluate")
+def evaluate_practice_socratic(
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
+) -> dict[str, Any]:
+    language = str(body.get("language", "Python")).strip()
+    question_prompt = str(body.get("question_prompt", "")).strip()
+    code = str(body.get("code", "")).strip()
+    error_text = str(body.get("error_text", "")).strip()
+    expected_behavior = str(body.get("expected_behavior", "")).strip()
+
+    if not code:
+        raise HTTPException(status_code=400, detail="Please enter your code attempt before requesting feedback.")
+
+    # Sandbox security check
+    if language.lower() == "python":
+        try:
+            sandbox.run_sandboxed_python(code)
+        except sandbox.SandboxSecurityError as exc:
+            raise HTTPException(status_code=400, detail=f"Sandbox policy violation: {exc}") from exc
+
+    prompt = (
+        "You are a Socratic coding mentor helping a student improve their mental model (NOT just giving away the answer). "
+        f"Language: {language}\nQuestion: {question_prompt}\n"
+        f"Student Code:\n{code}\n"
+        f"Error / Observed Output: {error_text or 'None provided'}\n"
+        f"What Student Expected: {expected_behavior or 'Not specified'}\n\n"
+        "Return strict JSON with keys:\n"
+        "- 'is_correct': boolean\n"
+        "- 'what_went_wrong': string (clear explanation of the logical or syntax bug and mental-model gap)\n"
+        "- 'what_to_correct': string (conceptual explanation of what needs to change and WHY, without pasting a full blind copy-paste solution)\n"
+        "- 'guiding_questions': array of 2-3 Socratic questions prompting the student to spot and fix the bug\n"
+        "- 'edge_cases_and_tests': array of 3 concrete edge-case inputs the student should trace and run\n"
+    )
+    ai_res = _gemini_generate_json(prompt)
+    if ai_res and "what_went_wrong" in ai_res:
+        return {"source": "gemini-api", **ai_res}
+
+    # Intelligent deterministic Socratic analysis fallback
+    issues: list[str] = []
+    corrections: list[str] = []
+    questions: list[str] = []
+    lowered = code.lower()
+
+    if language.lower() == "python":
+        try:
+            ast.parse(code)
+        except SyntaxError as exc:
+            issues.append(f"SyntaxError at line {exc.lineno}: {exc.msg}. Your code failed to parse before execution.")
+            corrections.append("Check indentation, missing colons (`:`), or unclosed brackets near the reported line.")
+            questions.append(f"Look closely at line {exc.lineno} — what delimiter or indentation block did Python expect here?")
+
+    if "pass" in lowered or "return 0" in lowered or "todo" in lowered:
+        issues.append("The solution still contains a placeholder (`pass` / `return 0` / `TODO`) and does not process the input.")
+        corrections.append("Replace the stub with an explicit base-case guard followed by your core traversal/loop logic.")
+        questions.append("Before writing the loop, what should your function return immediately if the input is empty?")
+
+    if "range(len(" in lowered and "+ 1" in lowered:
+        issues.append("Potential off-by-one / IndexError (`len(...)` accessed with `+ 1` without shrinking the loop bound).")
+        corrections.append("When comparing `arr[i]` and `arr[i + 1]`, stop the loop at `len(arr) - 1` so `i + 1` stays in bounds.")
+        questions.append("If `arr` has length 3, what happens on the final iteration when `i = 2` and your code reads `arr[i + 1]`?")
+
+    if error_text and ("index" in error_text.lower() or "out of range" in error_text.lower() or "null" in error_text.lower() or "none" in error_text.lower()):
+        issues.append(f"Runtime trace indicates a boundary/null failure: {error_text}")
+        corrections.append("Add an explicit early-return check at the top of your function for empty or null inputs.")
+        questions.append("Which line assumes the collection is non-empty before accessing index 0 or `.length`?")
+
+    is_correct = len(issues) == 0 and len(code.splitlines()) >= 3
+    if not issues:
+        issues.append("No syntax or obvious stub bug detected, but double-check state reset and edge cases.")
+        corrections.append("Trace your invariant step-by-step on empty, single-element, and duplicate-heavy inputs to verify correctness.")
+        questions.extend([
+            "What happens if all elements in the input are identical or negative?",
+            "Does your time/space complexity hold under N = 100,000 inputs?",
+        ])
+
+    return {
+        "source": "socratic-engine",
+        "is_correct": is_correct,
+        "what_went_wrong": " ".join(issues),
+        "what_to_correct": " ".join(corrections),
+        "guiding_questions": questions[:3],
+        "edge_cases_and_tests": [
+            "Empty input (`[]` or `\"\"`) — ensure early return without crash",
+            "Single-element input (`[42]`) — verify loop boundaries execute safely",
+            "Worst-case duplicate / unsorted input — verify time complexity & output order",
+        ],
+    }
