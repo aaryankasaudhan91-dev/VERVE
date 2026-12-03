@@ -562,5 +562,15 @@ def test_security_privacy_compliance_controls():
                 assert client.post(f"/api/tp/drives/{yr_role['id']}/approve", json={"decision": "APPROVE", "allowed_branches": ["CSE"], "allowed_admission_years": [2022, 2023]}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
                 assert client.post(f"/api/student/drives/{yr_role['id']}/apply", headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 200
                 assert len(client.get("/api/recruiter/candidates?verified_only=false&admission_year=2023&branch=CSE", headers={"Authorization": f"Bearer {rec_tok}"}).json()["candidates"]) >= 1
+
+                # 20. College Admin Dedicated Portal (Monitor Students, Validate Student/Faculty/T&P, Control T&P Courses)
+                ca_login = client.post("/api/auth/login", json={"email": "admin@nitdemo.ac.in", "password": dev_pass}).json()
+                ca_tok = client.post("/api/auth/mfa/verify", json={"challenge_token": ca_login["challenge_token"], "otp_code": "654321"}).json()["access_token"]
+                ov = client.get("/api/college-admin/overview", headers={"Authorization": f"Bearer {ca_tok}"}).json()
+                assert len(ov["students_progress"]) >= 8 and len(ov["members"]) >= 3
+                tp_crs = client.post("/api/tp/courses", json={"title": "Admin Controlled Course", "target_skill": "SQL", "format_type": "Course"}, headers={"Authorization": f"Bearer {tp_tok}"}).json()
+                assert tp_crs["approval_status"] == "PENDING_ADMIN_APPROVAL"
+                assert client.post(f"/api/college-admin/courses/{tp_crs['id']}/control", json={"action": "APPROVE"}, headers={"Authorization": f"Bearer {ca_tok}"}).json()["approval_status"] == "APPROVED"
+                assert client.post(f"/api/college-admin/courses/{tp_crs['id']}/control", json={"action": "DELETE"}, headers={"Authorization": f"Bearer {ca_tok}"}).json()["status"] == "DELETED"
         finally:
             main_mod.STORAGE_ROOT = orig_storage

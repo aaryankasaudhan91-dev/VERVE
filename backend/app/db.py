@@ -259,6 +259,7 @@ def init_db(db_path: Path | None = None) -> None:
                 format_type TEXT DEFAULT 'Course',
                 delivery_mode TEXT DEFAULT 'Virtual',
                 venue_or_link TEXT DEFAULT '',
+                approval_status TEXT NOT NULL DEFAULT 'APPROVED',
                 description TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );

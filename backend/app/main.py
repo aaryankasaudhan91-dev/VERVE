@@ -2210,7 +2210,10 @@ def export_dpdp_readiness_pdf(claims: dict[str, Any] = Depends(_require_roles("T
 def list_courses(claims: dict[str, Any] = Depends(_require_auth)) -> dict[str, Any]:
     college_id = claims["college_id"]
     with db.get_conn() as conn:
-        courses = [dict(r) for r in conn.execute("SELECT * FROM courses WHERE college_id = '' OR college_id = ? ORDER BY created_at DESC", (college_id,)).fetchall()]
+        if claims["role"] == "STUDENT":
+            courses = [dict(r) for r in conn.execute("SELECT * FROM courses WHERE (college_id = '' OR college_id = ?) AND approval_status = 'APPROVED' ORDER BY created_at DESC", (college_id,)).fetchall()]
+        else:
+            courses = [dict(r) for r in conn.execute("SELECT * FROM courses WHERE college_id = '' OR college_id = ? ORDER BY created_at DESC", (college_id,)).fetchall()]
         stu = conn.execute("SELECT id FROM student_profiles WHERE user_id = ? AND college_id = ?", (claims["user_id"], college_id)).fetchone()
         verified_skills = set()
         enrollments: dict[str, dict[str, Any]] = {}
@@ -2383,11 +2386,12 @@ def create_tp_course(
     description = str(body.get("description", "College-specific skill workshop.")).strip()
     lessons = body.get("lessons", [])
     source_label = f"College {format_type} ({delivery_mode})" if format_type == "Workshop" else "College Course"
+    approval_status = "PENDING_ADMIN_APPROVAL" if claims["role"] == "TP_OFFICER" else "APPROVED"
     now = datetime.now(timezone.utc).isoformat()
     with db.get_conn() as conn:
         conn.execute(
-            "INSERT INTO courses (id, college_id, title, target_skill, target_level, duration_hours, source, format_type, delivery_mode, venue_or_link, description, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (cid, college_id, title, target_skill, target_level, duration_hours, source_label, format_type, delivery_mode, venue_or_link, description, now),
+            "INSERT INTO courses (id, college_id, title, target_skill, target_level, duration_hours, source, format_type, delivery_mode, venue_or_link, approval_status, description, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (cid, college_id, title, target_skill, target_level, duration_hours, source_label, format_type, delivery_mode, venue_or_link, approval_status, description, now),
         )
         for idx, ls in enumerate(lessons, start=1):
             vurl = str(ls.get("video_url", "https://www.youtube.com/embed/HXV3zeQKqGY")).strip() or "https://www.youtube.com/embed/HXV3zeQKqGY"
@@ -2409,7 +2413,130 @@ def create_tp_course(
             "INSERT INTO course_lessons (id, course_id, lesson_order, title, is_capstone, video_url, notes_md, quiz_json) VALUES (?, ?, ?, ?, 1, 'https://www.youtube.com/embed/HXV3zeQKqGY', ?, '[]')",
             (f"{cid}-cap", cid, len(lessons) + 1, f"{format_type} Capstone: {target_skill}", f"### {title} ({delivery_mode})\n\n{venue_or_link}\n\n{description}"),
         )
-    return {"id": cid, "title": title, "target_skill": target_skill, "source": source_label, "format_type": format_type, "delivery_mode": delivery_mode, "lessons_count": len(lessons) + 1}
+    return {"id": cid, "title": title, "target_skill": target_skill, "source": source_label, "format_type": format_type, "delivery_mode": delivery_mode, "approval_status": approval_status, "lessons_count": len(lessons) + 1}
+
+
+# --- College Admin Dedicated Portal APIs (Student Progress, Member Validation, T&P Course/Workshop Control) ---
+@app.get("/api/college-admin/overview")
+def college_admin_overview(claims: dict[str, Any] = Depends(_require_roles("COLLEGE_ADMIN"))) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        # 1. Monitor Students Progress
+        stu_rows = conn.execute(
+            """
+            SELECT sp.*, u.full_name, u.email, m.id AS membership_id, m.status AS membership_status
+            FROM student_profiles sp
+            JOIN users u ON u.id = sp.user_id
+            LEFT JOIN memberships m ON m.user_id = sp.user_id AND m.college_id = sp.college_id AND m.role = 'STUDENT'
+            WHERE sp.college_id = ? AND u.email NOT LIKE 'erased_%'
+            ORDER BY sp.cgpa DESC
+            """,
+            (college_id,),
+        ).fetchall()
+        students_progress = []
+        for s in stu_rows:
+            ver_cnt = conn.execute("SELECT COUNT(*) FROM skill_verifications WHERE college_id = ? AND student_id = ? AND status IN ('VERIFIED', 'ASSESSED')", (college_id, s["id"])).fetchone()[0]
+            enr_rows = conn.execute("SELECT progress_pct, course_completed FROM course_enrollments WHERE college_id = ? AND student_id = ?", (college_id, s["id"])).fetchall()
+            avg_prog = round(sum(e["progress_pct"] for e in enr_rows) / len(enr_rows), 1) if enr_rows else 0.0
+            exam_cnt = conn.execute("SELECT COUNT(*) FROM exam_attempts WHERE college_id = ? AND student_id = ?", (college_id, s["id"])).fetchone()[0]
+            app_cnt = conn.execute("SELECT COUNT(*) FROM drive_applications WHERE college_id = ? AND student_id = ?", (college_id, s["id"])).fetchone()[0]
+            students_progress.append({
+                "student_id": s["id"],
+                "membership_id": s["membership_id"],
+                "membership_status": s["membership_status"] or "ACTIVE",
+                "full_name": s["full_name"],
+                "email": s["email"],
+                "roll_number": s["roll_number"],
+                "branch": s["branch"],
+                "admission_year": dict(s).get("admission_year") or 2022,
+                "cgpa": s["cgpa"],
+                "verified_skills_count": ver_cnt,
+                "courses_enrolled": len(enr_rows),
+                "avg_course_progress_pct": avg_prog,
+                "exams_taken": exam_cnt,
+                "applications_count": app_cnt,
+            })
+
+        # 2. Verify & Validate Student, College Faculty (EVALUATOR), T&P Officer (TP_OFFICER)
+        members = [
+            dict(r)
+            for r in conn.execute(
+                """
+                SELECT m.id AS membership_id, m.user_id, m.role, m.status, u.full_name, u.email
+                FROM memberships m
+                JOIN users u ON u.id = m.user_id
+                WHERE m.college_id = ? AND m.role IN ('STUDENT', 'EVALUATOR', 'TP_OFFICER')
+                ORDER BY m.role ASC, u.full_name ASC
+                """,
+                (college_id,),
+            ).fetchall()
+        ]
+
+        # 3. Control Workshops & Courses created by T&P Officer
+        courses_rows = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM courses WHERE college_id = ? OR college_id = '' ORDER BY created_at DESC",
+                (college_id,),
+            ).fetchall()
+        ]
+        for c in courses_rows:
+            c["enrollments_count"] = conn.execute("SELECT COUNT(*) FROM course_enrollments WHERE course_id = ? AND college_id = ?", (c["id"], college_id)).fetchone()[0]
+
+    return {
+        "college_id": college_id,
+        "students_progress": students_progress,
+        "members": members,
+        "courses": courses_rows,
+    }
+
+
+@app.post("/api/college-admin/members/{membership_id}/validate")
+def college_admin_validate_member(
+    membership_id: str,
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("COLLEGE_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    new_status = str(body.get("status", "ACTIVE")).upper()
+    if new_status not in ("ACTIVE", "SUSPENDED", "PENDING_VERIFICATION"):
+        raise HTTPException(status_code=400, detail="Invalid membership status.")
+    with db.get_conn() as conn:
+        row = conn.execute("SELECT id, user_id, role FROM memberships WHERE id = ? AND college_id = ?", (membership_id, college_id)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Member not found in your college tenant.")
+        conn.execute("UPDATE memberships SET status = ? WHERE id = ?", (new_status, membership_id))
+        if new_status == "SUSPENDED":
+            conn.execute("UPDATE sessions SET revoked = 1 WHERE user_id = ? AND college_id = ?", (row["user_id"], college_id))
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "MEMBER_VALIDATED", membership_id, {"role": row["role"], "status": new_status}, claims.get("client_ip", ""))
+    return {"membership_id": membership_id, "role": row["role"], "status": new_status}
+
+
+@app.post("/api/college-admin/courses/{course_id}/control")
+def college_admin_control_course(
+    course_id: str,
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("COLLEGE_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    action = str(body.get("action", "APPROVE")).upper()
+    with db.get_conn() as conn:
+        row = conn.execute("SELECT id, title, college_id FROM courses WHERE id = ? AND (college_id = ? OR college_id = '')", (course_id, college_id)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Course/workshop not found.")
+        if action == "DELETE":
+            if row["college_id"] != college_id:
+                raise HTTPException(status_code=403, detail="Cannot delete platform global course.")
+            conn.execute("DELETE FROM capstone_submissions WHERE course_id = ? AND college_id = ?", (course_id, college_id))
+            conn.execute("DELETE FROM course_enrollments WHERE course_id = ? AND college_id = ?", (course_id, college_id))
+            conn.execute("DELETE FROM course_lessons WHERE course_id = ?", (course_id,))
+            conn.execute("DELETE FROM courses WHERE id = ?", (course_id,))
+            db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "COURSE_DELETED", course_id, {"title": row["title"]}, claims.get("client_ip", ""))
+            return {"course_id": course_id, "status": "DELETED"}
+        new_status = "APPROVED" if action == "APPROVE" else "DISABLED"
+        conn.execute("UPDATE courses SET approval_status = ? WHERE id = ?", (new_status, course_id))
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "COURSE_CONTROLLED", course_id, {"approval_status": new_status}, claims.get("client_ip", ""))
+    return {"course_id": course_id, "approval_status": new_status}
 
 
 def _gemini_generate_json(prompt_text: str) -> dict[str, Any] | None:

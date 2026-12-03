@@ -1,0 +1,249 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { verveApi as api } from "../api/client";
+
+type AdminTab = "students" | "members" | "courses";
+
+interface CollegeAdminPortalProps {
+  token: string;
+}
+
+export const CollegeAdminPortal: React.FC<CollegeAdminPortalProps> = ({ token }) => {
+  const [tab, setTab] = useState<AdminTab>("students");
+  const [students, setStudents] = useState<any[]>([]);
+  const [members, setMembers] = useState<any[]>([]);
+  const [courses, setCourses] = useState<any[]>([]);
+  const [roleFilter, setRoleFilter] = useState<string>("ALL");
+  const [branchFilter, setBranchFilter] = useState<string>("ALL");
+  const [statusMsg, setStatusMsg] = useState<string>("");
+
+  const loadOverview = async () => {
+    try {
+      const res = await api.collegeAdminOverview(token);
+      setStudents(res.students_progress || []);
+      setMembers(res.members || []);
+      setCourses(res.courses || []);
+    } catch (err: any) {
+      setStatusMsg(err.message || "Failed to load College Admin overview.");
+    }
+  };
+
+  useEffect(() => {
+    loadOverview();
+  }, [token]);
+
+  const filteredStudents = useMemo(() => {
+    if (branchFilter === "ALL") return students;
+    return students.filter((s) => s.branch === branchFilter);
+  }, [students, branchFilter]);
+
+  const filteredMembers = useMemo(() => {
+    if (roleFilter === "ALL") return members;
+    return members.filter((m) => m.role === roleFilter);
+  }, [members, roleFilter]);
+
+  const handleValidateMember = async (membershipId: string, status: "ACTIVE" | "SUSPENDED") => {
+    await api.validateCollegeMember(token, membershipId, status);
+    setStatusMsg(`Member updated to ${status}.`);
+    await loadOverview();
+  };
+
+  const handleControlCourse = async (courseId: string, action: "APPROVE" | "DISABLE" | "DELETE") => {
+    await api.controlCollegeCourse(token, courseId, action);
+    setStatusMsg(`Course / Workshop action completed: ${action}.`);
+    await loadOverview();
+  };
+
+  return (
+    <div className="flex flex-col flex-1 min-h-[calc(100vh-56px)] spatial-workspace p-4 md:p-6 gap-5">
+      {/* Top Navigation Pills */}
+      <div className="spatial-glass rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { id: "students", label: "Monitor Students Progress" },
+            { id: "members", label: "Verify & Validate (Student / Faculty / T&P)" },
+            { id: "courses", label: "Control T&P Courses & Workshops" },
+          ].map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setTab(item.id as AdminTab)}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                tab === item.id ? "bg-[#0F766E] text-white shadow-sm" : "text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <span className="text-xs font-bold text-[#0F766E]">College Admin Governance</span>
+      </div>
+
+      {statusMsg && (
+        <div className="px-4 py-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-sm flex items-center justify-between">
+          <span>{statusMsg}</span>
+          <button onClick={() => setStatusMsg("")} className="text-xs font-bold underline">Dismiss</button>
+        </div>
+      )}
+
+      {/* 1. Monitor Students Progress */}
+      {tab === "students" && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div className="spatial-card p-5">
+              <div className="text-xs font-semibold uppercase text-slate-500">Total Students</div>
+              <div className="text-3xl font-bold text-slate-900 mt-1">{students.length}</div>
+            </div>
+            <div className="spatial-card p-5">
+              <div className="text-xs font-semibold uppercase text-slate-500">Verified Skills</div>
+              <div className="text-3xl font-bold text-[#0F766E] mt-1">
+                {students.reduce((acc, s) => acc + (s.verified_skills_count || 0), 0)}
+              </div>
+            </div>
+            <div className="spatial-card p-5">
+              <div className="text-xs font-semibold uppercase text-slate-500">Course Enrollments</div>
+              <div className="text-3xl font-bold text-[#4338CA] mt-1">
+                {students.reduce((acc, s) => acc + (s.courses_enrolled || 0), 0)}
+              </div>
+            </div>
+            <div className="spatial-card p-5">
+              <div className="text-xs font-semibold uppercase text-slate-500">Job Applications</div>
+              <div className="text-3xl font-bold text-slate-900 mt-1">
+                {students.reduce((acc, s) => acc + (s.applications_count || 0), 0)}
+              </div>
+            </div>
+          </div>
+
+          <div className="spatial-card p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-bold text-lg text-slate-900">Student Academic, Skill & Course Progress</h3>
+              <select value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">
+                <option value="ALL">All Branches</option>
+                <option value="CSE">CSE</option>
+                <option value="IT">IT</option>
+                <option value="AI-ML">AI-ML</option>
+                <option value="ECE">ECE</option>
+              </select>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredStudents.map((s) => (
+                <div key={s.student_id} className="p-4 rounded-xl border border-slate-200 bg-white space-y-2.5">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <div className="font-bold text-sm text-slate-900">{s.full_name}</div>
+                      <div className="text-xs text-slate-500">{s.roll_number} · {s.branch} · Adm {s.admission_year}</div>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${s.membership_status === "ACTIVE" ? "bg-emerald-50 text-[#0F766E]" : "bg-rose-50 text-rose-700"}`}>
+                      {s.membership_status}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-xs text-slate-700 bg-slate-50 p-2.5 rounded-lg">
+                    <div>CGPA: <strong>{s.cgpa}</strong></div>
+                    <div>Proven Skills: <strong>{s.verified_skills_count}</strong></div>
+                    <div>Courses: <strong>{s.courses_enrolled} ({s.avg_course_progress_pct}%)</strong></div>
+                    <div>Applied: <strong>{s.applications_count}</strong></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 2. Verify & Validate Students, College Faculty & T&P Officers */}
+      {tab === "members" && (
+        <div className="spatial-card p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-bold text-lg text-slate-900">Verify & Validate Campus Accounts</h3>
+              <p className="text-xs text-slate-500">Approve or suspend Student, College Faculty (Evaluator), and T&P Officer access.</p>
+            </div>
+            <div className="flex gap-1.5">
+              {[
+                { id: "ALL", label: "All" },
+                { id: "STUDENT", label: "Students" },
+                { id: "EVALUATOR", label: "College Faculty" },
+                { id: "TP_OFFICER", label: "T&P Officers" },
+              ].map((r) => (
+                <button
+                  key={r.id}
+                  onClick={() => setRoleFilter(r.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${roleFilter === r.id ? "bg-[#0F766E] text-white border-[#0F766E]" : "bg-white text-slate-700 border-slate-200"}`}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            {filteredMembers.map((m) => (
+              <div key={m.membership_id} className="p-4 rounded-xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="font-bold text-sm text-slate-900">{m.full_name}</div>
+                  <div className="text-xs text-slate-500">{m.email} · Role: <strong>{m.role}</strong> · Status: <strong>{m.status}</strong></div>
+                </div>
+                <div className="flex gap-2">
+                  {m.status !== "ACTIVE" && (
+                    <button onClick={() => handleValidateMember(m.membership_id, "ACTIVE")} className="px-3 py-1.5 rounded-lg bg-[#0F766E] text-white text-xs font-bold">
+                      Verify & Activate
+                    </button>
+                  )}
+                  {m.status === "ACTIVE" && (
+                    <button onClick={() => handleValidateMember(m.membership_id, "SUSPENDED")} className="px-3 py-1.5 rounded-lg border border-rose-300 text-rose-700 text-xs font-bold">
+                      Suspend Access
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 3. Control Workshops & Courses created by T&P Officer */}
+      {tab === "courses" && (
+        <div className="spatial-card p-6 space-y-4">
+          <div>
+            <h3 className="font-bold text-lg text-slate-900">Control T&P Courses & Workshops</h3>
+            <p className="text-xs text-slate-500">Approve, disable, or delete Courses and Workshops created by the T&P Officer.</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {courses.map((c) => (
+              <div key={c.id} className="p-4 rounded-xl border border-slate-200 bg-white space-y-3 flex flex-col justify-between">
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-sm text-slate-900">{c.title}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${c.approval_status === "APPROVED" ? "bg-emerald-50 text-[#0F766E]" : c.approval_status === "DISABLED" ? "bg-slate-100 text-slate-600" : "bg-amber-50 text-amber-800"}`}>
+                      {c.approval_status || "APPROVED"}
+                    </span>
+                  </div>
+                  <div className="text-xs text-slate-500">
+                    {c.format_type || "Course"} ({c.delivery_mode || "Virtual"}) · Skill: {c.target_skill} · {c.duration_hours} hrs · Enrolled: {c.enrollments_count}
+                  </div>
+                  <div className="text-xs text-slate-600">{c.description}</div>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                  {c.approval_status !== "APPROVED" && (
+                    <button onClick={() => handleControlCourse(c.id, "APPROVE")} className="px-3 py-1 rounded-lg bg-[#0F766E] text-white text-xs font-bold">
+                      Approve & Publish
+                    </button>
+                  )}
+                  {c.approval_status !== "DISABLED" && (
+                    <button onClick={() => handleControlCourse(c.id, "DISABLE")} className="px-3 py-1 rounded-lg border border-amber-400 text-amber-800 text-xs font-bold">
+                      Disable
+                    </button>
+                  )}
+                  {c.college_id !== "" && (
+                    <button onClick={() => handleControlCourse(c.id, "DELETE")} className="px-3 py-1 rounded-lg border border-rose-300 text-rose-700 text-xs font-bold">
+                      Delete
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

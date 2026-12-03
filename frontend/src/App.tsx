@@ -5,6 +5,7 @@ import { RecruiterPortal } from "./components/RecruiterPortal";
 import { StudentPortal, StudentSubRoute } from "./components/StudentPortal";
 import { CoursesPortal } from "./components/CoursesPortal";
 import { TpExamGuardPortal } from "./components/TpExamGuardPortal";
+import { CollegeAdminPortal } from "./components/CollegeAdminPortal";
 
 type PortalRoute =
   | "/"
@@ -1808,7 +1809,9 @@ export default function App() {
               <RecruiterPortal token={token} activeTab={recruiterTab} onSelectTab={setRecruiterTab} />
             </main>
           </div>
-        ) : (user?.role === "TP_OFFICER" || user?.role === "COLLEGE_ADMIN" || user?.role === "SUPER_ADMIN") && token ? (
+        ) : user?.role === "COLLEGE_ADMIN" && token ? (
+          <CollegeAdminPortal token={token} />
+        ) : (user?.role === "TP_OFFICER" || user?.role === "SUPER_ADMIN") && token ? (
           <div className="flex flex-col flex-1 min-h-[calc(100vh-56px)] spatial-workspace p-4 md:p-6 gap-5">
             <div className="spatial-glass rounded-2xl px-4 py-2.5 flex flex-wrap items-center gap-1.5">
               <button

@@ -237,6 +237,11 @@ export const verveApi = {
   listTpExamGuardReports: (token: string) => request<any>("/api/tp/examguard/reports", {}, token),
   reviewTpExamGuardReport: (token: string, reportId: string, review_status: "REVIEWED_CLEARED" | "REVIEWED_FLAGGED", reviewer_notes: string) =>
     request<any>(`/api/tp/examguard/reports/${reportId}/review`, { method: "POST", body: JSON.stringify({ review_status, reviewer_notes }) }, token),
+  collegeAdminOverview: (token: string) => request<any>("/api/college-admin/overview", {}, token),
+  validateCollegeMember: (token: string, membershipId: string, status: "ACTIVE" | "SUSPENDED") =>
+    request<any>(`/api/college-admin/members/${membershipId}/validate`, { method: "POST", body: JSON.stringify({ status }) }, token),
+  controlCollegeCourse: (token: string, courseId: string, action: "APPROVE" | "DISABLE" | "DELETE") =>
+    request<any>(`/api/college-admin/courses/${courseId}/control`, { method: "POST", body: JSON.stringify({ action }) }, token),
   evaluatorQueue: (token: string) => request<any>("/api/evaluator/queue", {}, token),
   submitEvaluatorReview: (token: string, verificationId: string, decision: "VERIFIED" | "NEEDS_MORE_EVIDENCE", level: number, feedback: string) =>
     request<any>(`/api/evaluator/review/${verificationId}`, { method: "POST", body: JSON.stringify({ decision, level, feedback }) }, token),
