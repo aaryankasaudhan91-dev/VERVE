@@ -9,9 +9,10 @@ interface StudentPortalProps {
   token: string;
   activeTab: StudentSubRoute;
   onSelectTab: (tab: StudentSubRoute) => void;
+  onExamActiveChange?: (active: boolean) => void;
 }
 
-export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, onSelectTab }) => {
+export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, onSelectTab, onExamActiveChange }) => {
   const [dash, setDash] = useState<any | null>(null);
   const [statusMsg, setStatusMsg] = useState<string>("");
 
@@ -458,11 +459,11 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
             )}
           </div>
 
-          <ExamGuardWorkspace token={token} onSkillUpdated={loadDash} />
+          <ExamGuardWorkspace token={token} onSkillUpdated={loadDash} onExamActiveChange={onExamActiveChange} />
         </div>
       )}
 
-      {activeTab === "examguard" && <ExamGuardWorkspace token={token} onSkillUpdated={loadDash} />}
+      {activeTab === "examguard" && <ExamGuardWorkspace token={token} onSkillUpdated={loadDash} onExamActiveChange={onExamActiveChange} />}
 
       {activeTab === "courses" && <CoursesPortal token={token} role="STUDENT" />}
 

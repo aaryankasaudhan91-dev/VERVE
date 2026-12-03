@@ -4,9 +4,33 @@ import { verveApi as api } from "../api/client";
 interface ExamGuardWorkspaceProps {
   token: string;
   onSkillUpdated?: () => void;
+  onExamActiveChange?: (active: boolean) => void;
 }
 
-export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, onSkillUpdated }) => {
+function playExamGuardAlertSound() {
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    [880, 660].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(freq, now + i * 0.16);
+      gain.gain.setValueAtTime(0.18, now + i * 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.15);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.16);
+      osc.stop(now + i * 0.16 + 0.15);
+    });
+  } catch {
+    // Audio playback fallback
+  }
+}
+
+export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, onSkillUpdated, onExamActiveChange }) => {
   const [assessments, setAssessments] = useState<any[]>([]);
   const [consentTarget, setConsentTarget] = useState<any | null>(null);
   const [agreedNotice, setAgreedNotice] = useState(false);
@@ -31,6 +55,12 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
   attemptRef.current = attempt;
   const answersRef = useRef<Record<string, number>>({});
   answersRef.current = answers;
+  const lastViolationAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    onExamActiveChange?.(Boolean(attempt && !resultReport));
+    return () => onExamActiveChange?.(false);
+  }, [attempt, resultReport, onExamActiveChange]);
 
   useEffect(() => {
     api.listExamGuardAssessments(token).then((res) => setAssessments(res.assessments || [])).catch(() => {});
@@ -70,6 +100,10 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
 
     const triggerViolation = async (eventType: string, reasonText: string) => {
       if (!attemptRef.current) return;
+      const nowMs = Date.now();
+      if (nowMs - lastViolationAtRef.current < 1500) return;
+      lastViolationAtRef.current = nowMs;
+      playExamGuardAlertSound();
       try {
         const res = await api.logExamGuardEvent(token, attemptRef.current.attempt_id, eventType, { reason: reasonText });
         setStrikes(res.strike_count ?? 0);
@@ -78,7 +112,7 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
           setResultReport(res);
           streamRef.current?.getTracks().forEach((t) => t.stop());
           if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-        } else if (["TAB_HIDDEN", "WINDOW_BLUR", "FULLSCREEN_EXIT", "MULTIPLE_FACES_DETECTED"].includes(eventType)) {
+        } else {
           setWarningModal({ strike: res.strike_count, reason: reasonText });
         }
       } catch {
@@ -87,23 +121,31 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
     };
 
     const onVisibility = () => {
-      if (document.hidden) triggerViolation("TAB_HIDDEN", "Browser tab switched or hidden (`visibilitychange`).");
+      if (document.hidden) triggerViolation("TAB_HIDDEN", "You left the test tab (`visibilitychange`). Overall warning count increased by 1.");
     };
     const onBlur = () => {
-      triggerViolation("WINDOW_BLUR", "Window focus lost — external app or Alt+Tab detected.");
+      triggerViolation("WINDOW_BLUR", "You switched away from the test window. Overall warning count increased by 1.");
     };
     const onFullscreen = () => {
       if (!document.fullscreenElement) {
-        triggerViolation("FULLSCREEN_EXIT", "Exited enforced fullscreen mode.");
+        triggerViolation("FULLSCREEN_EXIT", "Exited enforced fullscreen mode. Overall warning count increased by 1.");
       }
     };
     const onClipboard = (e: ClipboardEvent) => {
       e.preventDefault();
-      triggerViolation("CLIPBOARD_BLOCKED", `Blocked ${e.type} attempt.`);
+      triggerViolation("CLIPBOARD_BLOCKED", `Clipboard action (${e.type}) is blocked during the test. Overall warning count increased by 1.`);
     };
     const onContext = (e: MouseEvent) => {
       e.preventDefault();
-      triggerViolation("CONTEXT_MENU_BLOCKED", "Blocked right-click context menu.");
+      triggerViolation("CONTEXT_MENU_BLOCKED", "Right-click context menu is blocked during the test. Overall warning count increased by 1.");
+    };
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      triggerViolation("NAVIGATION_ATTEMPT", "Attempted to navigate away or close the ongoing test.");
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    const onNavAttempt = () => {
+      triggerViolation("NAVIGATION_ATTEMPT", "Navigation away from an ongoing test is blocked. Use 'End Test' to exit cleanly.");
     };
 
     document.addEventListener("visibilitychange", onVisibility);
@@ -113,6 +155,8 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
     document.addEventListener("cut", onClipboard);
     document.addEventListener("paste", onClipboard);
     document.addEventListener("contextmenu", onContext);
+    window.addEventListener("beforeunload", onBeforeUnload);
+    window.addEventListener("examguard-nav-blocked", onNavAttempt);
 
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
@@ -122,6 +166,8 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
       document.removeEventListener("cut", onClipboard);
       document.removeEventListener("paste", onClipboard);
       document.removeEventListener("contextmenu", onContext);
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      window.removeEventListener("examguard-nav-blocked", onNavAttempt);
     };
   }, [attempt, resultReport, token]);
 

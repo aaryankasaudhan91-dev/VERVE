@@ -2383,7 +2383,17 @@ def evaluate_practice_socratic(
 
 
 # --- VERVE ExamGuard: Anti-Cheating & Proctored Assessment System ---
-STRIKE_EVENT_TYPES = {"TAB_HIDDEN", "WINDOW_BLUR", "FULLSCREEN_EXIT", "MULTIPLE_FACES_DETECTED"}
+STRIKE_EVENT_TYPES = {
+    "TAB_HIDDEN",
+    "WINDOW_BLUR",
+    "FULLSCREEN_EXIT",
+    "CLIPBOARD_BLOCKED",
+    "CONTEXT_MENU_BLOCKED",
+    "NAVIGATION_ATTEMPT",
+    "NO_FACE_DETECTED",
+    "MULTIPLE_FACES_DETECTED",
+    "CAMERA_DISCONNECTED",
+}
 
 
 def _finalize_exam_attempt(
