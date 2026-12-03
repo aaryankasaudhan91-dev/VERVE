@@ -496,5 +496,28 @@ def test_security_privacy_compliance_controls():
                 assert len(pgen["questions"]) == 2
                 peval = client.post("/api/student/practice/evaluate", json={"language": "Python", "question_prompt": "Solve array", "code": "def solve(nums):\n    pass\n", "error_text": "IndexError"}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
                 assert "what_went_wrong" in peval and len(peval["guiding_questions"]) >= 1
+
+                # 15. VERVE ExamGuard Anti-Cheating & Proctored Assessment System
+                ex_list = client.get("/api/examguard/assessments", headers={"Authorization": f"Bearer {tok_b2}"}).json()
+                assert len(ex_list["assessments"]) >= 2
+                ex_id = ex_list["assessments"][0]["id"]
+                assert client.post(f"/api/examguard/assessments/{ex_id}/start", json={"consent_acknowledged": False}, headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 400
+                st1 = client.post(f"/api/examguard/assessments/{ex_id}/start", json={"consent_acknowledged": True, "webcam_opted_in": False}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
+                att1 = st1["attempt_id"]
+                assert client.post(f"/api/examguard/attempts/{att1}/save", json={"answers": {st1["questions"][0]["id"]: 0}, "marked_review": []}, headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 200
+                # Strike 1 & 2 -> warning; Strike 3 -> auto-terminate
+                assert client.post(f"/api/examguard/attempts/{att1}/event", json={"event_type": "TAB_HIDDEN"}, headers={"Authorization": f"Bearer {tok_b2}"}).json()["strike_count"] == 1
+                assert client.post(f"/api/examguard/attempts/{att1}/event", json={"event_type": "WINDOW_BLUR"}, headers={"Authorization": f"Bearer {tok_b2}"}).json()["strike_count"] == 2
+                s3 = client.post(f"/api/examguard/attempts/{att1}/event", json={"event_type": "FULLSCREEN_EXIT"}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
+                assert s3["auto_submitted"] is True and s3["status"] == "AUTO_SUBMITTED_VIOLATION_LIMIT"
+                # Voluntary Early Exit (End Test)
+                st2 = client.post(f"/api/examguard/assessments/{ex_id}/start", json={"consent_acknowledged": True, "webcam_opted_in": False}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
+                vol = client.post(f"/api/examguard/attempts/{st2['attempt_id']}/submit", json={"answers": {}, "exit_type": "VOLUNTARY_EXIT"}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
+                assert vol["status"] == "VOLUNTARY_EXIT"
+                # TPO Integrity Reports & Review
+                reps = client.get("/api/tp/examguard/reports", headers={"Authorization": f"Bearer {tp_tok}"}).json()
+                assert len(reps["reports"]) >= 2
+                rep_id = reps["reports"][0]["id"]
+                assert client.post(f"/api/tp/examguard/reports/{rep_id}/review", json={"review_status": "REVIEWED_FLAGGED", "reviewer_notes": "Confirmed 3 strikes"}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
         finally:
             main_mod.STORAGE_ROOT = orig_storage

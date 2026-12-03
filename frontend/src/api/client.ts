@@ -187,6 +187,22 @@ export const verveApi = {
     token: string,
     payload: { language: string; question_prompt: string; code: string; error_text?: string; expected_behavior?: string }
   ) => request<any>("/api/student/practice/evaluate", { method: "POST", body: JSON.stringify(payload) }, token),
+  listExamGuardAssessments: (token: string) => request<any>("/api/examguard/assessments", {}, token),
+  createExamGuardAssessment: (
+    token: string,
+    payload: { title: string; mode: "PRACTICE" | "SECURE"; target_skill: string; duration_minutes: number; require_webcam_consent: boolean; difficulty: string }
+  ) => request<any>("/api/examguard/assessments", { method: "POST", body: JSON.stringify(payload) }, token),
+  startExamGuardAttempt: (token: string, assessmentId: string, consent_acknowledged: boolean, webcam_opted_in: boolean) =>
+    request<any>(`/api/examguard/assessments/${assessmentId}/start`, { method: "POST", body: JSON.stringify({ consent_acknowledged, webcam_opted_in }) }, token),
+  saveExamGuardProgress: (token: string, attemptId: string, answers: Record<string, number>, marked_review: string[]) =>
+    request<any>(`/api/examguard/attempts/${attemptId}/save`, { method: "POST", body: JSON.stringify({ answers, marked_review }) }, token),
+  logExamGuardEvent: (token: string, attemptId: string, event_type: string, metadata: any = {}) =>
+    request<any>(`/api/examguard/attempts/${attemptId}/event`, { method: "POST", body: JSON.stringify({ event_type, metadata }) }, token),
+  submitExamGuardAttempt: (token: string, attemptId: string, answers: Record<string, number>, exit_type: "COMPLETED" | "VOLUNTARY_EXIT" = "COMPLETED") =>
+    request<any>(`/api/examguard/attempts/${attemptId}/submit`, { method: "POST", body: JSON.stringify({ answers, exit_type }) }, token),
+  listTpExamGuardReports: (token: string) => request<any>("/api/tp/examguard/reports", {}, token),
+  reviewTpExamGuardReport: (token: string, reportId: string, review_status: "REVIEWED_CLEARED" | "REVIEWED_FLAGGED", reviewer_notes: string) =>
+    request<any>(`/api/tp/examguard/reports/${reportId}/review`, { method: "POST", body: JSON.stringify({ review_status, reviewer_notes }) }, token),
   evaluatorQueue: (token: string) => request<any>("/api/evaluator/queue", {}, token),
   submitEvaluatorReview: (token: string, verificationId: string, decision: "VERIFIED" | "NEEDS_MORE_EVIDENCE", level: number, feedback: string) =>
     request<any>(`/api/evaluator/review/${verificationId}`, { method: "POST", body: JSON.stringify({ decision, level, feedback }) }, token),

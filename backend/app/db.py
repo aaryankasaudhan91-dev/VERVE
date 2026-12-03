@@ -280,6 +280,69 @@ def init_db(db_path: Path | None = None) -> None:
                 passed INTEGER NOT NULL,
                 created_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS exam_assessments (
+                id TEXT PRIMARY KEY,
+                college_id TEXT DEFAULT '',
+                title TEXT NOT NULL,
+                mode TEXT NOT NULL,
+                target_skill TEXT NOT NULL,
+                drive_id TEXT DEFAULT '',
+                duration_minutes INTEGER NOT NULL DEFAULT 15,
+                require_webcam_consent INTEGER NOT NULL DEFAULT 0,
+                difficulty TEXT NOT NULL DEFAULT 'Medium',
+                created_by TEXT DEFAULT '',
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS exam_questions (
+                id TEXT PRIMARY KEY,
+                assessment_id TEXT NOT NULL REFERENCES exam_assessments(id),
+                prompt TEXT NOT NULL,
+                options_json TEXT NOT NULL,
+                correct_index INTEGER NOT NULL,
+                explanation TEXT NOT NULL,
+                difficulty TEXT NOT NULL DEFAULT 'Medium'
+            );
+            CREATE TABLE IF NOT EXISTS exam_attempts (
+                id TEXT PRIMARY KEY,
+                college_id TEXT NOT NULL REFERENCES colleges(id),
+                assessment_id TEXT NOT NULL REFERENCES exam_assessments(id),
+                student_id TEXT NOT NULL REFERENCES student_profiles(id),
+                status TEXT NOT NULL,
+                consent_acknowledged INTEGER NOT NULL DEFAULT 0,
+                webcam_opted_in INTEGER NOT NULL DEFAULT 0,
+                question_order_json TEXT NOT NULL,
+                answers_json TEXT NOT NULL DEFAULT '{}',
+                marked_review_json TEXT NOT NULL DEFAULT '[]',
+                strike_count INTEGER NOT NULL DEFAULT 0,
+                score_pct REAL DEFAULT NULL,
+                started_at TEXT NOT NULL,
+                submitted_at TEXT DEFAULT ''
+            );
+            CREATE TABLE IF NOT EXISTS proctoring_events (
+                id TEXT PRIMARY KEY,
+                college_id TEXT NOT NULL REFERENCES colleges(id),
+                attempt_id TEXT NOT NULL REFERENCES exam_attempts(id),
+                assessment_id TEXT NOT NULL,
+                student_id TEXT NOT NULL,
+                event_type TEXT NOT NULL,
+                strike_number INTEGER NOT NULL,
+                metadata_json TEXT NOT NULL DEFAULT '{}',
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS integrity_reports (
+                id TEXT PRIMARY KEY,
+                college_id TEXT NOT NULL REFERENCES colleges(id),
+                attempt_id TEXT NOT NULL REFERENCES exam_attempts(id),
+                assessment_id TEXT NOT NULL,
+                student_id TEXT NOT NULL,
+                total_strikes INTEGER NOT NULL,
+                risk_level TEXT NOT NULL,
+                summary TEXT NOT NULL,
+                review_status TEXT NOT NULL DEFAULT 'PENDING_REVIEW',
+                reviewer_notes TEXT DEFAULT '',
+                reviewed_by TEXT DEFAULT '',
+                created_at TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS mock_attempts (
                 id TEXT PRIMARY KEY,
                 college_id TEXT NOT NULL REFERENCES colleges(id),
@@ -645,4 +708,30 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
         conn.executemany(
             "INSERT INTO course_lessons (id, course_id, lesson_order, title, is_capstone, video_url, notes_md, quiz_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             lessons_seed,
+        )
+
+        # Seed 2 ExamGuard Assessments (1 Practice + 1 Secure Placement Assessment)
+        exam_assessments_seed = [
+            ("exm-practice-dsa", "", "ExamGuard Practice: Python & DSA Timed Check", "PRACTICE", "Python", "", 15, 0, "Medium", "system", now),
+            ("exm-secure-backend", "college-nit-demo", "Secure Assessment: Acme Backend Developer Screening", "SECURE", "FastAPI", "drv-backend-2026", 20, 1, "Medium-Hard", "user-tp-rajesh", now),
+        ]
+        conn.executemany(
+            "INSERT INTO exam_assessments (id, college_id, title, mode, target_skill, drive_id, duration_minutes, require_webcam_consent, difficulty, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            exam_assessments_seed,
+        )
+        exam_questions_seed = [
+            ("eq-p1", "exm-practice-dsa", "Which Python data structure gives O(1) average lookup for membership checks?", json.dumps(["list", "set / dict", "tuple", "linked list"]), 1, "Hash-table-backed `set` and `dict` support O(1) average-case lookup.", "Easy"),
+            ("eq-p2", "exm-practice-dsa", "What happens when accessing `arr[len(arr)]` in Python?", json.dumps(["Returns None", "Returns last item", "Raises IndexError", "Wraps around"]), 2, "0-indexed arrays end at `len(arr) - 1`; `arr[len(arr)]` raises IndexError.", "Easy"),
+            ("eq-p3", "exm-practice-dsa", "Which traversal yields sorted order on a Binary Search Tree?", json.dumps(["Preorder", "Inorder", "Postorder", "Level-order"]), 1, "Inorder (Left -> Root -> Right) visits BST keys in ascending order.", "Medium"),
+            ("eq-p4", "exm-practice-dsa", "Why use a two-pointer sliding window on contiguous subarrays?", json.dumps(["Reduces O(N^2) to O(N)", "Sorts array in place", "Eliminates variables", "Avoids loops"]), 0, "Each pointer advances at most N times, achieving linear O(N) complexity.", "Medium"),
+            ("eq-p5", "exm-practice-dsa", "What base case should every recursive DFS on a graph guard against?", json.dumps(["Float keys", "Cycles via a `visited` set", "Odd node counts", "String labels"]), 1, "Tracking `visited` nodes prevents infinite recursion on cyclic graphs.", "Medium"),
+            ("eq-s1", "exm-secure-backend", "In FastAPI, what handles request body schema validation automatically?", json.dumps(["Jinja2", "Pydantic BaseModel", "SQLite cursor", "CSS Grid"]), 1, "Pydantic models parse, coerce, and validate incoming JSON payloads automatically.", "Easy"),
+            ("eq-s2", "exm-secure-backend", "Which HTTP status code properly indicates unauthorized/missing credentials?", json.dumps(["200 OK", "302 Found", "401 Unauthorized", "500 Internal Server Error"]), 2, "401 Unauthorized signals invalid or missing authentication credentials.", "Easy"),
+            ("eq-s3", "exm-secure-backend", "How do you prevent SQL injection in Python sqlite3 queries?", json.dumps(["String f-strings", "Parameterized `?` bindings", "Base64 encoding", "Client validation only"]), 1, "Parameterized `?` bindings separate SQL structure from untrusted input values.", "Medium"),
+            ("eq-s4", "exm-secure-backend", "Why enforce tenant isolation (`college_id = claims['college_id']`) server-side?", json.dumps(["Faster CSS", "Prevents cross-tenant spoofing via query/headers", "Reduces JSON size", "Auto-scales RAM"]), 1, "Never trust client-supplied tenant IDs; always derive scope from verified JWT/session claims.", "Medium"),
+            ("eq-s5", "exm-secure-backend", "Which database index best accelerates range queries (`WHERE created_at >= ?`)?", json.dumps(["Full-table scan", "B-Tree Index", "Unindexed TEXT blob", "JSON stringify"]), 1, "Balanced B-Tree indexes support O(log N) range scans and ordered lookups.", "Medium"),
+        ]
+        conn.executemany(
+            "INSERT INTO exam_questions (id, assessment_id, prompt, options_json, correct_index, explanation, difficulty) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            exam_questions_seed,
         )

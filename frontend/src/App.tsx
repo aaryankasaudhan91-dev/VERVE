@@ -4,6 +4,7 @@ import AboutUsPage from "./AboutUsPage";
 import { RecruiterPortal } from "./components/RecruiterPortal";
 import { StudentPortal, StudentSubRoute } from "./components/StudentPortal";
 import { CoursesPortal } from "./components/CoursesPortal";
+import { TpExamGuardPortal } from "./components/TpExamGuardPortal";
 
 type PortalRoute =
   | "/"
@@ -213,6 +214,7 @@ export default function App() {
   const [route, setRoute] = useState<PortalRoute>("/");
   const [recruiterTab, setRecruiterTab] = useState<"dashboard" | "roles" | "candidates" | "pipeline" | "profile" | "settings">("candidates");
   const [studentTab, setStudentTab] = useState<StudentSubRoute>("dashboard");
+  const [tpExamGuardOpen, setTpExamGuardOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const [backendStatus, setBackendStatus] = useState<"checking" | "online" | "offline">("checking");
 
@@ -1751,6 +1753,7 @@ export default function App() {
                   { id: "dashboard", label: "Dashboard" },
                   { id: "skills", label: "Skill Graph & Imports" },
                   { id: "practice", label: "Practice & Gemini Coach" },
+                  { id: "examguard", label: "ExamGuard Tests" },
                   { id: "courses", label: "Courses" },
                   { id: "drives", label: "Target Drives & Appeals" },
                   { id: "privacy", label: "Privacy & Transfers" },
@@ -1830,6 +1833,38 @@ export default function App() {
             </aside>
             <main className="flex-1 p-6 overflow-y-auto">
               <RecruiterPortal token={token} activeTab={recruiterTab} onSelectTab={setRecruiterTab} />
+            </main>
+          </div>
+        ) : (user?.role === "TP_OFFICER" || user?.role === "COLLEGE_ADMIN" || user?.role === "SUPER_ADMIN") && token ? (
+          <div className="flex flex-1 min-h-[calc(100vh-56px)] spatial-workspace">
+            <aside className="w-64 m-3 rounded-2xl spatial-glass p-4 flex flex-col justify-between">
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2 pb-1">{user.role} Portal</div>
+                <button
+                  onClick={() => setTpExamGuardOpen(false)}
+                  className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${!tpExamGuardOpen ? "bg-[#0F766E] text-white shadow-sm" : "text-slate-700 hover:bg-slate-100"}`}
+                >
+                  Overview & Governance
+                </button>
+                <button
+                  onClick={() => setTpExamGuardOpen(true)}
+                  className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${tpExamGuardOpen ? "bg-[#0F766E] text-white shadow-sm" : "text-slate-700 hover:bg-slate-100"}`}
+                >
+                  ExamGuard Integrity
+                </button>
+                <button
+                  onClick={() => setRoute("/tp/courses")}
+                  className="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  Courses & Workshops
+                </button>
+              </div>
+              <button onClick={handleLogout} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                Sign Out
+              </button>
+            </aside>
+            <main className="flex-1 p-6 overflow-y-auto">
+              {tpExamGuardOpen ? <TpExamGuardPortal token={token} /> : renderPortalWorkspace()}
             </main>
           </div>
         ) : (

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { verveApi as api } from "../api/client";
 import { CoursesPortal } from "./CoursesPortal";
+import { ExamGuardWorkspace } from "./ExamGuardWorkspace";
 
-export type StudentSubRoute = "dashboard" | "skills" | "practice" | "courses" | "drives" | "privacy" | "profile";
+export type StudentSubRoute = "dashboard" | "skills" | "practice" | "examguard" | "courses" | "drives" | "privacy" | "profile";
 
 interface StudentPortalProps {
   token: string;
@@ -415,8 +416,12 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
               </div>
             )}
           </div>
+
+          <ExamGuardWorkspace token={token} onSkillUpdated={loadDash} />
         </div>
       )}
+
+      {activeTab === "examguard" && <ExamGuardWorkspace token={token} onSkillUpdated={loadDash} />}
 
       {activeTab === "courses" && <CoursesPortal token={token} role="STUDENT" />}
 
