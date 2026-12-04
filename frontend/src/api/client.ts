@@ -221,22 +221,75 @@ export const verveApi = {
     token: string,
     payload: { language: string; question_prompt: string; code: string; error_text?: string; expected_behavior?: string }
   ) => request<any>("/api/student/practice/evaluate", { method: "POST", body: JSON.stringify(payload) }, token),
+  listExamGuardQuestionBank: (token: string, skill = "ALL", difficulty = "ALL") =>
+    request<any>(`/api/examguard/question-bank?skill=${encodeURIComponent(skill)}&difficulty=${encodeURIComponent(difficulty)}`, {}, token),
   listExamGuardAssessments: (token: string) => request<any>("/api/examguard/assessments", {}, token),
   createExamGuardAssessment: (
     token: string,
-    payload: { title: string; mode: "PRACTICE" | "SECURE"; target_skill: string; duration_minutes: number; require_webcam_consent: boolean; difficulty: string }
+    payload: {
+      title: string;
+      mode: "PRACTICE" | "SECURE";
+      target_skill: string;
+      duration_minutes: number;
+      require_webcam_consent: boolean;
+      monitoring_enabled?: boolean;
+      fullscreen_required?: boolean;
+      passing_score_pct?: number;
+      retention_days?: number;
+      instructions?: string;
+      difficulty: string;
+      question_ids?: string[];
+      questions?: Array<{ prompt: string; options: string[]; correct_index: number; explanation: string; difficulty?: string }>;
+    }
   ) => request<any>("/api/examguard/assessments", { method: "POST", body: JSON.stringify(payload) }, token),
-  startExamGuardAttempt: (token: string, assessmentId: string, consent_acknowledged: boolean, webcam_opted_in: boolean) =>
-    request<any>(`/api/examguard/assessments/${assessmentId}/start`, { method: "POST", body: JSON.stringify({ consent_acknowledged, webcam_opted_in }) }, token),
+  updateExamGuardAssessment: (
+    token: string,
+    assessmentId: string,
+    payload: { monitoring_enabled?: boolean; fullscreen_required?: boolean; require_webcam_consent?: boolean; duration_minutes?: number; difficulty?: string }
+  ) => request<any>(`/api/examguard/assessments/${assessmentId}`, { method: "PATCH", body: JSON.stringify(payload) }, token),
+  startExamGuardAttempt: (
+    token: string,
+    assessmentId: string,
+    consent_acknowledged: boolean,
+    webcam_opted_in: boolean,
+    options: { timer_enabled?: boolean; accessible_alternative_used?: boolean; accessible_alternative_reason?: string } = {}
+  ) =>
+    request<any>(
+      `/api/examguard/assessments/${assessmentId}/start`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          consent_acknowledged,
+          webcam_opted_in,
+          timer_enabled: options.timer_enabled ?? true,
+          accessible_alternative_used: options.accessible_alternative_used ?? false,
+          accessible_alternative_reason: options.accessible_alternative_reason ?? "",
+        }),
+      },
+      token
+    ),
+  listMyExamGuardAttempts: (token: string) => request<any>("/api/examguard/my-attempts", {}, token),
+  getExamGuardAttempt: (token: string, attemptId: string) => request<any>(`/api/examguard/attempts/${attemptId}`, {}, token),
   saveExamGuardProgress: (token: string, attemptId: string, answers: Record<string, number>, marked_review: string[]) =>
     request<any>(`/api/examguard/attempts/${attemptId}/save`, { method: "POST", body: JSON.stringify({ answers, marked_review }) }, token),
   logExamGuardEvent: (token: string, attemptId: string, event_type: string, metadata: any = {}) =>
     request<any>(`/api/examguard/attempts/${attemptId}/event`, { method: "POST", body: JSON.stringify({ event_type, metadata }) }, token),
   submitExamGuardAttempt: (token: string, attemptId: string, answers: Record<string, number>, exit_type: "COMPLETED" | "VOLUNTARY_EXIT" = "COMPLETED") =>
     request<any>(`/api/examguard/attempts/${attemptId}/submit`, { method: "POST", body: JSON.stringify({ answers, exit_type }) }, token),
+  listTpExamGuardAttempts: (token: string, assessmentId = "ALL", status = "ALL") =>
+    request<any>(`/api/tp/examguard/attempts?assessment_id=${encodeURIComponent(assessmentId)}&status=${encodeURIComponent(status)}`, {}, token),
   listTpExamGuardReports: (token: string) => request<any>("/api/tp/examguard/reports", {}, token),
-  reviewTpExamGuardReport: (token: string, reportId: string, review_status: "REVIEWED_CLEARED" | "REVIEWED_FLAGGED", reviewer_notes: string) =>
-    request<any>(`/api/tp/examguard/reports/${reportId}/review`, { method: "POST", body: JSON.stringify({ review_status, reviewer_notes }) }, token),
+  reviewTpExamGuardReport: (
+    token: string,
+    reportId: string,
+    review_status: "REVIEWED" | "REVIEWED_CLEARED" | "REVIEWED_FLAGGED",
+    reviewer_notes: string
+  ) => request<any>(`/api/tp/examguard/reports/${reportId}/review`, { method: "POST", body: JSON.stringify({ review_status, reviewer_notes }) }, token),
+  collegeAdminExamGuardOverview: (token: string) => request<any>("/api/college-admin/examguard/overview", {}, token),
+  updateExamGuardRetention: (token: string, retention_days: number, auto_purge_enabled: boolean) =>
+    request<any>("/api/college-admin/examguard/retention", { method: "POST", body: JSON.stringify({ retention_days, auto_purge_enabled }) }, token),
+  purgeExpiredExamGuardEvents: (token: string) =>
+    request<any>("/api/college-admin/examguard/retention/purge", { method: "POST" }, token),
   collegeAdminOverview: (token: string) => request<any>("/api/college-admin/overview", {}, token),
   validateCollegeMember: (token: string, membershipId: string, status: "ACTIVE" | "SUSPENDED") =>
     request<any>(`/api/college-admin/members/${membershipId}/validate`, { method: "POST", body: JSON.stringify({ status }) }, token),

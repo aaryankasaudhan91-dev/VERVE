@@ -303,8 +303,24 @@ def init_db(db_path: Path | None = None) -> None:
                 drive_id TEXT DEFAULT '',
                 duration_minutes INTEGER NOT NULL DEFAULT 15,
                 require_webcam_consent INTEGER NOT NULL DEFAULT 0,
+                monitoring_enabled INTEGER NOT NULL DEFAULT 1,
+                fullscreen_required INTEGER NOT NULL DEFAULT 1,
+                passing_score_pct REAL NOT NULL DEFAULT 70.0,
+                retention_days INTEGER NOT NULL DEFAULT 90,
+                instructions TEXT DEFAULT '',
                 difficulty TEXT NOT NULL DEFAULT 'Medium',
                 created_by TEXT DEFAULT '',
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS exam_question_bank (
+                id TEXT PRIMARY KEY,
+                college_id TEXT DEFAULT '',
+                skill TEXT NOT NULL,
+                difficulty TEXT NOT NULL DEFAULT 'Medium',
+                prompt TEXT NOT NULL,
+                options_json TEXT NOT NULL,
+                correct_index INTEGER NOT NULL,
+                explanation TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );
             CREATE TABLE IF NOT EXISTS exam_questions (
@@ -324,13 +340,18 @@ def init_db(db_path: Path | None = None) -> None:
                 status TEXT NOT NULL,
                 consent_acknowledged INTEGER NOT NULL DEFAULT 0,
                 webcam_opted_in INTEGER NOT NULL DEFAULT 0,
+                accessible_alternative_used INTEGER NOT NULL DEFAULT 0,
+                accessible_alternative_reason TEXT DEFAULT '',
+                timer_enabled INTEGER NOT NULL DEFAULT 1,
                 question_order_json TEXT NOT NULL,
                 answers_json TEXT NOT NULL DEFAULT '{}',
                 marked_review_json TEXT NOT NULL DEFAULT '[]',
                 strike_count INTEGER NOT NULL DEFAULT 0,
                 score_pct REAL DEFAULT NULL,
                 started_at TEXT NOT NULL,
-                submitted_at TEXT DEFAULT ''
+                expires_at TEXT DEFAULT '',
+                submitted_at TEXT DEFAULT '',
+                duration_seconds_used INTEGER DEFAULT 0
             );
             CREATE TABLE IF NOT EXISTS proctoring_events (
                 id TEXT PRIMARY KEY,
@@ -341,6 +362,7 @@ def init_db(db_path: Path | None = None) -> None:
                 event_type TEXT NOT NULL,
                 strike_number INTEGER NOT NULL,
                 metadata_json TEXT NOT NULL DEFAULT '{}',
+                retention_expires_at TEXT DEFAULT '',
                 created_at TEXT NOT NULL
             );
             CREATE TABLE IF NOT EXISTS integrity_reports (
@@ -351,11 +373,23 @@ def init_db(db_path: Path | None = None) -> None:
                 student_id TEXT NOT NULL,
                 total_strikes INTEGER NOT NULL,
                 risk_level TEXT NOT NULL,
+                risk_score INTEGER NOT NULL DEFAULT 0,
+                event_frequency_json TEXT NOT NULL DEFAULT '{}',
                 summary TEXT NOT NULL,
                 review_status TEXT NOT NULL DEFAULT 'PENDING_REVIEW',
                 reviewer_notes TEXT DEFAULT '',
                 reviewed_by TEXT DEFAULT '',
+                reviewed_at TEXT DEFAULT '',
+                skill_sync_pending_review INTEGER NOT NULL DEFAULT 0,
+                retention_expires_at TEXT DEFAULT '',
                 created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS exam_retention_policies (
+                college_id TEXT PRIMARY KEY REFERENCES colleges(id),
+                retention_days INTEGER NOT NULL DEFAULT 90,
+                auto_purge_enabled INTEGER NOT NULL DEFAULT 1,
+                updated_by TEXT DEFAULT '',
+                updated_at TEXT NOT NULL
             );
             CREATE TABLE IF NOT EXISTS recruiter_profiles (
                 user_id TEXT PRIMARY KEY,
@@ -432,6 +466,29 @@ def init_db(db_path: Path | None = None) -> None:
             );
             """
         )
+        # Idempotent schema migrations for existing SQLite databases
+        migrations = [
+            ("exam_assessments", "monitoring_enabled", "INTEGER NOT NULL DEFAULT 1"),
+            ("exam_assessments", "fullscreen_required", "INTEGER NOT NULL DEFAULT 1"),
+            ("exam_assessments", "passing_score_pct", "REAL NOT NULL DEFAULT 70.0"),
+            ("exam_assessments", "retention_days", "INTEGER NOT NULL DEFAULT 90"),
+            ("exam_assessments", "instructions", "TEXT DEFAULT ''"),
+            ("exam_attempts", "accessible_alternative_used", "INTEGER NOT NULL DEFAULT 0"),
+            ("exam_attempts", "accessible_alternative_reason", "TEXT DEFAULT ''"),
+            ("exam_attempts", "timer_enabled", "INTEGER NOT NULL DEFAULT 1"),
+            ("exam_attempts", "expires_at", "TEXT DEFAULT ''"),
+            ("exam_attempts", "duration_seconds_used", "INTEGER DEFAULT 0"),
+            ("proctoring_events", "retention_expires_at", "TEXT DEFAULT ''"),
+            ("integrity_reports", "risk_score", "INTEGER NOT NULL DEFAULT 0"),
+            ("integrity_reports", "event_frequency_json", "TEXT NOT NULL DEFAULT '{}'"),
+            ("integrity_reports", "reviewed_at", "TEXT DEFAULT ''"),
+            ("integrity_reports", "skill_sync_pending_review", "INTEGER NOT NULL DEFAULT 0"),
+            ("integrity_reports", "retention_expires_at", "TEXT DEFAULT ''"),
+        ]
+        for table_name, col_name, col_def in migrations:
+            cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table_name})").fetchall()}
+            if col_name not in cols:
+                conn.execute(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_def}")
 
 
 def append_ledger(
@@ -733,13 +790,52 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
             lessons_seed,
         )
 
-        # Seed 2 ExamGuard Assessments (1 Practice + 1 Secure Placement Assessment)
+        # Seed 2 ExamGuard Assessments (1 Practice + 1 Secure Placement Assessment) + Curated Question Bank
         exam_assessments_seed = [
-            ("exm-practice-dsa", "", "ExamGuard Practice: Python & DSA Timed Check", "PRACTICE", "Python", "", 15, 0, "Medium", "system", now),
-            ("exm-secure-backend", "college-nit-demo", "Secure Assessment: Acme Backend Developer Screening", "SECURE", "FastAPI", "drv-backend-2026", 20, 1, "Medium-Hard", "user-tp-rajesh", now),
+            (
+                "exm-practice-dsa",
+                "",
+                "ExamGuard Practice: Python & DSA Timed Check",
+                "PRACTICE",
+                "Python",
+                "",
+                15,
+                0,
+                1,
+                0,
+                70.0,
+                90,
+                "Flexible practice mode with randomized questions, optional countdown timer, non-punitive focus reminders, and immediate answer explanations after submission.",
+                "Medium",
+                "system",
+                now,
+            ),
+            (
+                "exm-secure-backend",
+                "college-nit-demo",
+                "Secure Assessment: Acme Backend Developer Screening",
+                "SECURE",
+                "FastAPI",
+                "drv-backend-2026",
+                20,
+                1,
+                1,
+                1,
+                70.0,
+                90,
+                "Secure placement screening with fullscreen lock, tab-switch and focus monitoring, randomized questions/options, and optional informed-consent webcam presence check (accessible fallback supported).",
+                "Medium-Hard",
+                "user-tp-rajesh",
+                now,
+            ),
         ]
         conn.executemany(
-            "INSERT INTO exam_assessments (id, college_id, title, mode, target_skill, drive_id, duration_minutes, require_webcam_consent, difficulty, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            """
+            INSERT INTO exam_assessments
+            (id, college_id, title, mode, target_skill, drive_id, duration_minutes, require_webcam_consent,
+             monitoring_enabled, fullscreen_required, passing_score_pct, retention_days, instructions, difficulty, created_by, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
             exam_assessments_seed,
         )
         exam_questions_seed = [
@@ -757,6 +853,32 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
         conn.executemany(
             "INSERT INTO exam_questions (id, assessment_id, prompt, options_json, correct_index, explanation, difficulty) VALUES (?, ?, ?, ?, ?, ?, ?)",
             exam_questions_seed,
+        )
+        question_bank_seed = [
+            ("qb-py-1", "", "Python", "Easy", "What is the time complexity of `x in my_set` in Python on average?", json.dumps(["O(1)", "O(log N)", "O(N)", "O(N log N)"]), 0, "Python sets use open-addressing hash tables providing O(1) average lookup.", now),
+            ("qb-py-2", "", "Python", "Medium", "Which tool ensures deterministic dependency resolution with `pyproject.toml`?", json.dumps(["uv / pip lockfile", "Manual copy-paste", "eval()", "print()"]), 0, "Lockfiles pin exact package hashes and versions across environments.", now),
+            ("qb-py-3", "", "Python", "Hard", "Why does `def f(x, items=[]):` cause subtle state leaks in Python?", json.dumps(["Lists are immutable", "Default mutable arguments are evaluated once at function definition", "Python lacks garbage collection", "Tuples mutate automatically"]), 1, "Default mutable arguments persist across calls; use `items=None` instead.", now),
+            ("qb-sql-1", "", "SQL", "Easy", "Which SQL clause filters aggregated groups after `GROUP BY`?", json.dumps(["WHERE", "HAVING", "ORDER BY", "DISTINCT"]), 1, "`HAVING` filters grouped rows after aggregation; `WHERE` filters individual rows before grouping.", now),
+            ("qb-sql-2", "", "SQL", "Medium", "What does a composite index `(college_id, created_at)` optimize best?", json.dumps(["Queries filtering on `created_at` alone", "Queries filtering on `college_id` with range/sort on `created_at`", "Full-text regex searches", "Cross-database joins without keys"]), 1, "B-Tree composite indexes follow the leftmost-prefix rule (`college_id` then `created_at`).", now),
+            ("qb-sql-3", "", "SQL", "Hard", "Which isolation anomaly is prevented by `SERIALIZABLE` or row-level locks?", json.dumps(["CSS flicker", "Write skew / lost update under concurrent transactions", "HTML escaping", "Port exhaustion"]), 1, "Serializable isolation or explicit locking prevents concurrent read-modify-write race conditions.", now),
+            ("qb-api-1", "", "FastAPI", "Easy", "In FastAPI, what does `Depends(_require_roles(...))` enforce?", json.dumps(["Browser CSS theme", "Server-side authentication & RBAC authorization", "Database backup", "Client-side localStorage"]), 1, "FastAPI dependencies run before route handlers to enforce verified identity and role permissions.", now),
+            ("qb-api-2", "", "FastAPI", "Medium", "Why must assessment scores be calculated exclusively on the backend?", json.dumps(["Frontend JSON is slower", "Clients can tamper with requests or inspect client-side bundles", "Browsers cannot add numbers", "HTTP forbids floats"]), 1, "Server-side grading keeps answer keys secret and prevents client-side score manipulation.", now),
+            ("qb-dsa-1", "", "DSA", "Medium", "Which algorithm finds shortest paths in an unweighted graph in O(V + E)?", json.dumps(["DFS", "BFS", "Bellman-Ford", "Bubble Sort"]), 1, "Breadth-First Search explores nodes layer by layer, guaranteeing shortest paths in unweighted graphs.", now),
+            ("qb-dsa-2", "", "DSA", "Hard", "What invariant makes binary search on a monotonic predicate valid?", json.dumps(["Random array order", "All False values precede all True values (or vice versa)", "Even array length", "Negative values only"]), 1, "Monotonicity guarantees a single transition boundary that binary search locates in O(log N).", now),
+            ("qb-doc-1", "", "Docker", "Easy", "Why use multi-stage Docker builds for production services?", json.dumps(["To include compilers in final image", "To shrink final runtime image size and attack surface", "To disable caching", "To skip healthchecks"]), 1, "Multi-stage builds copy only runtime artifacts into a minimal final image.", now),
+            ("qb-apt-1", "", "Aptitude", "Medium", "If a service handles 240 requests/sec and load increases by 25%, what is the new rate?", json.dumps(["280 req/s", "300 req/s", "320 req/s", "265 req/s"]), 1, "240 * 1.25 = 300 requests per second.", now),
+        ]
+        conn.executemany(
+            "INSERT INTO exam_question_bank (id, college_id, skill, difficulty, prompt, options_json, correct_index, explanation, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            question_bank_seed,
+        )
+        conn.execute(
+            "INSERT INTO exam_retention_policies (college_id, retention_days, auto_purge_enabled, updated_by, updated_at) VALUES (?, 90, 1, 'system', ?)",
+            ("college-nit-demo", now),
+        )
+        conn.execute(
+            "INSERT INTO exam_retention_policies (college_id, retention_days, auto_purge_enabled, updated_by, updated_at) VALUES (?, 90, 1, 'system', ?)",
+            ("college-ltce-demo", now),
         )
 
         # Seed Demo Recruiter Profile

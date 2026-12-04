@@ -1624,6 +1624,34 @@ export default function App() {
                 </div>
               )}
             </div>
+            {portalData.examguard_summary && (
+              <div className={`md:col-span-12 sharp-card ${dashTheme.accentBorder} p-6 space-y-3`}>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--verve-border)] pb-3">
+                  <h2 className="font-headline font-bold text-lg">VERVE ExamGuard Platform Oversight</h2>
+                  <span className="px-2.5 py-0.5 font-mono text-[10px] font-bold border border-[var(--verve-border)]">
+                    Privacy-First · Human-Reviewed
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)]">
+                    <div className="text-[var(--verve-text-muted)] uppercase font-mono">Assessments</div>
+                    <div className="text-xl font-bold mt-1">{portalData.examguard_summary.total_assessments}</div>
+                  </div>
+                  <div className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)]">
+                    <div className="text-[var(--verve-text-muted)] uppercase font-mono">Total Attempts</div>
+                    <div className="text-xl font-bold mt-1">{portalData.examguard_summary.total_attempts}</div>
+                  </div>
+                  <div className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)]">
+                    <div className="text-[var(--verve-text-muted)] uppercase font-mono">Pending Reviews</div>
+                    <div className="text-xl font-bold mt-1">{portalData.examguard_summary.pending_reviews}</div>
+                  </div>
+                  <div className="p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)]">
+                    <div className="text-[var(--verve-text-muted)] uppercase font-mono">Elevated / Manual Flags</div>
+                    <div className="text-xl font-bold mt-1">{portalData.examguard_summary.elevated_or_manual_reports}</div>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

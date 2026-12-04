@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { verveApi as api } from "../api/client";
 
-type AdminTab = "students" | "members" | "courses";
+type AdminTab = "students" | "members" | "courses" | "examguard";
 
 interface CollegeAdminPortalProps {
   token: string;
@@ -12,6 +12,12 @@ export const CollegeAdminPortal: React.FC<CollegeAdminPortalProps> = ({ token })
   const [students, setStudents] = useState<any[]>([]);
   const [members, setMembers] = useState<any[]>([]);
   const [courses, setCourses] = useState<any[]>([]);
+  const [examOverview, setExamOverview] = useState<any | null>(null);
+  const [examReports, setExamReports] = useState<any[]>([]);
+  const [retentionDays, setRetentionDays] = useState<number>(90);
+  const [autoPurge, setAutoPurge] = useState<boolean>(true);
+  const [selectedReport, setSelectedReport] = useState<any | null>(null);
+  const [reviewerNotes, setReviewerNotes] = useState<string>("");
   const [roleFilter, setRoleFilter] = useState<string>("ALL");
   const [branchFilter, setBranchFilter] = useState<string>("ALL");
   const [searchTerm, setSearchTerm] = useState<string>("");
@@ -19,10 +25,20 @@ export const CollegeAdminPortal: React.FC<CollegeAdminPortalProps> = ({ token })
 
   const loadOverview = async () => {
     try {
-      const res = await api.collegeAdminOverview(token);
+      const [res, egRes, repRes] = await Promise.all([
+        api.collegeAdminOverview(token),
+        api.collegeAdminExamGuardOverview(token).catch(() => null),
+        api.listTpExamGuardReports(token).catch(() => ({ reports: [] })),
+      ]);
       setStudents(res.students_progress || []);
       setMembers(res.members || []);
       setCourses(res.courses || []);
+      if (egRes) {
+        setExamOverview(egRes);
+        setRetentionDays(Number(egRes.retention_policy?.retention_days || 90));
+        setAutoPurge(Boolean(egRes.retention_policy?.auto_purge_enabled ?? 1));
+      }
+      setExamReports(repRes?.reports || []);
     } catch (err: any) {
       setStatusMsg(err.message || "Failed to load College Admin overview.");
     }
@@ -73,6 +89,7 @@ export const CollegeAdminPortal: React.FC<CollegeAdminPortalProps> = ({ token })
             { id: "students", label: "Monitor Students Progress" },
             { id: "members", label: "Verify & Validate (Student / Faculty / T&P)" },
             { id: "courses", label: "Control T&P Courses & Workshops" },
+            { id: "examguard", label: "ExamGuard Governance & Integrity" },
           ].map((item) => (
             <button
               key={item.id}
@@ -175,7 +192,7 @@ export const CollegeAdminPortal: React.FC<CollegeAdminPortalProps> = ({ token })
                     <div>CGPA: <strong>{s.cgpa}</strong></div>
                     <div>Proven Skills: <strong className="text-[#0F766E]">{s.verified_skills_count}</strong></div>
                     <div>Courses: <strong>{s.courses_enrolled}</strong></div>
-                    <div>Applied: <strong className="text-[#4338CA]">{s.applications_count}</strong></div>
+                    <div>ExamGuard: <strong className="text-[#4338CA]">{s.exams_taken ?? 0}</strong></div>
                   </div>
                 </div>
               ))}
@@ -276,6 +293,144 @@ export const CollegeAdminPortal: React.FC<CollegeAdminPortalProps> = ({ token })
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* 4. ExamGuard Governance, Retention Policy & Integrity Reports */}
+      {tab === "examguard" && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div className="spatial-card p-5">
+              <div className="text-xs font-semibold uppercase text-slate-500">Assessments</div>
+              <div className="text-3xl font-bold text-slate-900 mt-1">{examOverview?.metrics?.total_assessments ?? 0}</div>
+            </div>
+            <div className="spatial-card p-5">
+              <div className="text-xs font-semibold uppercase text-slate-500">Total Attempts</div>
+              <div className="text-3xl font-bold text-[#0F766E] mt-1">{examOverview?.metrics?.total_attempts ?? 0}</div>
+            </div>
+            <div className="spatial-card p-5">
+              <div className="text-xs font-semibold uppercase text-slate-500">Pending Reviews</div>
+              <div className="text-3xl font-bold text-amber-700 mt-1">{examOverview?.metrics?.pending_reviews ?? 0}</div>
+            </div>
+            <div className="spatial-card p-5">
+              <div className="text-xs font-semibold uppercase text-slate-500">Stored Events</div>
+              <div className="text-3xl font-bold text-[#4338CA] mt-1">{examOverview?.metrics?.stored_events_count ?? 0}</div>
+            </div>
+          </div>
+
+          <div className="spatial-card p-6 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-bold text-lg text-slate-900">Monitoring Data Retention & Privacy Governance</h3>
+                <p className="text-xs text-slate-500">
+                  Configure retention windows for raw proctoring events (7–365 days) and purge expired monitoring telemetry.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <label className="flex items-center gap-2 font-semibold text-slate-700">
+                Retention Period (Days):
+                <input
+                  type="number"
+                  min={7}
+                  max={365}
+                  value={retentionDays}
+                  onChange={(e) => setRetentionDays(parseInt(e.target.value, 10) || 90)}
+                  className="w-24 px-2.5 py-1.5 rounded-lg border border-slate-300"
+                />
+              </label>
+              <label className="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+                <input type="checkbox" checked={autoPurge} onChange={(e) => setAutoPurge(e.target.checked)} />
+                Auto-Purge Expired Events
+              </label>
+              <button
+                onClick={async () => {
+                  await api.updateExamGuardRetention(token, retentionDays, autoPurge);
+                  setStatusMsg(`Updated ExamGuard retention policy to ${retentionDays} days.`);
+                  await loadOverview();
+                }}
+                className="px-3.5 py-1.5 rounded-lg bg-[#0F766E] text-white font-bold"
+              >
+                Save Policy
+              </button>
+              <button
+                onClick={async () => {
+                  const res = await api.purgeExpiredExamGuardEvents(token);
+                  setStatusMsg(`Purged ${res.purged_events} expired proctoring event(s).`);
+                  await loadOverview();
+                }}
+                className="px-3.5 py-1.5 rounded-lg border border-slate-300 text-slate-700 font-bold"
+              >
+                Purge Expired Events Now
+              </button>
+            </div>
+          </div>
+
+          <div className="spatial-card p-6 space-y-3">
+            <h3 className="font-bold text-lg text-slate-900">Campus ExamGuard Integrity Audit Queue ({examReports.length})</h3>
+            {examReports.length === 0 ? (
+              <p className="text-xs text-slate-500">No ExamGuard integrity reports recorded yet.</p>
+            ) : (
+              <div className="space-y-2.5">
+                {examReports.map((r) => (
+                  <div key={r.id} className="p-4 rounded-xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div>
+                      <div className="font-bold text-sm text-slate-900">{r.student_name} ({r.roll_number}) — {r.assessment_title}</div>
+                      <div className="text-slate-600">
+                        Score: {r.score_pct}% · Warnings: {r.total_warnings ?? r.total_strikes} · Risk: <strong>{r.risk_level}</strong> · Review: <strong>{r.review_status}</strong>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => { setSelectedReport(r); setReviewerNotes(r.reviewer_notes || ""); }}
+                      className="px-3 py-1.5 rounded-lg bg-[#2563EB] text-white font-semibold"
+                    >
+                      Audit Report
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {selectedReport && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setSelectedReport(null)}>
+          <div className="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-bold text-slate-900">College Admin Integrity Audit — {selectedReport.student_name}</h3>
+            <p className="text-xs text-slate-600">{selectedReport.summary}</p>
+            <div className="flex flex-wrap gap-2">
+              {Object.entries(selectedReport.event_frequency || {}).map(([k, v]) => (
+                <span key={k} className="px-2 py-1 rounded bg-slate-100 text-xs font-semibold">{k}: {String(v)}</span>
+              ))}
+            </div>
+            <textarea rows={2} value={reviewerNotes} onChange={(e) => setReviewerNotes(e.target.value)} placeholder="Admin audit notes..." className="w-full p-2.5 rounded-lg border border-slate-300 text-xs" />
+            <div className="flex justify-end gap-2">
+              <button onClick={() => setSelectedReport(null)} className="px-3 py-1.5 rounded-lg border text-xs font-semibold">Close</button>
+              <button
+                onClick={async () => {
+                  await api.reviewTpExamGuardReport(token, selectedReport.id, "REVIEWED_CLEARED", reviewerNotes);
+                  setSelectedReport(null);
+                  setStatusMsg("Audit marked REVIEWED_CLEARED.");
+                  await loadOverview();
+                }}
+                className="px-3 py-1.5 rounded-lg bg-[#0F766E] text-white text-xs font-semibold"
+              >
+                Mark Cleared
+              </button>
+              <button
+                onClick={async () => {
+                  await api.reviewTpExamGuardReport(token, selectedReport.id, "REVIEWED_FLAGGED", reviewerNotes);
+                  setSelectedReport(null);
+                  setStatusMsg("Audit marked REVIEWED_FLAGGED.");
+                  await loadOverview();
+                }}
+                className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold"
+              >
+                Mark Flagged
+              </button>
+            </div>
           </div>
         </div>
       )}

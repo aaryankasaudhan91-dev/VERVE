@@ -9,7 +9,7 @@ import secrets
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -1082,6 +1082,9 @@ def request_student_erasure(
             conn.execute("DELETE FROM mock_attempts WHERE college_id = ? AND student_id = ?", (college_id, profile["id"]))
             conn.execute("DELETE FROM eligibility_appeals WHERE college_id = ? AND student_id = ?", (college_id, profile["id"]))
             conn.execute("DELETE FROM skill_verifications WHERE college_id = ? AND student_id = ?", (college_id, profile["id"]))
+            conn.execute("DELETE FROM proctoring_events WHERE college_id = ? AND student_id = ?", (college_id, profile["id"]))
+            conn.execute("DELETE FROM integrity_reports WHERE college_id = ? AND student_id = ?", (college_id, profile["id"]))
+            conn.execute("DELETE FROM exam_attempts WHERE college_id = ? AND student_id = ?", (college_id, profile["id"]))
             conn.execute(
                 "UPDATE student_profiles SET github_handle = '', leetcode_handle = '', github_consent = 0, leetcode_consent = 0 WHERE id = ? AND college_id = ?",
                 (profile["id"], college_id),
@@ -2005,12 +2008,24 @@ def admin_dashboard(claims: dict[str, Any] = Depends(_require_roles("SUPER_ADMIN
             for r in conn.execute("SELECT * FROM ledger_records ORDER BY block_index ASC").fetchall()
         ]
         logs = [dict(r) for r in conn.execute("SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 50").fetchall()]
+        exam_assessments_cnt = conn.execute("SELECT COUNT(*) FROM exam_assessments").fetchone()[0]
+        exam_attempts_cnt = conn.execute("SELECT COUNT(*) FROM exam_attempts").fetchone()[0]
+        exam_pending_reviews = conn.execute("SELECT COUNT(*) FROM integrity_reports WHERE review_status = 'PENDING_REVIEW'").fetchone()[0]
+        exam_manual_reviews = conn.execute("SELECT COUNT(*) FROM integrity_reports WHERE risk_level IN ('ELEVATED_RISK', 'MANUAL_REVIEW_REQUIRED')").fetchone()[0]
+        retention_policies = [dict(r) for r in conn.execute("SELECT * FROM exam_retention_policies").fetchall()]
     verification = engines.verify_ledger_chain(blocks)
     return {
         "colleges": colleges,
         "ledger_verification": verification,
         "ledger_blocks": list(reversed(blocks)),
         "audit_logs": logs,
+        "examguard_summary": {
+            "total_assessments": exam_assessments_cnt,
+            "total_attempts": exam_attempts_cnt,
+            "pending_reviews": exam_pending_reviews,
+            "elevated_or_manual_reports": exam_manual_reviews,
+            "retention_policies": retention_policies,
+        },
     }
 
 
@@ -2707,7 +2722,7 @@ def evaluate_practice_socratic(
     }
 
 
-# --- VERVE ExamGuard: Anti-Cheating & Proctored Assessment System ---
+# --- VERVE ExamGuard: AI-Powered Anti-Cheating & Proctored Assessment System ---
 STRIKE_EVENT_TYPES = {
     "TAB_HIDDEN",
     "WINDOW_BLUR",
@@ -2717,9 +2732,109 @@ STRIKE_EVENT_TYPES = {
     "NAVIGATION_ATTEMPT",
     "NO_FACE_DETECTED",
     "MULTIPLE_FACES_DETECTED",
-    "LOOKING_AWAY",
     "CAMERA_DISCONNECTED",
 }
+
+INFO_EVENT_TYPES = {
+    "CAMERA_UNAVAILABLE",
+    "ACCESSIBLE_ALTERNATIVE_SELECTED",
+    "PRACTICE_FOCUS_REMINDER",
+}
+
+ALLOWED_EVENT_TYPES = STRIKE_EVENT_TYPES | INFO_EVENT_TYPES
+_SAFE_METADATA_KEYS = {"reason", "visibility_state", "face_count", "mode", "client_ts", "fallback_reason", "action"}
+
+
+def _sanitize_event_metadata(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        return {}
+    cleaned: dict[str, Any] = {}
+    for k in _SAFE_METADATA_KEYS:
+        if k in raw:
+            val = raw[k]
+            if isinstance(val, (bool, int, float)):
+                cleaned[k] = val
+            elif isinstance(val, str):
+                cleaned[k] = val.strip()[:200]
+    return cleaned
+
+
+def _validate_answers_payload(raw_answers: Any, q_order: list[dict[str, Any]]) -> dict[str, int]:
+    if not isinstance(raw_answers, dict):
+        return {}
+    valid_bounds = {item["question_id"]: len(item["option_map"]) for item in q_order}
+    sanitized: dict[str, int] = {}
+    for qid, opt_idx in raw_answers.items():
+        if qid in valid_bounds and isinstance(opt_idx, int) and not isinstance(opt_idx, bool):
+            if 0 <= opt_idx < valid_bounds[qid]:
+                sanitized[qid] = opt_idx
+    return sanitized
+
+
+def _get_college_retention_days(conn: Any, college_id: str, assessment_retention: int = 90) -> int:
+    pol = conn.execute("SELECT retention_days FROM exam_retention_policies WHERE college_id = ?", (college_id,)).fetchone()
+    if pol and pol["retention_days"]:
+        return max(7, min(365, int(pol["retention_days"])))
+    return max(7, min(365, int(assessment_retention or 90)))
+
+
+def _sync_examguard_skill(
+    conn: Any,
+    college_id: str,
+    student_id: str,
+    user_id: str,
+    role: str,
+    assessment: Any,
+    score_pct: float,
+    attempt_id: str,
+    now: str,
+) -> bool:
+    existing_sync = conn.execute(
+        "SELECT id FROM skill_verifications WHERE college_id = ? AND student_id = ? AND evidence_summary LIKE ?",
+        (college_id, student_id, f"%[attempt:{attempt_id}]%"),
+    ).fetchone()
+    if existing_sync:
+        return True
+    sv_id = f"sk-{secrets.token_hex(4)}"
+    target_skill = assessment["target_skill"]
+    level = round(min(5.0, max(2.5, 2.5 + 2.5 * (score_pct / 100.0))), 1)
+    confidence = round(min(0.95, max(0.70, 0.65 + 0.30 * (score_pct / 100.0))), 2)
+    conn.execute(
+        """
+        INSERT INTO skill_verifications
+        (id, college_id, student_id, skill, esco_code, level, status, evidence_tier, confidence, evidence_summary, evaluator_name, assigned_evaluator_id, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, 'ASSESSED', 'LIVE_CODING', ?, ?, 'VERVE ExamGuard', '', ?)
+        """,
+        (
+            sv_id,
+            college_id,
+            student_id,
+            target_skill,
+            f"ESCO-{target_skill[:3].upper()}",
+            level,
+            confidence,
+            f"Passed {assessment['title']} ({score_pct}%) [attempt:{attempt_id}]",
+            now,
+        ),
+    )
+    db.append_audit_log(
+        conn,
+        college_id,
+        user_id,
+        role,
+        "EXAMGUARD_SECURE_SKILL_SYNC",
+        sv_id,
+        {"attempt_id": attempt_id, "skill": target_skill, "score_pct": score_pct},
+        "",
+    )
+    db.append_ledger(
+        conn,
+        college_id,
+        "EXAMGUARD_SKILL_VERIFIED",
+        user_id,
+        {"attempt_id": attempt_id, "skill": target_skill, "score_pct": score_pct, "skill_verification_id": sv_id},
+    )
+    return True
 
 
 def _finalize_exam_attempt(
@@ -2730,7 +2845,8 @@ def _finalize_exam_attempt(
     attempt_row: Any,
     final_status: str,
 ) -> dict[str, Any]:
-    now = datetime.now(timezone.utc).isoformat()
+    now_dt = datetime.now(timezone.utc)
+    now = now_dt.isoformat()
     assessment = conn.execute("SELECT * FROM exam_assessments WHERE id = ?", (attempt_row["assessment_id"],)).fetchone()
     q_order = json.loads(attempt_row["question_order_json"] or "[]")
     answers = json.loads(attempt_row["answers_json"] or "{}")
@@ -2741,47 +2857,86 @@ def _finalize_exam_attempt(
 
     correct = 0
     explanations: list[dict[str, Any]] = []
+    difficulty_stats: dict[str, dict[str, int]] = {}
     for item in q_order:
         qid = item["question_id"]
         orig_q = q_rows.get(qid)
         if not orig_q:
             continue
         opt_map = item["option_map"]
+        orig_opts = json.loads(orig_q["options_json"])
         selected_shuffled = answers.get(qid)
         selected_orig = opt_map[selected_shuffled] if isinstance(selected_shuffled, int) and 0 <= selected_shuffled < len(opt_map) else -1
         is_right = selected_orig == orig_q["correct_index"]
         if is_right:
             correct += 1
+        diff = orig_q.get("difficulty") or "Medium"
+        if diff not in difficulty_stats:
+            difficulty_stats[diff] = {"correct": 0, "total": 0}
+        difficulty_stats[diff]["total"] += 1
+        if is_right:
+            difficulty_stats[diff]["correct"] += 1
+
         if assessment and assessment["mode"] == "PRACTICE":
-            orig_opts = json.loads(orig_q["options_json"])
             explanations.append({
                 "question_id": qid,
                 "prompt": orig_q["prompt"],
+                "difficulty": diff,
                 "is_correct": is_right,
+                "selected_option": orig_opts[selected_orig] if 0 <= selected_orig < len(orig_opts) else "Not answered",
                 "correct_option": orig_opts[orig_q["correct_index"]],
                 "explanation": orig_q["explanation"],
             })
 
     total_q = max(1, len(q_order))
     score_pct = round(100.0 * correct / total_q, 1)
+    try:
+        started_dt = datetime.fromisoformat(str(attempt_row["started_at"]))
+        duration_seconds_used = max(0, int((now_dt - started_dt).total_seconds()))
+    except Exception:
+        duration_seconds_used = 0
+
     conn.execute(
-        "UPDATE exam_attempts SET status = ?, score_pct = ?, submitted_at = ? WHERE id = ?",
-        (final_status, score_pct, now, attempt_row["id"]),
+        "UPDATE exam_attempts SET status = ?, score_pct = ?, submitted_at = ?, duration_seconds_used = ? WHERE id = ?",
+        (final_status, score_pct, now, duration_seconds_used, attempt_row["id"]),
     )
 
-    events = [dict(r) for r in conn.execute("SELECT * FROM proctoring_events WHERE attempt_id = ? ORDER BY created_at ASC", (attempt_row["id"],)).fetchall()]
+    events = [
+        dict(r)
+        for r in conn.execute("SELECT * FROM proctoring_events WHERE attempt_id = ? ORDER BY created_at ASC", (attempt_row["id"],)).fetchall()
+    ]
     strikes = int(attempt_row["strike_count"] or 0)
-    multi_face = any(e["event_type"] == "MULTIPLE_FACES_DETECTED" for e in events)
+    mode = assessment["mode"] if assessment else "SECURE"
+    monitoring_enabled = bool(assessment["monitoring_enabled"]) if assessment and "monitoring_enabled" in assessment.keys() else True
+    integrity = engines.evaluate_examguard_integrity(events, mode, final_status, monitoring_enabled=monitoring_enabled)
+    risk_level = integrity["risk_level"]
+    risk_score = integrity["risk_score"]
+    event_frequency = integrity["event_frequency"]
+    summary = integrity["summary"]
 
-    if strikes >= 3 or multi_face or final_status == "AUTO_SUBMITTED_VIOLATION_LIMIT":
-        risk_level = "HIGH_PRIORITY_MANUAL_REVIEW"
-        summary = f"High Priority — Requires Manual TPO Review ({strikes} strikes, status: {final_status})."
-    elif strikes >= 1:
-        risk_level = "ELEVATED_RISK_WARNING"
-        summary = f"Elevated Risk (Warning Issued) — {strikes} integrity warning(s) recorded."
-    else:
-        risk_level = "CLEAN_LOW_RISK"
-        summary = "Clean / Low Risk — Zero violations detected during attempt."
+    retention_days = _get_college_retention_days(conn, college_id, int(assessment["retention_days"]) if assessment and "retention_days" in assessment.keys() else 90)
+    retention_expires_at = (now_dt + timedelta(days=retention_days)).isoformat()
+
+    passing_score_pct = float(assessment["passing_score_pct"]) if assessment and "passing_score_pct" in assessment.keys() else 70.0
+    passed = score_pct >= passing_score_pct
+
+    skill_synced = False
+    skill_sync_pending_review = 0
+    if assessment and mode == "SECURE" and passed and final_status == "COMPLETED":
+        if risk_level in ("LOW_RISK", "LOW_RISK_WARNING"):
+            skill_synced = _sync_examguard_skill(
+                conn,
+                college_id,
+                attempt_row["student_id"],
+                user_id,
+                role,
+                assessment,
+                score_pct,
+                attempt_row["id"],
+                now,
+            )
+        else:
+            skill_sync_pending_review = 1
 
     existing_rep = conn.execute("SELECT id FROM integrity_reports WHERE attempt_id = ?", (attempt_row["id"],)).fetchone()
     if not existing_rep:
@@ -2789,42 +2944,115 @@ def _finalize_exam_attempt(
         conn.execute(
             """
             INSERT INTO integrity_reports
-            (id, college_id, attempt_id, assessment_id, student_id, total_strikes, risk_level, summary, review_status, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDING_REVIEW', ?)
+            (id, college_id, attempt_id, assessment_id, student_id, total_strikes, risk_level, risk_score,
+             event_frequency_json, summary, review_status, skill_sync_pending_review, retention_expires_at, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING_REVIEW', ?, ?, ?)
             """,
-            (rep_id, college_id, attempt_row["id"], attempt_row["assessment_id"], attempt_row["student_id"], strikes, risk_level, summary, now),
+            (
+                rep_id,
+                college_id,
+                attempt_row["id"],
+                attempt_row["assessment_id"],
+                attempt_row["student_id"],
+                strikes,
+                risk_level,
+                risk_score,
+                json.dumps(event_frequency),
+                summary,
+                skill_sync_pending_review,
+                retention_expires_at,
+                now,
+            ),
         )
     else:
         rep_id = existing_rep["id"]
-
-    skill_synced = False
-    if assessment and assessment["mode"] == "SECURE" and score_pct >= 70.0 and final_status in ("COMPLETED", "VOLUNTARY_EXIT"):
-        sv_id = f"sk-{secrets.token_hex(4)}"
         conn.execute(
             """
-            INSERT INTO skill_verifications
-            (id, college_id, student_id, skill, esco_code, level, status, evidence_tier, confidence, evidence_summary, evaluator_name, assigned_evaluator_id, updated_at)
-            VALUES (?, ?, ?, ?, ?, 4.0, 'ASSESSED', 'LIVE_CODING', 0.92, ?, 'VERVE ExamGuard', '', ?)
+            UPDATE integrity_reports
+            SET total_strikes = ?, risk_level = ?, risk_score = ?, event_frequency_json = ?,
+                summary = ?, skill_sync_pending_review = ?, retention_expires_at = ?
+            WHERE id = ?
             """,
-            (sv_id, college_id, attempt_row["student_id"], assessment["target_skill"], f"ESCO-{assessment['target_skill'][:3].upper()}", f"Passed {assessment['title']} ({score_pct}%)", now),
+            (strikes, risk_level, risk_score, json.dumps(event_frequency), summary, skill_sync_pending_review, retention_expires_at, rep_id),
         )
-        skill_synced = True
-        db.append_audit_log(conn, college_id, user_id, role, "EXAMGUARD_SECURE_SKILL_SYNC", sv_id, {"attempt_id": attempt_row["id"], "score_pct": score_pct}, "")
 
-    db.append_audit_log(conn, college_id, user_id, role, f"EXAMGUARD_{final_status}", attempt_row["id"], {"score_pct": score_pct, "strikes": strikes, "risk_level": risk_level}, "")
+    db.append_audit_log(
+        conn,
+        college_id,
+        user_id,
+        role,
+        f"EXAMGUARD_{final_status}",
+        attempt_row["id"],
+        {"score_pct": score_pct, "strikes": strikes, "risk_level": risk_level, "mode": mode},
+        "",
+    )
     return {
         "attempt_id": attempt_row["id"],
+        "assessment_id": attempt_row["assessment_id"],
+        "assessment_title": assessment["title"] if assessment else "",
+        "mode": mode,
+        "target_skill": assessment["target_skill"] if assessment else "",
         "status": final_status,
         "score_pct": score_pct,
+        "passing_score_pct": passing_score_pct,
+        "passed": passed,
         "correct_count": correct,
         "total_questions": total_q,
+        "duration_seconds_used": duration_seconds_used,
+        "difficulty_breakdown": difficulty_stats,
         "strike_count": strikes,
+        "total_warnings": integrity["total_warnings"],
         "report_id": rep_id,
         "risk_level": risk_level,
+        "risk_score": risk_score,
         "risk_summary": summary,
+        "risk_factors": integrity["risk_factors"],
+        "event_frequency": event_frequency,
+        "requires_manual_review": integrity["requires_manual_review"],
         "skill_synced": skill_synced,
+        "skill_sync_pending_review": bool(skill_sync_pending_review),
+        "retention_days": retention_days,
         "explanations": explanations,
     }
+
+
+def _remaining_seconds_for_attempt(attempt_row: Any) -> int | None:
+    if not int(attempt_row["timer_enabled"] if "timer_enabled" in attempt_row.keys() else 1):
+        return None
+    exp_str = str(attempt_row["expires_at"] if "expires_at" in attempt_row.keys() else "").strip()
+    if not exp_str:
+        return None
+    try:
+        exp_dt = datetime.fromisoformat(exp_str)
+        return int((exp_dt - datetime.now(timezone.utc)).total_seconds())
+    except Exception:
+        return None
+
+
+@app.get("/api/examguard/question-bank")
+def list_examguard_question_bank(
+    skill: str | None = None,
+    difficulty: str | None = None,
+    claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN", "SUPER_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        rows = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM exam_question_bank WHERE college_id = '' OR college_id = ? ORDER BY skill ASC, difficulty ASC",
+                (college_id,),
+            ).fetchall()
+        ]
+    result = []
+    for r in rows:
+        if skill and skill.upper() != "ALL" and r["skill"].lower() != skill.lower():
+            continue
+        if difficulty and difficulty.upper() != "ALL" and r["difficulty"].lower() != difficulty.lower():
+            continue
+        r["options"] = json.loads(r["options_json"])
+        result.append(r)
+    return {"questions": result}
 
 
 @app.get("/api/examguard/assessments")
@@ -2840,6 +3068,9 @@ def list_examguard_assessments(claims: dict[str, Any] = Depends(_require_auth)) 
         ]
         for r in rows:
             r["question_count"] = conn.execute("SELECT COUNT(*) FROM exam_questions WHERE assessment_id = ?", (r["id"],)).fetchone()[0]
+            r["monitoring_enabled"] = bool(r.get("monitoring_enabled", 1))
+            r["fullscreen_required"] = bool(r.get("fullscreen_required", 1))
+            r["require_webcam_consent"] = bool(r.get("require_webcam_consent", 0))
     return {"assessments": rows}
 
 
@@ -2850,44 +3081,207 @@ def create_examguard_assessment(
 ) -> dict[str, Any]:
     college_id = claims["college_id"]
     aid = f"exm-{secrets.token_hex(4)}"
-    title = str(body.get("title", "Custom ExamGuard Assessment")).strip()
+    title = str(body.get("title", "Custom ExamGuard Assessment")).strip() or "Custom ExamGuard Assessment"
     mode = str(body.get("mode", "PRACTICE")).upper()
     if mode not in ("PRACTICE", "SECURE"):
         raise HTTPException(status_code=400, detail="Mode must be PRACTICE or SECURE.")
-    target_skill = str(body.get("target_skill", "Python")).strip()
+    target_skill = str(body.get("target_skill", "Python")).strip() or "Python"
     duration_minutes = max(5, min(180, int(body.get("duration_minutes", 15))))
     require_webcam = 1 if body.get("require_webcam_consent") else 0
-    difficulty = str(body.get("difficulty", "Medium")).strip()
-    questions = body.get("questions", [])
+    monitoring_enabled = 1 if body.get("monitoring_enabled", True) else 0
+    fullscreen_required = 1 if body.get("fullscreen_required", mode == "SECURE") else 0
+    passing_score_pct = max(40.0, min(95.0, float(body.get("passing_score_pct", 70.0))))
+    retention_days = max(7, min(365, int(body.get("retention_days", 90))))
+    difficulty = str(body.get("difficulty", "Medium")).strip() or "Medium"
+    instructions = str(body.get("instructions", "")).strip()
+    if not instructions:
+        instructions = (
+            "Practice mode with randomized questions, optional timer, non-punitive focus reminders, and immediate answer explanations."
+            if mode == "PRACTICE"
+            else "Secure placement assessment with fullscreen lock, browser focus monitoring, randomized questions/options, and human-reviewed integrity reporting."
+        )
+
+    selected_bank_ids = [str(qid) for qid in (body.get("question_ids") or [])]
+    custom_questions = body.get("questions", [])
     now = datetime.now(timezone.utc).isoformat()
     with db.get_conn() as conn:
         conn.execute(
-            "INSERT INTO exam_assessments (id, college_id, title, mode, target_skill, drive_id, duration_minutes, require_webcam_consent, difficulty, created_by, created_at) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)",
-            (aid, college_id, title, mode, target_skill, duration_minutes, require_webcam, difficulty, claims["user_id"], now),
+            """
+            INSERT INTO exam_assessments
+            (id, college_id, title, mode, target_skill, drive_id, duration_minutes, require_webcam_consent,
+             monitoring_enabled, fullscreen_required, passing_score_pct, retention_days, instructions, difficulty, created_by, created_at)
+            VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                aid,
+                college_id,
+                title,
+                mode,
+                target_skill,
+                duration_minutes,
+                require_webcam,
+                monitoring_enabled,
+                fullscreen_required,
+                passing_score_pct,
+                retention_days,
+                instructions,
+                difficulty,
+                claims["user_id"],
+                now,
+            ),
         )
-        if not questions:
-            questions = [
-                {
-                    "prompt": f"Which practice ensures reliable {target_skill} code under ExamGuard rules?",
-                    "options": ["Automated tests & boundary checks", "Ignoring errors", "Hardcoding secrets", "Skipping review"],
-                    "correct_index": 0,
-                    "explanation": "Automated tests and boundary validation catch defects deterministically.",
-                }
-            ]
-        for idx, q in enumerate(questions):
+        added_count = 0
+        if selected_bank_ids:
+            for qid in selected_bank_ids:
+                brow = conn.execute(
+                    "SELECT * FROM exam_question_bank WHERE id = ? AND (college_id = '' OR college_id = ?)",
+                    (qid, college_id),
+                ).fetchone()
+                if brow:
+                    conn.execute(
+                        "INSERT INTO exam_questions (id, assessment_id, prompt, options_json, correct_index, explanation, difficulty) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (
+                            f"eq-{secrets.token_hex(4)}",
+                            aid,
+                            brow["prompt"],
+                            brow["options_json"],
+                            brow["correct_index"],
+                            brow["explanation"],
+                            brow["difficulty"],
+                        ),
+                    )
+                    added_count += 1
+
+        if isinstance(custom_questions, list):
+            for idx, q in enumerate(custom_questions):
+                opts = q.get("options") if isinstance(q, dict) else None
+                if not isinstance(opts, list) or len(opts) < 2:
+                    continue
+                c_idx = int(q.get("correct_index", 0))
+                if not (0 <= c_idx < len(opts)):
+                    c_idx = 0
+                conn.execute(
+                    "INSERT INTO exam_questions (id, assessment_id, prompt, options_json, correct_index, explanation, difficulty) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        f"eq-{secrets.token_hex(4)}",
+                        aid,
+                        str(q.get("prompt", f"Question {idx + 1}")),
+                        json.dumps([str(o) for o in opts]),
+                        c_idx,
+                        str(q.get("explanation", "Verified rubric answer.")),
+                        str(q.get("difficulty", difficulty)),
+                    ),
+                )
+                added_count += 1
+
+        if added_count == 0:
+            # Pull matching questions from curated bank by skill/difficulty before falling back
+            bank_rows = conn.execute(
+                "SELECT * FROM exam_question_bank WHERE (college_id = '' OR college_id = ?) AND LOWER(skill) = LOWER(?)",
+                (college_id, target_skill),
+            ).fetchall()
+            if not bank_rows:
+                bank_rows = conn.execute(
+                    "SELECT * FROM exam_question_bank WHERE college_id = '' OR college_id = ? LIMIT 4",
+                    (college_id,),
+                ).fetchall()
+            for brow in bank_rows[:5]:
+                conn.execute(
+                    "INSERT INTO exam_questions (id, assessment_id, prompt, options_json, correct_index, explanation, difficulty) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        f"eq-{secrets.token_hex(4)}",
+                        aid,
+                        brow["prompt"],
+                        brow["options_json"],
+                        brow["correct_index"],
+                        brow["explanation"],
+                        brow["difficulty"],
+                    ),
+                )
+                added_count += 1
+
+        if added_count == 0:
             conn.execute(
                 "INSERT INTO exam_questions (id, assessment_id, prompt, options_json, correct_index, explanation, difficulty) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (
                     f"eq-{secrets.token_hex(4)}",
                     aid,
-                    str(q.get("prompt", f"Question {idx + 1}")),
-                    json.dumps(q.get("options", ["Option A", "Option B"])),
-                    int(q.get("correct_index", 0)),
-                    str(q.get("explanation", "Verified rubric answer.")),
+                    f"Which practice ensures reliable {target_skill} engineering under production constraints?",
+                    json.dumps(["Automated tests & boundary checks", "Ignoring errors", "Hardcoding secrets", "Skipping review"]),
+                    0,
+                    "Automated tests and boundary validation catch defects deterministically.",
                     difficulty,
                 ),
             )
-    return {"id": aid, "title": title, "mode": mode, "duration_minutes": duration_minutes}
+            added_count = 1
+
+        db.append_audit_log(
+            conn,
+            college_id,
+            claims["user_id"],
+            claims["role"],
+            "EXAMGUARD_ASSESSMENT_CREATED",
+            aid,
+            {"title": title, "mode": mode, "monitoring_enabled": bool(monitoring_enabled), "questions": added_count},
+            claims.get("client_ip", ""),
+        )
+    return {
+        "id": aid,
+        "title": title,
+        "mode": mode,
+        "duration_minutes": duration_minutes,
+        "monitoring_enabled": bool(monitoring_enabled),
+        "fullscreen_required": bool(fullscreen_required),
+        "question_count": added_count,
+    }
+
+
+@app.patch("/api/examguard/assessments/{assessment_id}")
+def update_examguard_assessment(
+    assessment_id: str,
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN", "SUPER_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        row = conn.execute(
+            "SELECT * FROM exam_assessments WHERE id = ? AND college_id = ?",
+            (assessment_id, college_id),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Tenant-owned assessment not found.")
+        monitoring_enabled = 1 if body.get("monitoring_enabled", row["monitoring_enabled"]) else 0
+        fullscreen_required = 1 if body.get("fullscreen_required", row["fullscreen_required"]) else 0
+        require_webcam = 1 if body.get("require_webcam_consent", row["require_webcam_consent"]) else 0
+        duration_minutes = max(5, min(180, int(body.get("duration_minutes", row["duration_minutes"]))))
+        difficulty = str(body.get("difficulty", row["difficulty"])).strip() or row["difficulty"]
+        conn.execute(
+            """
+            UPDATE exam_assessments
+            SET monitoring_enabled = ?, fullscreen_required = ?, require_webcam_consent = ?,
+                duration_minutes = ?, difficulty = ?
+            WHERE id = ? AND college_id = ?
+            """,
+            (monitoring_enabled, fullscreen_required, require_webcam, duration_minutes, difficulty, assessment_id, college_id),
+        )
+        db.append_audit_log(
+            conn,
+            college_id,
+            claims["user_id"],
+            claims["role"],
+            "EXAMGUARD_ASSESSMENT_UPDATED",
+            assessment_id,
+            {"monitoring_enabled": bool(monitoring_enabled), "duration_minutes": duration_minutes},
+            claims.get("client_ip", ""),
+        )
+    return {
+        "id": assessment_id,
+        "monitoring_enabled": bool(monitoring_enabled),
+        "fullscreen_required": bool(fullscreen_required),
+        "require_webcam_consent": bool(require_webcam),
+        "duration_minutes": duration_minutes,
+        "difficulty": difficulty,
+    }
 
 
 @app.post("/api/examguard/assessments/{assessment_id}/start")
@@ -2901,7 +3295,8 @@ def start_examguard_attempt(
     if not body.get("consent_acknowledged"):
         raise HTTPException(status_code=400, detail="Pre-test integrity notice & consent acknowledgment is required.")
     college_id = claims["college_id"]
-    now = datetime.now(timezone.utc).isoformat()
+    now_dt = datetime.now(timezone.utc)
+    now = now_dt.isoformat()
     with db.get_conn() as conn:
         assessment = conn.execute(
             "SELECT * FROM exam_assessments WHERE id = ? AND (college_id = '' OR college_id = ?)",
@@ -2927,22 +3322,159 @@ def start_examguard_attempt(
                 "options": [opts[i] for i in indices],
                 "difficulty": q["difficulty"],
             })
+
+        is_practice = assessment["mode"] == "PRACTICE"
+        timer_enabled = 1 if (not is_practice or body.get("timer_enabled", True)) else 0
+        duration_minutes = int(assessment["duration_minutes"] or 15)
+        expires_at = (now_dt + timedelta(minutes=duration_minutes)).isoformat() if timer_enabled else ""
+        accessible_alt = 1 if body.get("accessible_alternative_used") else 0
+        accessible_reason = str(body.get("accessible_alternative_reason", "")).strip()[:200]
+        webcam_opted_in = 1 if (body.get("webcam_opted_in") and not accessible_alt) else 0
+
         att_id = f"att-{secrets.token_hex(4)}"
         conn.execute(
             """
             INSERT INTO exam_attempts
-            (id, college_id, assessment_id, student_id, status, consent_acknowledged, webcam_opted_in, question_order_json, answers_json, marked_review_json, strike_count, started_at)
-            VALUES (?, ?, ?, ?, 'IN_PROGRESS', 1, ?, ?, '{}', '[]', 0, ?)
+            (id, college_id, assessment_id, student_id, status, consent_acknowledged, webcam_opted_in,
+             accessible_alternative_used, accessible_alternative_reason, timer_enabled,
+             question_order_json, answers_json, marked_review_json, strike_count, started_at, expires_at)
+            VALUES (?, ?, ?, ?, 'IN_PROGRESS', 1, ?, ?, ?, ?, ?, '{}', '[]', 0, ?, ?)
             """,
-            (att_id, college_id, assessment_id, stu["id"], 1 if body.get("webcam_opted_in") else 0, json.dumps(order_meta), now),
+            (
+                att_id,
+                college_id,
+                assessment_id,
+                stu["id"],
+                webcam_opted_in,
+                accessible_alt,
+                accessible_reason,
+                timer_enabled,
+                json.dumps(order_meta),
+                now,
+                expires_at,
+            ),
         )
+        if accessible_alt:
+            conn.execute(
+                """
+                INSERT INTO proctoring_events
+                (id, college_id, attempt_id, assessment_id, student_id, event_type, strike_number, metadata_json, created_at)
+                VALUES (?, ?, ?, ?, ?, 'ACCESSIBLE_ALTERNATIVE_SELECTED', 0, ?, ?)
+                """,
+                (
+                    f"evt-{secrets.token_hex(4)}",
+                    college_id,
+                    att_id,
+                    assessment_id,
+                    stu["id"],
+                    json.dumps({"fallback_reason": accessible_reason or "Non-webcam accessible mode selected"}),
+                    now,
+                ),
+            )
+        ass_dict = dict(assessment)
+        ass_dict["monitoring_enabled"] = bool(ass_dict.get("monitoring_enabled", 1))
+        ass_dict["fullscreen_required"] = bool(ass_dict.get("fullscreen_required", 1))
+        ass_dict["require_webcam_consent"] = bool(ass_dict.get("require_webcam_consent", 0))
     return {
         "attempt_id": att_id,
-        "assessment": dict(assessment),
+        "assessment": ass_dict,
         "questions": client_questions,
         "status": "IN_PROGRESS",
         "strike_count": 0,
+        "timer_enabled": bool(timer_enabled),
+        "remaining_seconds": duration_minutes * 60 if timer_enabled else None,
+        "expires_at": expires_at,
+        "accessible_alternative_used": bool(accessible_alt),
     }
+
+
+@app.get("/api/examguard/my-attempts")
+def list_my_examguard_attempts(claims: dict[str, Any] = Depends(_require_roles("STUDENT"))) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        stu = conn.execute("SELECT id FROM student_profiles WHERE user_id = ? AND college_id = ?", (claims["user_id"], college_id)).fetchone()
+        if not stu:
+            raise HTTPException(status_code=404, detail="Student profile not found.")
+        rows = [
+            dict(r)
+            for r in conn.execute(
+                """
+                SELECT att.id, att.assessment_id, att.status, att.score_pct, att.strike_count,
+                       att.started_at, att.submitted_at, att.duration_seconds_used,
+                       att.webcam_opted_in, att.accessible_alternative_used, att.timer_enabled,
+                       ea.title AS assessment_title, ea.mode, ea.target_skill, ea.passing_score_pct,
+                       ir.risk_level, ir.review_status, ir.summary AS risk_summary, ir.skill_sync_pending_review
+                FROM exam_attempts att
+                JOIN exam_assessments ea ON ea.id = att.assessment_id
+                LEFT JOIN integrity_reports ir ON ir.attempt_id = att.id
+                WHERE att.college_id = ? AND att.student_id = ?
+                ORDER BY att.started_at DESC
+                """,
+                (college_id, stu["id"]),
+            ).fetchall()
+        ]
+    return {"attempts": rows}
+
+
+@app.get("/api/examguard/attempts/{attempt_id}")
+def get_examguard_attempt_detail(
+    attempt_id: str,
+    claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        stu = conn.execute("SELECT id FROM student_profiles WHERE user_id = ? AND college_id = ?", (claims["user_id"], college_id)).fetchone()
+        att = conn.execute("SELECT * FROM exam_attempts WHERE id = ? AND college_id = ?", (attempt_id, college_id)).fetchone()
+        if not att or not stu or att["student_id"] != stu["id"]:
+            raise HTTPException(status_code=404, detail="Attempt not found.")
+        assessment = conn.execute("SELECT * FROM exam_assessments WHERE id = ?", (att["assessment_id"],)).fetchone()
+        if att["status"] != "IN_PROGRESS":
+            rep = conn.execute("SELECT * FROM integrity_reports WHERE attempt_id = ?", (attempt_id,)).fetchone()
+            return {
+                "attempt_id": attempt_id,
+                "assessment_title": assessment["title"] if assessment else "",
+                "mode": assessment["mode"] if assessment else "",
+                "status": att["status"],
+                "score_pct": att["score_pct"],
+                "strike_count": att["strike_count"],
+                "duration_seconds_used": att["duration_seconds_used"],
+                "risk_level": rep["risk_level"] if rep else "LOW_RISK",
+                "risk_summary": rep["summary"] if rep else "",
+                "review_status": rep["review_status"] if rep else "PENDING_REVIEW",
+                "event_frequency": json.loads(rep["event_frequency_json"] or "{}") if rep else {},
+            }
+        rem = _remaining_seconds_for_attempt(att)
+        if rem is not None and rem < -15:
+            return _finalize_exam_attempt(conn, college_id, claims["user_id"], claims["role"], att, "TIMED_OUT")
+
+        q_order = json.loads(att["question_order_json"] or "[]")
+        q_rows = {
+            r["id"]: dict(r)
+            for r in conn.execute("SELECT * FROM exam_questions WHERE assessment_id = ?", (att["assessment_id"],)).fetchall()
+        }
+        client_questions = []
+        for item in q_order:
+            q = q_rows.get(item["question_id"])
+            if not q:
+                continue
+            opts = json.loads(q["options_json"])
+            client_questions.append({
+                "id": q["id"],
+                "prompt": q["prompt"],
+                "options": [opts[i] for i in item["option_map"]],
+                "difficulty": q["difficulty"],
+            })
+        return {
+            "attempt_id": attempt_id,
+            "assessment": dict(assessment) if assessment else {},
+            "questions": client_questions,
+            "answers": json.loads(att["answers_json"] or "{}"),
+            "marked_review": json.loads(att["marked_review_json"] or "[]"),
+            "status": att["status"],
+            "strike_count": att["strike_count"],
+            "timer_enabled": bool(att["timer_enabled"]),
+            "remaining_seconds": max(0, rem) if rem is not None else None,
+        }
 
 
 @app.post("/api/examguard/attempts/{attempt_id}/save")
@@ -2959,13 +3491,21 @@ def save_examguard_progress(
             raise HTTPException(status_code=404, detail="Attempt not found.")
         if att["status"] != "IN_PROGRESS":
             raise HTTPException(status_code=409, detail="Attempt already finalized.")
-        answers = body.get("answers", {})
-        marked = body.get("marked_review", [])
+        rem = _remaining_seconds_for_attempt(att)
+        if rem is not None and rem < -15:
+            finalized = _finalize_exam_attempt(conn, college_id, claims["user_id"], claims["role"], att, "TIMED_OUT")
+            return {**finalized, "timed_out": True, "saved": False}
+
+        q_order = json.loads(att["question_order_json"] or "[]")
+        valid_qids = {item["question_id"] for item in q_order}
+        answers = _validate_answers_payload(body.get("answers", {}), q_order)
+        raw_marked = body.get("marked_review", [])
+        marked = [str(qid) for qid in raw_marked if str(qid) in valid_qids] if isinstance(raw_marked, list) else []
         conn.execute(
             "UPDATE exam_attempts SET answers_json = ?, marked_review_json = ? WHERE id = ?",
             (json.dumps(answers), json.dumps(marked), attempt_id),
         )
-    return {"attempt_id": attempt_id, "saved": True}
+    return {"attempt_id": attempt_id, "saved": True, "remaining_seconds": max(0, rem) if rem is not None else None}
 
 
 @app.post("/api/examguard/attempts/{attempt_id}/event")
@@ -2976,8 +3516,11 @@ def log_examguard_event(
 ) -> dict[str, Any]:
     college_id = claims["college_id"]
     event_type = str(body.get("event_type", "TAB_HIDDEN")).upper()
-    metadata = body.get("metadata", {})
-    now = datetime.now(timezone.utc).isoformat()
+    if event_type not in ALLOWED_EVENT_TYPES:
+        raise HTTPException(status_code=400, detail="Unsupported monitoring event type.")
+    metadata = _sanitize_event_metadata(body.get("metadata", {}))
+    now_dt = datetime.now(timezone.utc)
+    now = now_dt.isoformat()
     with db.get_conn() as conn:
         stu = conn.execute("SELECT id FROM student_profiles WHERE user_id = ? AND college_id = ?", (claims["user_id"], college_id)).fetchone()
         att = conn.execute("SELECT * FROM exam_attempts WHERE id = ? AND college_id = ?", (attempt_id, college_id)).fetchone()
@@ -2986,26 +3529,42 @@ def log_examguard_event(
         if att["status"] != "IN_PROGRESS":
             return {"attempt_id": attempt_id, "status": att["status"], "strike_count": att["strike_count"], "auto_submitted": True}
 
+        assessment = conn.execute("SELECT * FROM exam_assessments WHERE id = ?", (att["assessment_id"],)).fetchone()
+        mode = assessment["mode"] if assessment else "SECURE"
+        monitoring_enabled = bool(assessment["monitoring_enabled"]) if assessment and "monitoring_enabled" in assessment.keys() else True
+        retention_days = _get_college_retention_days(conn, college_id, int(assessment["retention_days"]) if assessment and "retention_days" in assessment.keys() else 90)
+        retention_expires_at = (now_dt + timedelta(days=retention_days)).isoformat()
+
         strikes = int(att["strike_count"] or 0)
-        if event_type in STRIKE_EVENT_TYPES:
+        if mode == "SECURE" and monitoring_enabled and event_type in STRIKE_EVENT_TYPES:
             strikes += 1
+
         eid = f"evt-{secrets.token_hex(4)}"
         conn.execute(
             """
             INSERT INTO proctoring_events
-            (id, college_id, attempt_id, assessment_id, student_id, event_type, strike_number, metadata_json, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (id, college_id, attempt_id, assessment_id, student_id, event_type, strike_number, metadata_json, retention_expires_at, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (eid, college_id, attempt_id, att["assessment_id"], stu["id"], event_type, strikes, json.dumps(metadata), now),
+            (eid, college_id, attempt_id, att["assessment_id"], stu["id"], event_type, strikes, json.dumps(metadata), retention_expires_at, now),
         )
         conn.execute("UPDATE exam_attempts SET strike_count = ? WHERE id = ?", (strikes, attempt_id))
 
-        if strikes >= 3:
+        if mode == "SECURE" and monitoring_enabled and strikes >= 3:
             updated_att = conn.execute("SELECT * FROM exam_attempts WHERE id = ?", (attempt_id,)).fetchone()
             final_res = _finalize_exam_attempt(conn, college_id, claims["user_id"], claims["role"], updated_att, "AUTO_SUBMITTED_VIOLATION_LIMIT")
             return {**final_res, "auto_submitted": True}
 
-    return {"attempt_id": attempt_id, "event_type": event_type, "strike_count": strikes, "remaining_chances": max(0, 3 - strikes), "auto_submitted": False}
+    return {
+        "attempt_id": attempt_id,
+        "event_type": event_type,
+        "mode": mode,
+        "monitoring_enabled": monitoring_enabled,
+        "non_punitive": mode == "PRACTICE" or not monitoring_enabled,
+        "strike_count": strikes,
+        "remaining_chances": max(0, 3 - strikes) if mode == "SECURE" and monitoring_enabled else None,
+        "auto_submitted": False,
+    }
 
 
 @app.post("/api/examguard/attempts/{attempt_id}/submit")
@@ -3025,10 +3584,56 @@ def submit_examguard_attempt(
             raise HTTPException(status_code=404, detail="Attempt not found.")
         if att["status"] != "IN_PROGRESS":
             raise HTTPException(status_code=409, detail="Attempt already finalized.")
+
+        rem = _remaining_seconds_for_attempt(att)
+        if rem is not None and rem < -15:
+            requested_status = "TIMED_OUT"
+
         if "answers" in body:
-            conn.execute("UPDATE exam_attempts SET answers_json = ? WHERE id = ?", (json.dumps(body["answers"]), attempt_id))
+            q_order = json.loads(att["question_order_json"] or "[]")
+            sanitized_answers = _validate_answers_payload(body["answers"], q_order)
+            conn.execute("UPDATE exam_attempts SET answers_json = ? WHERE id = ?", (json.dumps(sanitized_answers), attempt_id))
             att = conn.execute("SELECT * FROM exam_attempts WHERE id = ?", (attempt_id,)).fetchone()
         return _finalize_exam_attempt(conn, college_id, claims["user_id"], claims["role"], att, requested_status)
+
+
+@app.get("/api/tp/examguard/attempts")
+def list_tp_examguard_attempts(
+    assessment_id: str | None = None,
+    status: str | None = None,
+    claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN", "SUPER_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        rows = [
+            dict(r)
+            for r in conn.execute(
+                """
+                SELECT att.id, att.assessment_id, att.student_id, att.status, att.score_pct, att.strike_count,
+                       att.started_at, att.submitted_at, att.duration_seconds_used,
+                       att.webcam_opted_in, att.accessible_alternative_used, att.accessible_alternative_reason,
+                       att.timer_enabled, ea.title AS assessment_title, ea.mode AS assessment_mode,
+                       ea.target_skill, u.full_name AS student_name, sp.roll_number, sp.branch,
+                       ir.risk_level, ir.review_status
+                FROM exam_attempts att
+                JOIN exam_assessments ea ON ea.id = att.assessment_id
+                JOIN student_profiles sp ON sp.id = att.student_id
+                JOIN users u ON u.id = sp.user_id
+                LEFT JOIN integrity_reports ir ON ir.attempt_id = att.id
+                WHERE att.college_id = ?
+                ORDER BY att.started_at DESC
+                """,
+                (college_id,),
+            ).fetchall()
+        ]
+    filtered = []
+    for r in rows:
+        if assessment_id and assessment_id != "ALL" and r["assessment_id"] != assessment_id:
+            continue
+        if status and status != "ALL" and r["status"] != status:
+            continue
+        filtered.append(r)
+    return {"college_id": college_id, "attempts": filtered}
 
 
 @app.get("/api/tp/examguard/reports")
@@ -3039,8 +3644,10 @@ def list_tp_examguard_reports(claims: dict[str, Any] = Depends(_require_roles("T
             dict(r)
             for r in conn.execute(
                 """
-                SELECT ir.*, ea.title AS assessment_title, ea.mode AS assessment_mode,
-                       att.status AS attempt_status, att.score_pct, u.full_name AS student_name, sp.roll_number
+                SELECT ir.*, ea.title AS assessment_title, ea.mode AS assessment_mode, ea.target_skill,
+                       att.status AS attempt_status, att.score_pct, att.duration_seconds_used,
+                       att.webcam_opted_in, att.accessible_alternative_used, att.accessible_alternative_reason,
+                       u.full_name AS student_name, sp.roll_number, sp.branch
                 FROM integrity_reports ir
                 JOIN exam_assessments ea ON ea.id = ir.assessment_id
                 JOIN exam_attempts att ON att.id = ir.attempt_id
@@ -3053,13 +3660,29 @@ def list_tp_examguard_reports(claims: dict[str, Any] = Depends(_require_roles("T
             ).fetchall()
         ]
         for rep in reports:
-            rep["events"] = [
+            events = [
                 dict(e)
                 for e in conn.execute(
                     "SELECT event_type, strike_number, metadata_json, created_at FROM proctoring_events WHERE attempt_id = ? ORDER BY created_at ASC",
                     (rep["attempt_id"],),
                 ).fetchall()
             ]
+            for ev in events:
+                try:
+                    ev["metadata"] = json.loads(ev.get("metadata_json") or "{}")
+                except Exception:
+                    ev["metadata"] = {}
+            rep["events"] = events
+            try:
+                freq = json.loads(rep.get("event_frequency_json") or "{}")
+            except Exception:
+                freq = {}
+            if not freq and events:
+                for ev in events:
+                    et = ev["event_type"]
+                    freq[et] = freq.get(et, 0) + 1
+            rep["event_frequency"] = freq
+            rep["total_warnings"] = sum(freq.values()) if freq else int(rep.get("total_strikes") or 0)
     return {"college_id": college_id, "reports": reports}
 
 
@@ -3071,16 +3694,155 @@ def review_tp_examguard_report(
 ) -> dict[str, Any]:
     college_id = claims["college_id"]
     review_status = str(body.get("review_status", "REVIEWED_CLEARED")).upper()
-    if review_status not in ("PENDING_REVIEW", "REVIEWED_CLEARED", "REVIEWED_FLAGGED"):
+    if review_status not in ("PENDING_REVIEW", "REVIEWED", "REVIEWED_CLEARED", "REVIEWED_FLAGGED"):
         raise HTTPException(status_code=400, detail="Invalid review_status.")
     notes = str(body.get("reviewer_notes", "")).strip()
+    now = datetime.now(timezone.utc).isoformat()
+    skill_synced = False
     with db.get_conn() as conn:
-        row = conn.execute("SELECT id FROM integrity_reports WHERE id = ? AND college_id = ?", (report_id, college_id)).fetchone()
+        row = conn.execute("SELECT * FROM integrity_reports WHERE id = ? AND college_id = ?", (report_id, college_id)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="Integrity report not found in tenant.")
         conn.execute(
-            "UPDATE integrity_reports SET review_status = ?, reviewer_notes = ?, reviewed_by = ? WHERE id = ?",
-            (review_status, notes, claims["full_name"], report_id),
+            "UPDATE integrity_reports SET review_status = ?, reviewer_notes = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ?",
+            (review_status, notes, claims["full_name"], now, report_id),
         )
-        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "EXAMGUARD_REPORT_REVIEWED", report_id, {"review_status": review_status}, claims.get("client_ip", ""))
-    return {"id": report_id, "review_status": review_status, "reviewer_notes": notes}
+        if review_status == "REVIEWED_CLEARED" and int(row["skill_sync_pending_review"] or 0) == 1:
+            att = conn.execute("SELECT * FROM exam_attempts WHERE id = ?", (row["attempt_id"],)).fetchone()
+            assessment = conn.execute("SELECT * FROM exam_assessments WHERE id = ?", (row["assessment_id"],)).fetchone()
+            if att and assessment and att["status"] == "COMPLETED":
+                skill_synced = _sync_examguard_skill(
+                    conn,
+                    college_id,
+                    row["student_id"],
+                    claims["user_id"],
+                    claims["role"],
+                    assessment,
+                    float(att["score_pct"] or 0.0),
+                    att["id"],
+                    now,
+                )
+                conn.execute("UPDATE integrity_reports SET skill_sync_pending_review = 0 WHERE id = ?", (report_id,))
+
+        db.append_audit_log(
+            conn,
+            college_id,
+            claims["user_id"],
+            claims["role"],
+            "EXAMGUARD_REPORT_REVIEWED",
+            report_id,
+            {"review_status": review_status, "skill_synced": skill_synced},
+            claims.get("client_ip", ""),
+        )
+    return {
+        "id": report_id,
+        "review_status": review_status,
+        "reviewer_notes": notes,
+        "reviewed_by": claims["full_name"],
+        "reviewed_at": now,
+        "skill_synced": skill_synced,
+    }
+
+
+@app.get("/api/college-admin/examguard/overview")
+def college_admin_examguard_overview(
+    claims: dict[str, Any] = Depends(_require_roles("COLLEGE_ADMIN", "SUPER_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        assessments = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM exam_assessments WHERE college_id = '' OR college_id = ? ORDER BY created_at DESC",
+                (college_id,),
+            ).fetchall()
+        ]
+        for a in assessments:
+            a["question_count"] = conn.execute("SELECT COUNT(*) FROM exam_questions WHERE assessment_id = ?", (a["id"],)).fetchone()[0]
+            a["attempts_count"] = conn.execute(
+                "SELECT COUNT(*) FROM exam_attempts WHERE assessment_id = ? AND college_id = ?",
+                (a["id"], college_id),
+            ).fetchone()[0]
+        policy = conn.execute("SELECT * FROM exam_retention_policies WHERE college_id = ?", (college_id,)).fetchone()
+        total_attempts = conn.execute("SELECT COUNT(*) FROM exam_attempts WHERE college_id = ?", (college_id,)).fetchone()[0]
+        pending_reviews = conn.execute(
+            "SELECT COUNT(*) FROM integrity_reports WHERE college_id = ? AND review_status = 'PENDING_REVIEW'",
+            (college_id,),
+        ).fetchone()[0]
+        manual_review_cnt = conn.execute(
+            "SELECT COUNT(*) FROM integrity_reports WHERE college_id = ? AND risk_level IN ('ELEVATED_RISK', 'MANUAL_REVIEW_REQUIRED')",
+            (college_id,),
+        ).fetchone()[0]
+        raw_events_cnt = conn.execute("SELECT COUNT(*) FROM proctoring_events WHERE college_id = ?", (college_id,)).fetchone()[0]
+    return {
+        "college_id": college_id,
+        "assessments": assessments,
+        "retention_policy": dict(policy) if policy else {"college_id": college_id, "retention_days": 90, "auto_purge_enabled": 1},
+        "metrics": {
+            "total_assessments": len(assessments),
+            "total_attempts": total_attempts,
+            "pending_reviews": pending_reviews,
+            "elevated_or_manual_reports": manual_review_cnt,
+            "stored_events_count": raw_events_cnt,
+        },
+    }
+
+
+@app.post("/api/college-admin/examguard/retention")
+def update_examguard_retention_policy(
+    body: dict[str, Any],
+    claims: dict[str, Any] = Depends(_require_roles("COLLEGE_ADMIN", "SUPER_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    retention_days = max(7, min(365, int(body.get("retention_days", 90))))
+    auto_purge = 1 if body.get("auto_purge_enabled", True) else 0
+    now = datetime.now(timezone.utc).isoformat()
+    with db.get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO exam_retention_policies (college_id, retention_days, auto_purge_enabled, updated_by, updated_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(college_id) DO UPDATE SET
+              retention_days = excluded.retention_days,
+              auto_purge_enabled = excluded.auto_purge_enabled,
+              updated_by = excluded.updated_by,
+              updated_at = excluded.updated_at
+            """,
+            (college_id, retention_days, auto_purge, claims["full_name"], now),
+        )
+        db.append_audit_log(
+            conn,
+            college_id,
+            claims["user_id"],
+            claims["role"],
+            "EXAMGUARD_RETENTION_UPDATED",
+            college_id,
+            {"retention_days": retention_days, "auto_purge_enabled": bool(auto_purge)},
+            claims.get("client_ip", ""),
+        )
+    return {"college_id": college_id, "retention_days": retention_days, "auto_purge_enabled": bool(auto_purge), "updated_at": now}
+
+
+@app.post("/api/college-admin/examguard/retention/purge")
+def purge_expired_examguard_events(
+    claims: dict[str, Any] = Depends(_require_roles("COLLEGE_ADMIN", "SUPER_ADMIN")),
+) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    now = datetime.now(timezone.utc).isoformat()
+    with db.get_conn() as conn:
+        cur = conn.execute(
+            "DELETE FROM proctoring_events WHERE college_id = ? AND retention_expires_at != '' AND retention_expires_at <= ?",
+            (college_id, now),
+        )
+        purged = cur.rowcount or 0
+        db.append_audit_log(
+            conn,
+            college_id,
+            claims["user_id"],
+            claims["role"],
+            "EXAMGUARD_RETENTION_PURGE",
+            college_id,
+            {"purged_events": purged},
+            claims.get("client_ip", ""),
+        )
+    return {"college_id": college_id, "purged_events": purged, "purged_at": now}

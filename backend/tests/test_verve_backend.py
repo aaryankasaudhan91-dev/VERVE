@@ -500,25 +500,82 @@ def test_security_privacy_compliance_controls():
                 # 15. VERVE ExamGuard Anti-Cheating & Proctored Assessment System
                 ex_list = client.get("/api/examguard/assessments", headers={"Authorization": f"Bearer {tok_b2}"}).json()
                 assert len(ex_list["assessments"]) >= 2
-                ex_id = ex_list["assessments"][0]["id"]
-                assert client.post(f"/api/examguard/assessments/{ex_id}/start", json={"consent_acknowledged": False}, headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 400
-                st1 = client.post(f"/api/examguard/assessments/{ex_id}/start", json={"consent_acknowledged": True, "webcam_opted_in": False}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
+                practice_ex = next(a for a in ex_list["assessments"] if a["mode"] == "PRACTICE")
+                secure_ex = next(a for a in ex_list["assessments"] if a["mode"] == "SECURE")
+
+                # 15a. Consent required before starting
+                assert client.post(f"/api/examguard/assessments/{secure_ex['id']}/start", json={"consent_acknowledged": False}, headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 400
+
+                # 15b. Practice Mode: optional timer, non-punitive warnings (no auto-termination), immediate explanations, no skill sync
+                p_start = client.post(
+                    f"/api/examguard/assessments/{practice_ex['id']}/start",
+                    json={"consent_acknowledged": True, "webcam_opted_in": False, "timer_enabled": False},
+                    headers={"Authorization": f"Bearer {tok_b2}"},
+                ).json()
+                assert p_start["timer_enabled"] is False
+                p_att = p_start["attempt_id"]
+                for _ in range(3):
+                    pev = client.post(f"/api/examguard/attempts/{p_att}/event", json={"event_type": "TAB_HIDDEN"}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
+                    assert pev["auto_submitted"] is False and pev["non_punitive"] is True
+                p_sub = client.post(
+                    f"/api/examguard/attempts/{p_att}/submit",
+                    json={"answers": {p_start["questions"][0]["id"]: 0}, "exit_type": "COMPLETED", "score_pct": 100.0},
+                    headers={"Authorization": f"Bearer {tok_b2}"},
+                ).json()
+                assert p_sub["status"] == "COMPLETED" and p_sub["skill_synced"] is False and len(p_sub["explanations"]) == len(p_start["questions"])
+
+                # 15c. Secure Mode: 3-strike auto-submission & manual review triage
+                st1 = client.post(
+                    f"/api/examguard/assessments/{secure_ex['id']}/start",
+                    json={"consent_acknowledged": True, "webcam_opted_in": False, "accessible_alternative_used": True, "accessible_alternative_reason": "No camera"},
+                    headers={"Authorization": f"Bearer {tok_b2}"},
+                ).json()
                 att1 = st1["attempt_id"]
+                assert st1["accessible_alternative_used"] is True
                 assert client.post(f"/api/examguard/attempts/{att1}/save", json={"answers": {st1["questions"][0]["id"]: 0}, "marked_review": []}, headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 200
-                # Strike 1 & 2 -> warning; Strike 3 -> auto-terminate
                 assert client.post(f"/api/examguard/attempts/{att1}/event", json={"event_type": "TAB_HIDDEN"}, headers={"Authorization": f"Bearer {tok_b2}"}).json()["strike_count"] == 1
                 assert client.post(f"/api/examguard/attempts/{att1}/event", json={"event_type": "WINDOW_BLUR"}, headers={"Authorization": f"Bearer {tok_b2}"}).json()["strike_count"] == 2
                 s3 = client.post(f"/api/examguard/attempts/{att1}/event", json={"event_type": "FULLSCREEN_EXIT"}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
                 assert s3["auto_submitted"] is True and s3["status"] == "AUTO_SUBMITTED_VIOLATION_LIMIT"
-                # Voluntary Early Exit (End Test)
-                st2 = client.post(f"/api/examguard/assessments/{ex_id}/start", json={"consent_acknowledged": True, "webcam_opted_in": False}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
+                assert s3["risk_level"] == "MANUAL_REVIEW_REQUIRED" and s3["event_frequency"]["TAB_HIDDEN"] == 1
+
+                # 15d. Voluntary Early Exit (End Test) does not sync skill
+                st2 = client.post(f"/api/examguard/assessments/{secure_ex['id']}/start", json={"consent_acknowledged": True, "webcam_opted_in": False}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
                 vol = client.post(f"/api/examguard/attempts/{st2['attempt_id']}/submit", json={"answers": {}, "exit_type": "VOLUNTARY_EXIT"}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
-                assert vol["status"] == "VOLUNTARY_EXIT"
-                # TPO Integrity Reports & Review
+                assert vol["status"] == "VOLUNTARY_EXIT" and vol["skill_synced"] is False
+
+                # 15e. Student RBAC & Anti-Tampering: student cannot create assessments, read TPO reports, or review reports
+                assert client.post("/api/examguard/assessments", json={"title": "Hacked", "mode": "SECURE"}, headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 403
+                assert client.get("/api/tp/examguard/reports", headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 403
+
+                # 15f. TPO Question Bank, Custom Assessment Creation, Monitoring Toggle, Attempts & Report Review
+                qbank = client.get("/api/examguard/question-bank?skill=SQL", headers={"Authorization": f"Bearer {tp_tok}"}).json()
+                assert len(qbank["questions"]) >= 2
+                custom_ass = client.post(
+                    "/api/examguard/assessments",
+                    json={
+                        "title": "SQL Placement Check",
+                        "mode": "SECURE",
+                        "target_skill": "SQL",
+                        "duration_minutes": 15,
+                        "difficulty": "Medium",
+                        "monitoring_enabled": True,
+                        "question_ids": [qbank["questions"][0]["id"]],
+                        "questions": [{"prompt": "1+1=?", "options": ["2", "3"], "correct_index": 0, "explanation": "Basic math", "difficulty": "Easy"}],
+                    },
+                    headers={"Authorization": f"Bearer {tp_tok}"},
+                ).json()
+                assert custom_ass["question_count"] == 2
+                assert client.patch(f"/api/examguard/assessments/{custom_ass['id']}", json={"monitoring_enabled": False}, headers={"Authorization": f"Bearer {tp_tok}"}).json()["monitoring_enabled"] is False
+                assert client.patch(f"/api/examguard/assessments/{custom_ass['id']}", json={"monitoring_enabled": True}, headers={"Authorization": f"Bearer {tp_tok}"}).json()["monitoring_enabled"] is True
+
+                tp_atts = client.get("/api/tp/examguard/attempts", headers={"Authorization": f"Bearer {tp_tok}"}).json()
+                assert len(tp_atts["attempts"]) >= 3
                 reps = client.get("/api/tp/examguard/reports", headers={"Authorization": f"Bearer {tp_tok}"}).json()
-                assert len(reps["reports"]) >= 2
+                assert len(reps["reports"]) >= 3
                 rep_id = reps["reports"][0]["id"]
-                assert client.post(f"/api/tp/examguard/reports/{rep_id}/review", json={"review_status": "REVIEWED_FLAGGED", "reviewer_notes": "Confirmed 3 strikes"}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
+                assert client.post(f"/api/tp/examguard/reports/{rep_id}/review", json={"review_status": "REVIEWED_FLAGGED", "reviewer_notes": "Confirmed 3 warnings"}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
+                assert client.post(f"/api/tp/examguard/reports/{rep_id}/review", json={"review_status": "REVIEWED_FLAGGED"}, headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 403
 
                 # 16. Student Profile Portfolio + Marksheet + Recruiter Job Application Visibility
                 prof_up = client.put(
@@ -572,5 +629,133 @@ def test_security_privacy_compliance_controls():
                 assert tp_crs["approval_status"] == "PENDING_ADMIN_APPROVAL"
                 assert client.post(f"/api/college-admin/courses/{tp_crs['id']}/control", json={"action": "APPROVE"}, headers={"Authorization": f"Bearer {ca_tok}"}).json()["approval_status"] == "APPROVED"
                 assert client.post(f"/api/college-admin/courses/{tp_crs['id']}/control", json={"action": "DELETE"}, headers={"Authorization": f"Bearer {ca_tok}"}).json()["status"] == "DELETED"
+        finally:
+            main_mod.STORAGE_ROOT = orig_storage
+
+
+def test_examguard_risk_engine_skill_sync_and_governance():
+    # 1. Deterministic Risk Rules
+    clean = engines.evaluate_examguard_integrity([], "SECURE", "COMPLETED", True)
+    assert clean["risk_level"] == "LOW_RISK" and clean["risk_score"] == 0
+
+    one_tab = engines.evaluate_examguard_integrity([{"event_type": "TAB_HIDDEN"}], "SECURE", "COMPLETED", True)
+    assert one_tab["risk_level"] == "LOW_RISK_WARNING" and one_tab["requires_manual_review"] is False
+
+    rep_tabs = engines.evaluate_examguard_integrity(
+        [{"event_type": "TAB_HIDDEN"}, {"event_type": "TAB_HIDDEN"}], "SECURE", "COMPLETED", True
+    )
+    assert rep_tabs["risk_level"] == "ELEVATED_RISK" and rep_tabs["event_frequency"]["TAB_HIDDEN"] == 2
+
+    multi_face = engines.evaluate_examguard_integrity(
+        [{"event_type": "MULTIPLE_FACES_DETECTED"}], "SECURE", "COMPLETED", True
+    )
+    assert multi_face["risk_level"] == "MANUAL_REVIEW_REQUIRED" and multi_face["requires_manual_review"] is True
+
+    # 2. Full End-to-End Integration: Randomization, Deferred Skill Sync, Timeout, Retention, Admin Oversight
+    from app import main as main_mod
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp_path = Path(tmpdir)
+        config.DATABASE_PATH = tmp_path / "verve_examguard.db"
+        orig_storage = main_mod.STORAGE_ROOT
+        main_mod.STORAGE_ROOT = tmp_path / "storage"
+        try:
+            with TestClient(app) as client:
+                dev_pass = os.environ.get("VERVE_SYNTHETIC_DEV_PASS", "Verve#Campus2026!")
+                stu_tok = client.post("/api/auth/login", json={"email": "aarav.sharma@nitdemo.ac.in", "password": dev_pass}).json()["access_token"]
+                tp_ch = client.post("/api/auth/login", json={"email": "rajesh.rao@nitdemo.ac.in", "password": dev_pass}).json()["challenge_token"]
+                tp_tok = client.post("/api/auth/mfa/verify", json={"challenge_token": tp_ch, "otp_code": "654321"}).json()["access_token"]
+                ca_ch = client.post("/api/auth/login", json={"email": "admin@nitdemo.ac.in", "password": dev_pass}).json()["challenge_token"]
+                ca_tok = client.post("/api/auth/mfa/verify", json={"challenge_token": ca_ch, "otp_code": "654321"}).json()["access_token"]
+                sa_ch = client.post("/api/auth/login", json={"email": "governance@verve.example", "password": dev_pass}).json()["challenge_token"]
+                sa_tok = client.post("/api/auth/mfa/verify", json={"challenge_token": sa_ch, "otp_code": "654321"}).json()["access_token"]
+
+                # Create a deterministic 1-question Secure Docker Assessment with unique option text
+                created = client.post(
+                    "/api/examguard/assessments",
+                    json={
+                        "title": "Docker Security Gate",
+                        "mode": "SECURE",
+                        "target_skill": "Docker",
+                        "duration_minutes": 10,
+                        "difficulty": "Hard",
+                        "monitoring_enabled": True,
+                        "fullscreen_required": True,
+                        "questions": [
+                            {
+                                "prompt": "Best Docker practice for small images?",
+                                "options": ["Multi-stage builds", "Root shell", "Plaintext secrets", "Single 5GB layer"],
+                                "correct_index": 0,
+                                "explanation": "Multi-stage builds minimize final image size.",
+                                "difficulty": "Hard",
+                            }
+                        ],
+                    },
+                    headers={"Authorization": f"Bearer {tp_tok}"},
+                ).json()
+                aid = created["id"]
+
+                # Start attempt & solve correctly while logging 2 TAB_HIDDEN events -> ELEVATED_RISK (holds skill sync)
+                st = client.post(
+                    f"/api/examguard/assessments/{aid}/start",
+                    json={"consent_acknowledged": True, "webcam_opted_in": False},
+                    headers={"Authorization": f"Bearer {stu_tok}"},
+                ).json()
+                q = st["questions"][0]
+                correct_shuffled_idx = q["options"].index("Multi-stage builds")
+                assert client.post(f"/api/examguard/attempts/{st['attempt_id']}/event", json={"event_type": "TAB_HIDDEN"}, headers={"Authorization": f"Bearer {stu_tok}"}).status_code == 200
+                assert client.post(f"/api/examguard/attempts/{st['attempt_id']}/event", json={"event_type": "TAB_HIDDEN"}, headers={"Authorization": f"Bearer {stu_tok}"}).status_code == 200
+                sub = client.post(
+                    f"/api/examguard/attempts/{st['attempt_id']}/submit",
+                    json={"answers": {q["id"]: correct_shuffled_idx}, "exit_type": "COMPLETED", "score_pct": 0.0, "risk_level": "LOW_RISK"},
+                    headers={"Authorization": f"Bearer {stu_tok}"},
+                ).json()
+                assert sub["score_pct"] == 100.0
+                assert sub["risk_level"] == "ELEVATED_RISK"
+                assert sub["skill_synced"] is False and sub["skill_sync_pending_review"] is True
+
+                # Human review clears report -> deferred skill sync completes!
+                rev = client.post(
+                    f"/api/tp/examguard/reports/{sub['report_id']}/review",
+                    json={"review_status": "REVIEWED_CLEARED", "reviewer_notes": "Verified legitimate network popup"},
+                    headers={"Authorization": f"Bearer {tp_tok}"},
+                ).json()
+                assert rev["skill_synced"] is True
+                dash = client.get("/api/student/dashboard", headers={"Authorization": f"Bearer {stu_tok}"}).json()
+                assert any(sk["skill"] == "Docker" and sk["evaluator_name"] == "VERVE ExamGuard" for sk in dash["skills"])
+
+                # Student attempts history & cross-student isolation
+                my_atts = client.get("/api/examguard/my-attempts", headers={"Authorization": f"Bearer {stu_tok}"}).json()
+                assert len(my_atts["attempts"]) >= 1
+                other_tok = client.post("/api/auth/login", json={"email": "ananya.iyer@nitdemo.ac.in", "password": dev_pass}).json()["access_token"]
+                assert client.get(f"/api/examguard/attempts/{st['attempt_id']}", headers={"Authorization": f"Bearer {other_tok}"}).status_code == 404
+
+                # Server-side time expiration enforcement
+                st_exp = client.post(
+                    f"/api/examguard/assessments/{aid}/start",
+                    json={"consent_acknowledged": True, "webcam_opted_in": False},
+                    headers={"Authorization": f"Bearer {stu_tok}"},
+                ).json()
+                with db.get_conn() as conn:
+                    conn.execute("UPDATE exam_attempts SET expires_at = '2020-01-01T00:00:00+00:00' WHERE id = ?", (st_exp["attempt_id"],))
+                late_save = client.post(
+                    f"/api/examguard/attempts/{st_exp['attempt_id']}/save",
+                    json={"answers": {}},
+                    headers={"Authorization": f"Bearer {stu_tok}"},
+                ).json()
+                assert late_save["timed_out"] is True and late_save["status"] == "TIMED_OUT"
+
+                # College Admin & Super Admin ExamGuard governance + retention purge
+                ca_eg = client.get("/api/college-admin/examguard/overview", headers={"Authorization": f"Bearer {ca_tok}"}).json()
+                assert ca_eg["metrics"]["total_attempts"] >= 2
+                pol = client.post("/api/college-admin/examguard/retention", json={"retention_days": 30, "auto_purge_enabled": True}, headers={"Authorization": f"Bearer {ca_tok}"}).json()
+                assert pol["retention_days"] == 30
+                with db.get_conn() as conn:
+                    conn.execute("UPDATE proctoring_events SET retention_expires_at = '2020-01-01T00:00:00+00:00' WHERE attempt_id = ?", (st["attempt_id"],))
+                purged = client.post("/api/college-admin/examguard/retention/purge", headers={"Authorization": f"Bearer {ca_tok}"}).json()
+                assert purged["purged_events"] >= 2
+
+                sa_dash = client.get("/api/admin/dashboard", headers={"Authorization": f"Bearer {sa_tok}"}).json()
+                assert sa_dash["examguard_summary"]["total_attempts"] >= 2
         finally:
             main_mod.STORAGE_ROOT = orig_storage

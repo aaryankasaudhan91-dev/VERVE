@@ -349,3 +349,128 @@ def verify_ledger_chain(blocks: list[dict[str, Any]]) -> dict[str, Any]:
             return {"valid": False, "checked_blocks": idx + 1, "broken_at_index": blk.get("block_index")}
         expected_prev = blk["block_hash"]
     return {"valid": True, "checked_blocks": len(blocks), "merkle_head": expected_prev}
+
+
+def evaluate_examguard_integrity(
+    events: list[dict[str, Any]],
+    mode: str,
+    final_status: str,
+    monitoring_enabled: bool = True,
+) -> dict[str, Any]:
+    """Transparent rule-based integrity risk indicator (advisory only; never auto-labels cheaters)."""
+    frequency: dict[str, int] = {}
+    for ev in events:
+        etype = str(ev.get("event_type", "UNKNOWN")).upper()
+        frequency[etype] = frequency.get(etype, 0) + 1
+
+    tab_switches = frequency.get("TAB_HIDDEN", 0)
+    window_blurs = frequency.get("WINDOW_BLUR", 0)
+    fullscreen_exits = frequency.get("FULLSCREEN_EXIT", 0)
+    multi_face_count = frequency.get("MULTIPLE_FACES_DETECTED", 0)
+    no_face_count = frequency.get("NO_FACE_DETECTED", 0)
+    camera_issues = frequency.get("CAMERA_DISCONNECTED", 0) + frequency.get("CAMERA_UNAVAILABLE", 0)
+    clipboard_blocks = frequency.get("CLIPBOARD_BLOCKED", 0)
+    context_blocks = frequency.get("CONTEXT_MENU_BLOCKED", 0)
+    nav_attempts = frequency.get("NAVIGATION_ATTEMPT", 0)
+
+    total_warnings = sum(frequency.values())
+    factors: list[str] = []
+
+    if not monitoring_enabled:
+        return {
+            "risk_level": "LOW_RISK",
+            "risk_score": 0,
+            "total_warnings": total_warnings,
+            "event_frequency": frequency,
+            "risk_factors": ["Monitoring disabled for this assessment by placement officer."],
+            "requires_manual_review": False,
+            "summary": "Monitoring Disabled — No automated proctoring warnings enforced.",
+        }
+
+    if mode.upper() == "PRACTICE":
+        if total_warnings == 0:
+            factors.append("Zero focus/navigation warnings during practice.")
+        else:
+            factors.append(f"{total_warnings} non-punitive practice reminder(s) logged for self-coaching.")
+        return {
+            "risk_level": "LOW_RISK" if total_warnings == 0 else "LOW_RISK_WARNING",
+            "risk_score": min(25, total_warnings * 5),
+            "total_warnings": total_warnings,
+            "event_frequency": frequency,
+            "risk_factors": factors,
+            "requires_manual_review": False,
+            "summary": (
+                "Practice Mode — Zero warnings recorded."
+                if total_warnings == 0
+                else f"Practice Mode — {total_warnings} non-punitive focus reminder(s) recorded."
+            ),
+        }
+
+    # Transparent weighted risk score (0-100) for SECURE mode human review triage
+    risk_score = min(
+        100,
+        tab_switches * 20
+        + fullscreen_exits * 20
+        + window_blurs * 15
+        + multi_face_count * 40
+        + no_face_count * 15
+        + camera_issues * 10
+        + clipboard_blocks * 10
+        + context_blocks * 10
+        + nav_attempts * 15,
+    )
+
+    if tab_switches == 1:
+        factors.append("Single tab switch (low-risk warning).")
+    elif tab_switches >= 2:
+        factors.append(f"Repeated tab switches ({tab_switches}x) — elevated risk.")
+    if fullscreen_exits == 1:
+        factors.append("Single fullscreen exit recorded.")
+    elif fullscreen_exits >= 2:
+        factors.append(f"Repeated fullscreen exits ({fullscreen_exits}x) — elevated risk.")
+    if window_blurs >= 2:
+        factors.append(f"Repeated window focus loss ({window_blurs}x).")
+    elif window_blurs == 1:
+        factors.append("Single window focus loss event.")
+    if multi_face_count >= 1:
+        factors.append(f"Multiple-face alert ({multi_face_count}x) — requires manual human review.")
+    if no_face_count >= 1:
+        factors.append(f"Face absence in webcam frame ({no_face_count}x).")
+    if camera_issues >= 1:
+        factors.append(f"Camera unavailable/disconnected ({camera_issues}x) — verify accessible fallback.")
+    if clipboard_blocks >= 1 or context_blocks >= 1:
+        factors.append(f"Restricted clipboard/context-menu attempts ({clipboard_blocks + context_blocks}x).")
+
+    if multi_face_count >= 1 or total_warnings >= 3 or final_status == "AUTO_SUBMITTED_VIOLATION_LIMIT":
+        risk_level = "MANUAL_REVIEW_REQUIRED"
+        requires_manual_review = True
+        summary = (
+            f"Manual Review Required — {total_warnings} event(s) logged (status: {final_status}). "
+            "Advisory indicator only; requires authorized human review."
+        )
+    elif tab_switches >= 2 or fullscreen_exits >= 2 or window_blurs >= 2 or total_warnings >= 2:
+        risk_level = "ELEVATED_RISK"
+        requires_manual_review = True
+        summary = (
+            f"Elevated Risk — {total_warnings} repeated focus/fullscreen event(s) recorded. "
+            "Recommended for placement officer review."
+        )
+    elif total_warnings == 1:
+        risk_level = "LOW_RISK_WARNING"
+        requires_manual_review = False
+        summary = "Low-Risk Warning — 1 minor browser focus/navigation warning recorded."
+    else:
+        risk_level = "LOW_RISK"
+        requires_manual_review = False
+        factors.append("No suspicious browser or camera events recorded.")
+        summary = "Clean / Low Risk — Zero suspicious events detected during attempt."
+
+    return {
+        "risk_level": risk_level,
+        "risk_score": risk_score,
+        "total_warnings": total_warnings,
+        "event_frequency": frequency,
+        "risk_factors": factors,
+        "requires_manual_review": requires_manual_review,
+        "summary": summary,
+    }
