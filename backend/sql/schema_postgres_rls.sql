@@ -69,8 +69,11 @@ CREATE TABLE skill_verifications (
     status TEXT NOT NULL CHECK (status IN ('DECLARED', 'EVIDENCE_SUBMITTED', 'ASSESSED', 'VERIFIED', 'NEEDS_MORE_EVIDENCE', 'EXPIRED', 'DISPUTED')),
     level NUMERIC(3,1) NOT NULL DEFAULT 0.0,
     confidence DOUBLE PRECISION NOT NULL DEFAULT 0.0,
-    evidence_tier TEXT NOT NULL CHECK (evidence_tier IN ('LIVE_CODING', 'MENTOR_ATTESTED', 'MCQ_ASSESSED', 'DECLARED')),
+    evidence_tier TEXT NOT NULL CHECK (evidence_tier IN ('LIVE_CODING', 'MENTOR_ATTESTED', 'MCQ_ASSESSED', 'DECLARED', 'GITHUB_COMMITS', 'LAB_SUBMISSION', 'COMPETITION_CERTIFICATE')),
     evidence_summary TEXT NOT NULL,
+    evidence_url TEXT NOT NULL DEFAULT '',
+    evidence_file_id TEXT NOT NULL DEFAULT '',
+    source_course_id TEXT NOT NULL DEFAULT '',
     assigned_evaluator_id UUID REFERENCES users(id),
     verified_at TIMESTAMPTZ
 );
@@ -126,6 +129,8 @@ CREATE TABLE hitl_approvals (
     driver_text TEXT NOT NULL,
     recommendation TEXT NOT NULL,
     status TEXT NOT NULL,
+    appeal_id TEXT NOT NULL DEFAULT '',
+    payload_json TEXT NOT NULL DEFAULT '',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

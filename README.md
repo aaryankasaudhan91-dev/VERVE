@@ -11,7 +11,7 @@ It enforces strict tenant isolation (`college_id` derived server-side from verif
 ### 1. Student Portal ([StudentPortal.tsx](frontend/src/components/StudentPortal.tsx))
 - **Dual Onboarding & Multi-Tenant Isolation:** Supports T&P invite codes or verified college email domains (`college-nit-demo`, `college-ltce-demo`).
 - **Editable Student Portfolio & Academic Record:** Manage College Admission Year (auto-syncing Batch Year), Contact Email, GitHub Profile, LinkedIn URL, multiple Projects, and PDF/Image Student Marksheets (`PUT /api/student/profile`).
-- **Verified Skill Graph & Safe Imports:** Connect read-only revocable GitHub/LeetCode signals (`POST /api/student/connectors/import`) or submit lab/certificate/competition evidence, complete with status badges (`VERIFIED`, `ASSESSED`, `CLAIMED`, `EXPIRED`) and expiry tracking.
+- **Verified Skill Graph & Safe Imports:** Connect read-only revocable GitHub/LeetCode signals (`POST /api/student/connectors/import`) or submit lab/certificate/competition evidence (a file or link is required before faculty can verify a skill), complete with status badges (`VERIFIED`, `ASSESSED`, `CLAIMED`, `EXPIRED`) and expiry tracking.
 - **1-Click Verified PDF Resume & Portable Credentials:** Download a clean verified PDF resume (`GET /api/student/resume/pdf`), export **Open Badges 3.0 / W3C Verifiable Credentials** (`GET /api/student/credentials/vc`), and run consented cross-college record transfers (`POST /api/student/transfer`).
 - **Campus Jobs & 1-Click Apply:** View and apply to T&P-approved Recruiter roles matching the student's **Branch** and **Admission Year** (`POST /api/student/drives/{drive_id}/apply`).
 - **Gemini AI Socratic Coding Coach:** Pick a programming language (`Python`, `JavaScript`, `Java`, `C++`, `SQL`) and topic to generate tailored practice problems (`POST /api/student/practice/generate`). Submit code attempts with exact errors/expectations to receive **What Went Wrong**, **Conceptual Corrections**, **Guiding Questions**, and **Edge Cases & Tests** via Gemini (`GEMINI_API_KEY`) or deterministic fallback (`POST /api/student/practice/evaluate`).
@@ -19,7 +19,7 @@ It enforces strict tenant isolation (`college_id` derived server-side from verif
 - **Privacy & DPDP Consent Dashboard:** Toggle recruiter discovery visibility, submit 30-day SLA data-correction grievances, or trigger right-to-erasure.
 
 ### 2. EdTech Learning Courses & Workshops ([CoursesPortal.tsx](frontend/src/components/CoursesPortal.tsx))
-- **Student Course Catalog & Player:** Skill-gap recommendations with Warm Indigo tags, module syllabus sidebar, embedded video lessons, Markdown study notes, deterministic MCQ checkpoint quizzes, and a **Capstone Proof Check** (`>=70%` updates `skill_verifications` and `audit_logs`).
+- **Student Course Catalog & Player:** Skill-gap recommendations with Warm Indigo tags, module syllabus sidebar, embedded video lessons, Markdown study notes, deterministic MCQ checkpoint quizzes, and a **Capstone** (requires a link to the work; the skill is verified only after faculty review).
 - **T&P Curriculum Studio:** Dedicated separate forms to create structured **Courses with Materials** (multiple video/notes modules + Capstone) or **Workshops** (`Virtual` online link or `In-Person` campus venue), plus cohort assignment by branch.
 
 ### 3. VERVE ExamGuard — Proctored Assessment System ([ExamGuardWorkspace.tsx](frontend/src/components/ExamGuardWorkspace.tsx), [TpExamGuardPortal.tsx](frontend/src/components/TpExamGuardPortal.tsx))
@@ -42,7 +42,7 @@ It enforces strict tenant isolation (`college_id` derived server-side from verif
 
 ### 6. College Admin Dedicated Governance Portal ([CollegeAdminPortal.tsx](frontend/src/components/CollegeAdminPortal.tsx))
 - **Monitor Students Progress:** Track student CGPA, verified skills count, enrolled courses & avg completion %, exams taken, and job applications.
-- **Verify & Validate Accounts:** Approve or suspend `STUDENT`, College Faculty (`EVALUATOR`), and `TP_OFFICER` memberships (`POST /api/college-admin/members/{id}/validate`).
+- **Verify & Validate Accounts:** Approve or suspend `STUDENT`, College Faculty (`EVALUATOR`), `TP_OFFICER`, and `RECRUITER` memberships (new recruiters stay pending until approved) (`POST /api/college-admin/members/{id}/validate`).
 - **Control T&P Courses & Workshops:** Approve, disable, or delete T&P-created courses and workshops (`POST /api/college-admin/courses/{id}/control`).
 
 ### 7. Faculty Evaluator & Platform Super Admin
@@ -126,7 +126,7 @@ Default synthetic password (overrideable via `VERVE_SYNTHETIC_DEV_PASS`): **`Ver
 
 ## Verification & Testing
 
-- **Backend Integration & Compliance Tests (5 test suites):**
+- **Backend Integration & Compliance Tests:**
   ```powershell
   cd backend
   pytest -v

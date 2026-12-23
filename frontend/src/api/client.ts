@@ -112,12 +112,31 @@ export const verveApi = {
       body: JSON.stringify(payload)
     }),
   studentDashboard: (token: string) => request<any>("/api/student/dashboard", {}, token),
-  submitStudentSkill: (token: string, skill: string, level: number, evidence_tier: string, evidence_summary: string) =>
+  submitStudentSkill: (
+    token: string,
+    skill: string,
+    level: number,
+    evidence_tier: string,
+    evidence_summary: string,
+    evidence_url = "",
+    evidence_file_id = ""
+  ) =>
     request<any>(
       "/api/student/skills",
-      { method: "POST", body: JSON.stringify({ skill, level, evidence_tier, evidence_summary }) },
+      { method: "POST", body: JSON.stringify({ skill, level, evidence_tier, evidence_summary, evidence_url, evidence_file_id }) },
       token
     ),
+  uploadEvidence: (token: string, filename: string, content_type: string, content_b64: string) =>
+    request<{ file_id: string }>(
+      "/api/student/evidence/upload",
+      { method: "POST", body: JSON.stringify({ filename, content_type, content_b64 }) },
+      token
+    ),
+  downloadFile: async (token: string, path: string): Promise<Blob> => {
+    const res = await fetch(`${API_BASE_URL}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) throw new Error("Could not open the evidence file. Refresh the queue and try again.");
+    return res.blob();
+  },
   submitAppeal: (token: string, driveId: string, reason: string) =>
     request<any>(`/api/student/drives/${driveId}/appeal`, { method: "POST", body: JSON.stringify({ reason }) }, token),
   applyToDrive: (token: string, driveId: string) =>
@@ -155,8 +174,9 @@ export const verveApi = {
     request<any>("/api/tp/drives", { method: "POST", body: JSON.stringify(payload) }, token),
   approveTpDrive: (token: string, driveId: string, decision: "APPROVE" | "REJECT", allowed_branches?: string[], allowed_admission_years?: number[]) =>
     request<any>(`/api/tp/drives/${driveId}/approve`, { method: "POST", body: JSON.stringify({ decision, allowed_branches, allowed_admission_years }) }, token),
-  decideHitl: (token: string, hitlId: string, decision: "APPROVED" | "ADJUSTED" | "DISMISSED") =>
-    request<any>(`/api/tp/hitl/${hitlId}/decide`, { method: "POST", body: JSON.stringify({ decision }) }, token),
+  runAgent: (token: string) => request<{ steps: string[]; created: number }>("/api/tp/agent/run", { method: "POST" }, token),
+  decideHitl: (token: string, hitlId: string, decision: "APPROVED" | "ADJUSTED" | "DISMISSED", student_ids?: string[]) =>
+    request<any>(`/api/tp/hitl/${hitlId}/decide`, { method: "POST", body: JSON.stringify({ decision, student_ids }) }, token),
   naacExport: (token: string) => request<any>("/api/tp/naac-export", {}, token),
   importRosterCsv: (token: string, csv_text: string) =>
     request<any>("/api/tp/roster/import-csv", { method: "POST", body: JSON.stringify({ csv_text }) }, token),

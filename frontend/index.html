@@ -8,11 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,200..800&display=swap"
       rel="stylesheet"
     />
     <script src="https://cdn.tailwindcss.com"></script>
@@ -21,22 +17,25 @@
         darkMode: "class",
         theme: {
           extend: {
+            // Neutrals carry a trace of the logo's deep violet ink; indigo maps to its cobalt
             colors: {
-              "primary": "#059669",
-              "primary-container": "#0f766e",
-              "on-primary": "#ffffff",
-              "secondary": "#0284c7",
-              "tertiary": "#6d28d9",
-              "surface": "#f8fafc",
-              "background": "#f8fafc",
-              "on-surface": "#0f172a",
-              "on-surface-variant": "#475569"
+              slate: {
+                50: "#f6f7fb", 100: "#eceef6", 200: "#dde0ec", 300: "#c3c8da", 400: "#7f86a3",
+                500: "#5f6685", 600: "#4a5070", 700: "#353a58", 800: "#2b2a55", 900: "#17153b", 950: "#0f0e29"
+              },
+              indigo: {
+                50: "#eef3ff", 100: "#dfe8ff", 200: "#c3d3fe", 300: "#9db6fb", 400: "#6b8ff5",
+                500: "#3f6bee", 600: "#1d4ed8", 700: "#1a43bd", 800: "#1b3a98", 900: "#1a3278", 950: "#121f4b"
+              }
             },
+            // Sharp corners and lighter bolds throughout
+            borderRadius: { md: "3px", lg: "4px", xl: "4px", "2xl": "6px" },
+            fontWeight: { semibold: "550", bold: "600", extrabold: "650" },
             fontFamily: {
-              headline: ["Space Grotesk", "sans-serif"],
-              display: ["Space Grotesk", "sans-serif"],
-              body: ["Plus Jakarta Sans", "sans-serif"],
-              mono: ["JetBrains Mono", "monospace"]
+              headline: ["Archivo", "system-ui", "sans-serif"],
+              display: ["Archivo", "system-ui", "sans-serif"],
+              body: ["Archivo", "system-ui", "sans-serif"],
+              mono: ["Archivo", "system-ui", "sans-serif"]
             }
           }
         }

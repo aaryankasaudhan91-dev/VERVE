@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import sys
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -15,6 +17,7 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app import config, db, engines  # noqa: E402
+from app import main as main_module  # noqa: E402
 from app.main import app  # noqa: E402
 
 
@@ -236,7 +239,7 @@ def test_multi_type_registrations_and_login():
                 },
             )
             assert r_res.status_code == 200
-            assert r_res.json()["status"] == "ACTIVE"
+            assert r_res.json()["status"] == "PENDING_VERIFICATION"
 
             # 6. Forgot password endpoint
             fp = client.post("/api/auth/forgot-password", json={"email": "kiran@minimaltech.ac.in"})
@@ -293,7 +296,7 @@ def test_security_privacy_compliance_controls():
 
                 sk_a = client.post(
                     "/api/student/skills",
-                    json={"skill": "Python", "level": 4.0, "evidence_tier": "LIVE_CODING", "evidence_summary": "Unit-tested lab code"},
+                    json={"skill": "Python", "level": 4.0, "evidence_tier": "LAB_SUBMISSION", "evidence_summary": "Unit-tested lab code", "evidence_url": "https://github.com/aarav-dev/lab"},
                     headers={"Authorization": f"Bearer {tok_a}"},
                 ).json()
                 assert client.get(f"/api/student/skills/{sk_a['id']}", headers={"Authorization": f"Bearer {tok_a}"}).status_code == 200
@@ -487,8 +490,8 @@ def test_security_privacy_compliance_controls():
                 detail = client.get(f"/api/courses/{cid}", headers={"Authorization": f"Bearer {tok_b2}"}).json()
                 lid = detail["lessons"][0]["id"]
                 assert client.post(f"/api/courses/{cid}/lessons/{lid}/complete", json={"answers": [0, 1, 0]}, headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 200
-                cap = client.post(f"/api/courses/{cid}/capstone", json={"submission_text": "Built indexed PostgreSQL query tuning pipeline with EXPLAIN ANALYZE."}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
-                assert cap["passed"] is True and cap["skill_graph_updated"] is True
+                cap = client.post(f"/api/courses/{cid}/capstone", json={"submission_text": "Built indexed PostgreSQL query tuning pipeline: https://github.com/peerb/sql-tuning"}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
+                assert cap["status"] == "EVIDENCE_SUBMITTED"
                 assert client.post("/api/tp/courses", json={"title": "Campus Docker Bootcamp", "target_skill": "Docker", "duration_hours": 3.0}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
 
                 # 14. Gemini Socratic Practice Endpoints
@@ -535,7 +538,8 @@ def test_security_privacy_compliance_controls():
                 )
                 assert prof_up.status_code == 200
                 app_res = client.post(f"/api/student/drives/{drv_id}/apply", headers={"Authorization": f"Bearer {tok_b2}"})
-                assert app_res.status_code == 200
+                # The role needs verified Python, which this student has not proven
+                assert app_res.status_code == 403
                 rec_view = client.get("/api/recruiter/candidates?verified_only=false", headers={"Authorization": f"Bearer {tp_tok}"}).json()
                 peer_card = [c for c in rec_view["candidates"] if c["email"] == "peerb.work@nitdemo.ac.in"]
                 assert len(peer_card) == 1 and peer_card[0]["linkedin_url"] == "https://linkedin.com/in/peerb" and len(peer_card[0]["projects"]) == 1
@@ -574,3 +578,203 @@ def test_security_privacy_compliance_controls():
                 assert client.post(f"/api/college-admin/courses/{tp_crs['id']}/control", json={"action": "DELETE"}, headers={"Authorization": f"Bearer {ca_tok}"}).json()["status"] == "DELETED"
         finally:
             main_mod.STORAGE_ROOT = orig_storage
+
+
+def _auth(client, email, password=None):
+    password = password or os.environ.get("VERVE_SYNTHETIC_DEV_PASS", "Verve#Campus2026!")
+    res = client.post("/api/auth/login", json={"email": email, "password": password}).json()
+    if res.get("mfa_required"):
+        res = client.post("/api/auth/mfa/verify", json={"challenge_token": res["challenge_token"], "otp_code": "123456"}).json()
+    return {"Authorization": f"Bearer {res['access_token']}"}
+
+
+@contextmanager
+def _client(monkeypatch):
+    with tempfile.TemporaryDirectory(dir=BACKEND_DIR) as tmp_dir:
+        _setup_temp_db(Path(tmp_dir))
+        monkeypatch.setattr(main_module, "STORAGE_ROOT", Path(tmp_dir) / "storage")
+        with TestClient(app) as client:
+            yield client
+
+
+def _drive_for(client, stu, drive_id):
+    return next(d for d in client.get("/api/student/dashboard", headers=stu).json()["drives"] if d["id"] == drive_id)
+
+
+def test_skill_needs_evidence_before_verification(monkeypatch):
+    with _client(monkeypatch) as client:
+        stu = _auth(client, "aarav.sharma@nitdemo.ac.in")
+        other = _auth(client, "ananya.iyer@nitdemo.ac.in")
+        faculty = _auth(client, "priya.nair@nitdemo.ac.in")
+        claim = {"skill": "Docker", "level": 3.5, "evidence_tier": "LAB_SUBMISSION", "evidence_summary": "Compose stack"}
+        verify = {"decision": "VERIFIED", "level": 4, "feedback": "Reviewed the work"}
+
+        assert client.post("/api/student/skills", headers=stu, json=claim).status_code == 400
+        assert client.post("/api/student/skills", headers=stu, json={**claim, "evidence_url": "javascript:alert(1)"}).status_code == 400
+        assert client.post("/api/student/skills", headers=stu, json={**claim, "evidence_tier": "LIVE_CODING", "evidence_url": "https://github.com/a/b"}).status_code == 422
+
+        up = client.post("/api/student/evidence/upload", headers=stu, json={"filename": "lab.txt", "content_type": "text/plain", "content_b64": base64.b64encode(b"docker lab").decode()}).json()
+        # Another student cannot attach a file they do not own
+        assert client.post("/api/student/skills", headers=other, json={**claim, "evidence_file_id": up["file_id"]}).status_code == 404
+        with_file = client.post("/api/student/skills", headers=stu, json={**claim, "evidence_file_id": up["file_id"]}).json()
+        item = next(q for q in client.get("/api/evaluator/queue", headers=faculty).json()["queue"] if q["id"] == with_file["id"])
+        assert item["has_evidence"] is True
+        assert client.get(item["evidence_download_url"], headers=faculty).content == b"docker lab"
+        assert client.post(f"/api/evaluator/review/{with_file['id']}", headers=faculty, json=verify).status_code == 200
+
+        # Records without proof (for example, declared-only claims) can never be verified
+        bare = client.post("/api/student/skills", headers=stu, json={**claim, "skill": "Rust", "evidence_tier": "DECLARED"}).json()
+        assert client.post(f"/api/evaluator/review/{bare['id']}", headers=faculty, json=verify).status_code == 409
+
+
+def test_capstone_waits_for_faculty(monkeypatch):
+    with _client(monkeypatch) as client:
+        stu = _auth(client, "kabir.verma@nitdemo.ac.in")
+        faculty = _auth(client, "priya.nair@nitdemo.ac.in")
+        url = "/api/courses/crs-docker-backend/capstone"
+        client.post("/api/courses/crs-docker-backend/enroll", headers=stu)
+        assert client.post(url, headers=stu, json={"submission_text": "asdf asdf asdf asdf asdf"}).status_code == 400
+        cap = client.post(url, headers=stu, json={"submission_text": "Multi-stage build (https://github.com/kabir/stack)."}).json()
+        assert client.post(url, headers=stu, json={"submission_text": "again https://github.com/kabir/stack"}).status_code == 409
+
+        def docker():
+            return next(s for s in client.get("/api/student/dashboard", headers=stu).json()["skills"] if s["skill"] == "Docker")
+
+        assert docker()["status"] == "EVIDENCE_SUBMITTED"
+        assert docker()["evidence_url"] == "https://github.com/kabir/stack"
+        client.post(f"/api/evaluator/review/{cap['skill_id']}", headers=faculty, json={"decision": "VERIFIED", "level": 4, "feedback": "Builds and runs"})
+        assert docker()["status"] == "VERIFIED"
+
+
+def test_demo_story_ineligible_to_shortlisted(monkeypatch):
+    with _client(monkeypatch) as client:
+        stu = _auth(client, "aarav.sharma@nitdemo.ac.in")
+        tp = _auth(client, "rajesh.rao@nitdemo.ac.in")
+        faculty = _auth(client, "priya.nair@nitdemo.ac.in")
+        rec = _auth(client, "hiring@acmecloud.example")
+        role = client.post("/api/recruiter/roles", headers=rec, json={"company_name": "Acme", "role_title": "Platform Engineer", "slot_date": "2027-01-15", "min_cgpa": 7, "required_skills": [{"skill": "Docker", "min_level": 3.0, "weight": 1.0}]}).json()
+        client.post(f"/api/tp/drives/{role['id']}/approve", headers=tp, json={"decision": "APPROVE"})
+
+        before = _drive_for(client, stu, role["id"])
+        assert before["eligibility"]["eligible"] is False
+        blocked = client.post(f"/api/student/drives/{role['id']}/apply", headers=stu)
+        assert blocked.status_code == 403 and "Docker requires verified proof" in blocked.json()["detail"]
+
+        proof = {"skill": "Docker", "level": 3.5, "evidence_tier": "GITHUB_COMMITS", "evidence_summary": "Compose stack", "evidence_url": "https://github.com/aarav-dev/stack"}
+        sk = client.post("/api/student/skills", headers=stu, json=proof).json()
+        client.post(f"/api/evaluator/review/{sk['id']}", headers=faculty, json={"decision": "VERIFIED", "level": 4, "feedback": "Reviewed repo"})
+        # A newer pending claim must not hide the verified record
+        client.post("/api/student/skills", headers=stu, json=proof)
+
+        after = _drive_for(client, stu, role["id"])
+        assert after["eligibility"]["eligible"] is True
+        assert after["match"]["verified_match_pct"] > before["match"]["verified_match_pct"]
+        assert client.post(f"/api/student/drives/{role['id']}/apply", headers=stu).json()["status"] == "APPLIED"
+        moved = client.post(f"/api/recruiter/drives/{role['id']}/stage", headers=rec, json={"student_id": "stu-aarav", "stage": "SHORTLISTED"})
+        assert moved.json()["stage"] == "SHORTLISTED"
+        assert client.get("/api/ledger/verify", headers=tp).json()["valid"] is True
+
+
+def test_appeal_lets_tp_grant_an_exception(monkeypatch):
+    with _client(monkeypatch) as client:
+        stu = _auth(client, "ishaan.mehta@nitdemo.ac.in")
+        tp = _auth(client, "rajesh.rao@nitdemo.ac.in")
+        base = "/api/student/drives/drv-data-2026"
+        assert client.post(f"{base}/apply", headers=stu).status_code == 403
+        assert client.post(f"{base}/appeal", headers=stu, json={"reason": "Backlog cleared last week"}).status_code == 200
+        assert client.post(f"{base}/appeal", headers=stu, json={"reason": "Backlog cleared last week"}).status_code == 409
+        assert client.post(f"{base}/apply", headers=stu).status_code == 403
+        hitl = client.get("/api/tp/dashboard", headers=tp).json()["hitl_queue"][0]
+        client.post(f"/api/tp/hitl/{hitl['id']}/decide", headers=tp, json={"decision": "APPROVED"})
+        assert _drive_for(client, stu, "drv-data-2026")["appeal_status"] == "APPROVED"
+        assert client.post(f"{base}/apply", headers=stu).status_code == 200
+
+
+def test_recruiter_needs_college_approval(monkeypatch):
+    with _client(monkeypatch) as client:
+        admin = _auth(client, "admin@nitdemo.ac.in")
+        reg = {"company_name": "NewCo", "full_name": "Sam", "email": "sam@newco.example", "college_id": "college-nit-demo", "password": "LongEnough#1"}
+        assert client.post("/api/auth/register-recruiter", json=reg).json()["status"] == "PENDING_VERIFICATION"
+        login = client.post("/api/auth/login", json={"email": reg["email"], "password": reg["password"]})
+        assert login.status_code == 403 and "awaiting approval" in login.json()["detail"]
+        member = next(m for m in client.get("/api/college-admin/overview", headers=admin).json()["members"] if m["email"] == reg["email"])
+        client.post(f"/api/college-admin/members/{member['membership_id']}/validate", headers=admin, json={"status": "ACTIVE"})
+        rec = _auth(client, reg["email"], reg["password"])
+        listed = client.get("/api/recruiter/candidates", headers=rec)
+        assert listed.status_code == 200
+        assert all(isinstance(pct, (int, float)) for c in listed.json()["candidates"] for pct in c["drive_matches"].values())
+        invite = client.post("/api/recruiter/team/invite", headers=rec, json={"email": "pal@newco.example"})
+        assert invite.json()["status"] == "PENDING_VERIFICATION"
+
+
+def test_mock_reports_and_workspace_switch(monkeypatch):
+    with _client(monkeypatch) as client:
+        stu = _auth(client, "aarav.sharma@nitdemo.ac.in")
+        tp = _auth(client, "rajesh.rao@nitdemo.ac.in")
+        client.post("/api/student/mock-drive/submit", headers=stu, json={"code": "x = 1", "target_role": "Data Analyst", "round1_answers": [0, 1]})
+        report = client.get("/api/tp/mock-drive/reports", headers=tp).json()["reports"][0]
+        assert report["target_role"] == "Data Analyst" and report["round1_score"] == 2
+
+        with db.get_conn() as conn:
+            conn.execute("INSERT INTO memberships (id, user_id, college_id, role, status) VALUES ('mem-x1', 'user-student-aarav', 'college-ltce-demo', 'STUDENT', 'ACTIVE')")
+            conn.execute("INSERT INTO memberships (id, user_id, college_id, role, status) VALUES ('mem-x2', 'user-student-aarav', 'college-apex-tech', 'TP_OFFICER', 'ACTIVE')")
+        switched = client.post("/api/auth/switch-workspace", headers=stu, json={"college_id": "college-ltce-demo"}).json()
+        assert client.get("/api/courses", headers={"Authorization": f"Bearer {switched['access_token']}"}).status_code == 200
+        # Switching must not skip MFA for a privileged role
+        assert client.post("/api/auth/switch-workspace", headers=stu, json={"college_id": "college-apex-tech"}).status_code == 403
+
+
+def test_init_db_upgrades_existing_database():
+    with tempfile.TemporaryDirectory(dir=BACKEND_DIR) as tmp_dir:
+        _setup_temp_db(Path(tmp_dir))
+        with db.get_conn() as conn:
+            conn.execute("ALTER TABLE skill_verifications DROP COLUMN evidence_url")
+            conn.execute("ALTER TABLE hitl_approvals DROP COLUMN appeal_id")
+        db.init_db()
+        with db.get_conn() as conn:
+            assert conn.execute("SELECT evidence_url FROM skill_verifications LIMIT 1").fetchone()[0] == ""
+            conn.execute("SELECT appeal_id FROM hitl_approvals").fetchall()
+
+
+def test_agent_drafts_and_officer_decides(monkeypatch):
+    with _client(monkeypatch) as client:
+        stu = _auth(client, "aarav.sharma@nitdemo.ac.in")
+        tp = _auth(client, "rajesh.rao@nitdemo.ac.in")
+        assert client.post("/api/tp/agent/run", headers=stu).status_code == 403
+        client.post("/api/student/drives/drv-data-2026/apply", headers=stu)
+
+        run = client.post("/api/tp/agent/run", headers=tp).json()
+        assert run["created"] >= 3
+        assert any("Vikram Joshi (does not meet the job rules)" in s for s in run["steps"])
+        queue = client.get("/api/tp/dashboard", headers=tp).json()["hitl_queue"]
+        by_cat = {h["category"]: h for h in queue if h["category"].startswith("AGENT_")}
+        shortlist, interviews = by_cat["AGENT_SHORTLIST"], by_cat["AGENT_INTERVIEW"]
+        assert [p["student_id"] for p in shortlist["people"]] == ["stu-aarav"]
+        assert {p["student_id"] for p in interviews["people"]} == {"stu-rohan", "stu-sneha"}
+        # Drafting changes nothing, and running again does not duplicate
+        assert _drive_for(client, stu, "drv-data-2026")["application"]["status"] == "APPLIED"
+        assert client.post("/api/tp/agent/run", headers=tp).json()["created"] == 0
+
+        decide = lambda h, **b: client.post(f"/api/tp/hitl/{h['id']}/decide", headers=tp, json={"decision": "APPROVED", **b})
+        assert decide(shortlist).json()["done"] == ["Aarav Sharma"]
+        assert _drive_for(client, stu, "drv-data-2026")["application"]["status"] == "SHORTLISTED"
+        assert decide(shortlist).status_code == 409
+        # The officer can keep only some people
+        assert decide(interviews, student_ids=[]).status_code == 400
+        assert decide(interviews, student_ids=["stu-rohan"]).json()["done"] == ["Rohan Deshmukh"]
+        assert decide(by_cat["AGENT_TRAINING"]).json()["done"]
+        assert client.get("/api/ledger/verify", headers=tp).json()["valid"] is True
+
+
+def test_gap_plan_uses_real_hours_and_prerequisites():
+    drives = [{"role_title": "Backend", "requirements": [{"skill": "FastAPI", "min_level": 3, "weight": 0.6}, {"skill": "Python", "min_level": 3, "weight": 0.4}]}]
+    courses = [{"id": "c1", "title": "APIs", "target_skill": "FastAPI", "duration_hours": 5}]
+    items = engines.build_gap_resources({}, drives, courses)
+    plan = engines.knapsack_gap_roadmap(items, 12)
+    assert [p["skill"] for p in plan] == ["Python", "FastAPI"]
+    assert plan[1]["hours"] == 5 and plan[1]["match_gain_pct"] > plan[0]["match_gain_pct"] > 0
+    # FastAPI alone would fit in 5 hours, but Python has to come first
+    assert engines.knapsack_gap_roadmap(items, 5) == []
+    # The best total wins over the best rate
+    pick = [{"id": "a", "hours": 1, "match_gain_pct": 5}, {"id": "b", "hours": 4, "match_gain_pct": 12}]
+    assert [p["id"] for p in engines.knapsack_gap_roadmap(pick, 4)] == ["b"]

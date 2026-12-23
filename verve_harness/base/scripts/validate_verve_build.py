@@ -7,9 +7,9 @@ import sys
 from pathlib import Path
 
 REQUIRED_TOKENS = (
-    "--verve-primary: #0f766e",
-    "--verve-secondary: #4338ca",
-    "--verve-bg: #f8fafc",
+    "--verve-primary: #1d4ed8",
+    "--verve-secondary: #17153b",
+    "--verve-bg: #f3f4f9",
     "--status-verified-bg",
     "--status-assessed-bg",
     "--status-pending-bg",

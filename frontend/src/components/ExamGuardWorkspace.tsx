@@ -338,23 +338,23 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
             <h3 className="text-xl font-bold text-slate-900">ExamGuard Assessment Report</h3>
             <p className="text-xs text-slate-500">Status: {resultReport.status}</p>
           </div>
-          <span className={`px-3 py-1 rounded-full text-xs font-bold ${resultReport.risk_level === "CLEAN_LOW_RISK" ? "bg-emerald-50 text-[#0F766E]" : resultReport.risk_level === "ELEVATED_RISK_WARNING" ? "bg-amber-50 text-amber-800" : "bg-rose-50 text-rose-800"}`}>
+          <span className={`px-3 py-1 rounded-md text-xs font-semibold ${resultReport.risk_level === "CLEAN_LOW_RISK" ? "bg-emerald-50 text-emerald-700" : resultReport.risk_level === "ELEVATED_RISK_WARNING" ? "bg-amber-50 text-amber-800" : "bg-rose-50 text-rose-800"}`}>
             {resultReport.risk_summary}
           </span>
         </div>
 
         <div className="grid grid-cols-3 gap-4">
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <div className="text-xs font-semibold uppercase text-slate-500">Score</div>
-            <div className="text-2xl font-bold text-[#0F766E]">{resultReport.score_pct}%</div>
+            <div className="text-xs font-semibold text-slate-500">Score</div>
+            <div className="text-2xl font-bold text-emerald-700">{resultReport.score_pct}%</div>
           </div>
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <div className="text-xs font-semibold uppercase text-slate-500">Strikes Logged</div>
+            <div className="text-xs font-semibold text-slate-500">Strikes Logged</div>
             <div className="text-2xl font-bold text-slate-900">{resultReport.strike_count} / 3</div>
           </div>
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <div className="text-xs font-semibold uppercase text-slate-500">Skill Graph Sync</div>
-            <div className="text-sm font-bold text-[#4338CA] mt-1">{resultReport.skill_synced ? "Verified & Synced" : "Practice / Pending"}</div>
+            <div className="text-xs font-semibold text-slate-500">Skill Graph Sync</div>
+            <div className="text-sm font-bold text-indigo-700 mt-1">{resultReport.skill_synced ? "Verified & Synced" : "Practice / Pending"}</div>
           </div>
         </div>
 
@@ -362,7 +362,7 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
           <div className="space-y-2 pt-2">
             <h4 className="font-bold text-sm text-slate-900">Immediate Practice Explanations</h4>
             {resultReport.explanations.map((ex: any, i: number) => (
-              <div key={i} className="p-3 rounded-xl border border-slate-200 bg-white text-xs space-y-1">
+              <div key={i} className="p-3 rounded-xl border border-transparent bg-slate-50 text-xs space-y-1">
                 <div className="font-bold text-slate-900">{ex.prompt} — {ex.is_correct ? "✓ Correct" : `✗ Correct: ${ex.correct_option}`}</div>
                 <div className="text-slate-600">{ex.explanation}</div>
               </div>
@@ -370,7 +370,7 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
           </div>
         )}
 
-        <button onClick={() => { setAttempt(null); setResultReport(null); }} className="px-4 py-2 rounded-xl bg-[#0F766E] text-white text-sm font-semibold">
+        <button onClick={() => { setAttempt(null); setResultReport(null); }} className="px-4 py-2 rounded-xl bg-[var(--verve-primary)] text-white text-sm font-semibold">
           Back to ExamGuard Hub
         </button>
       </div>
@@ -385,10 +385,10 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
         {/* Top ExamGuard Status Bar */}
         <div className="spatial-card p-4 flex flex-wrap items-center justify-between gap-3 bg-white">
           <div className="flex items-center gap-3">
-            <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[#0F766E] text-xs font-bold">
+            <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
               ExamGuard Active · {attempt.assessment?.mode}
             </span>
-            <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${strikes === 0 ? "bg-slate-100 text-slate-700" : "bg-rose-100 text-rose-800"}`}>
+            <span className={`px-2.5 py-1 rounded-md text-xs font-semibold ${strikes === 0 ? "bg-slate-100 text-slate-700" : "bg-rose-100 text-rose-800"}`}>
               Strikes: {strikes} / 3
             </span>
             <span className="text-xs text-slate-500">Webcam: {webcamStatus}</span>
@@ -403,7 +403,7 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
             <button onClick={() => setShowEndConfirm(true)} className="px-3 py-1.5 rounded-lg border border-rose-300 text-rose-700 text-xs font-bold hover:bg-rose-50">
               End Test
             </button>
-            <button onClick={() => setShowSubmitConfirm(true)} className="px-3.5 py-1.5 rounded-lg bg-[#0F766E] text-white text-xs font-bold hover:bg-emerald-800">
+            <button onClick={() => setShowSubmitConfirm(true)} className="px-3.5 py-1.5 rounded-lg bg-[var(--verve-primary)] text-white text-xs font-bold hover:bg-[var(--verve-primary-hover)]">
               Submit Test
             </button>
           </div>
@@ -412,7 +412,7 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Question Palette */}
           <div className="lg:col-span-3 spatial-card p-4 space-y-3">
-            <div className="text-xs font-bold uppercase text-slate-500">Question Palette</div>
+            <div className="text-xs font-bold text-slate-500">Question Palette</div>
             <div className="grid grid-cols-5 gap-2">
               {questions.map((item, idx) => {
                 const answered = answers[item.id] !== undefined;
@@ -423,11 +423,11 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
                     onClick={() => setCurrentIdx(idx)}
                     className={`py-2 rounded-lg text-xs font-bold border ${
                       currentIdx === idx
-                        ? "border-[#2563EB] bg-[#2563EB] text-white"
+                        ? "border-slate-900 bg-slate-900 text-white"
                         : marked
                         ? "border-amber-400 bg-amber-50 text-amber-800"
                         : answered
-                        ? "border-emerald-400 bg-emerald-50 text-[#0F766E]"
+                        ? "border-emerald-400 bg-emerald-50 text-emerald-700"
                         : "border-slate-200 bg-white text-slate-700"
                     }`}
                   >
@@ -449,7 +449,7 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
                   }
                   className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${isMarked ? "bg-amber-100 border-amber-400 text-amber-900" : "border-slate-200 text-slate-600"}`}
                 >
-                  {isMarked ? "Marked for Review ★" : "Mark for Review"}
+                  {isMarked ? "Marked for review" : "Mark for Review"}
                 </button>
               </div>
               <h3 className="text-base font-bold text-slate-900">{q.prompt}</h3>
@@ -458,7 +458,7 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
                   <label
                     key={oIdx}
                     className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer text-sm transition-colors ${
-                      answers[q.id] === oIdx ? "border-[#0F766E] bg-emerald-50/70 font-semibold text-slate-900" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                      answers[q.id] === oIdx ? "border-[var(--verve-primary)] bg-emerald-50/70 font-semibold text-slate-900" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     <input
@@ -473,10 +473,10 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
               </div>
               <div className="flex justify-between pt-2">
                 <button disabled={currentIdx === 0} onClick={() => setCurrentIdx((i) => i - 1)} className="px-4 py-2 rounded-lg border text-xs font-semibold disabled:opacity-40">
-                  ← Previous
+                  Previous
                 </button>
-                <button disabled={currentIdx >= questions.length - 1} onClick={() => setCurrentIdx((i) => i + 1)} className="px-4 py-2 rounded-lg bg-[#2563EB] text-white text-xs font-semibold disabled:opacity-40">
-                  Next →
+                <button disabled={currentIdx >= questions.length - 1} onClick={() => setCurrentIdx((i) => i + 1)} className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold disabled:opacity-40">
+                  Next
                 </button>
               </div>
             </div>
@@ -487,8 +487,8 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
         {warningModal && (
           <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border-2 border-rose-500">
-              <div className="text-xs font-bold uppercase text-rose-600">ExamGuard Integrity Warning · Strike {warningModal.strike} of 3</div>
-              <h3 className="text-lg font-bold text-slate-900">Focus / Lock Violation Detected</h3>
+              <div className="text-xs font-bold text-rose-600">Warning {warningModal.strike} of 3</div>
+              <h3 className="text-lg font-bold text-slate-900">You left the test</h3>
               <p className="text-sm text-slate-700">{warningModal.reason}</p>
               <div className="p-3 rounded-xl bg-rose-50 text-rose-900 text-xs font-bold">
                 {3 - warningModal.strike} {3 - warningModal.strike === 1 ? "chance remaining" : "chances remaining"} before automatic test termination & submission.
@@ -500,9 +500,9 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
                   }
                   setWarningModal(null);
                 }}
-                className="w-full py-2.5 rounded-xl bg-[#0F766E] text-white text-sm font-bold"
+                className="w-full py-2.5 rounded-xl bg-[var(--verve-primary)] text-white text-sm font-bold"
               >
-                Acknowledge & Return to Fullscreen
+                Return to the test
               </button>
             </div>
           </div>
@@ -513,7 +513,7 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
           <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
               <h3 className="text-lg font-bold text-slate-900">End Test Early?</h3>
-              <p className="text-sm text-slate-600">Leaving now will submit your current saved progress and cleanly close this attempt (`VOLUNTARY_EXIT`).</p>
+              <p className="text-sm text-slate-600">Leaving now will submit your current saved progress and cleanly close this attempt.</p>
               <div className="flex justify-end gap-2">
                 <button onClick={() => setShowEndConfirm(false)} className="px-4 py-2 rounded-lg border text-xs font-semibold">Resume Test</button>
                 <button onClick={() => handleSubmit("VOLUNTARY_EXIT")} className="px-4 py-2 rounded-lg bg-rose-600 text-white text-xs font-semibold">Confirm End Test</button>
@@ -530,7 +530,7 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
               <p className="text-sm text-slate-600">You have answered {Object.keys(answers).length} of {questions.length} questions.</p>
               <div className="flex justify-end gap-2">
                 <button onClick={() => setShowSubmitConfirm(false)} className="px-4 py-2 rounded-lg border text-xs font-semibold">Cancel</button>
-                <button onClick={() => handleSubmit("COMPLETED")} className="px-4 py-2 rounded-lg bg-[#0F766E] text-white text-xs font-semibold">Final Submit</button>
+                <button onClick={() => handleSubmit("COMPLETED")} className="px-4 py-2 rounded-lg bg-[var(--verve-primary)] text-white text-xs font-semibold">Final Submit</button>
               </div>
             </div>
           </div>
@@ -543,10 +543,9 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
     <div className="space-y-4">
       <div className="spatial-card p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-lg font-bold text-slate-900">VERVE ExamGuard — Proctored Practice & Secure Tests</h3>
-          <p className="text-sm text-slate-500">Train under identical fullscreen, tab-lock, and 3-strike integrity guardrails before placement drives.</p>
+          <h3 className="text-lg font-bold text-slate-900">Tests</h3>
+          <p className="text-sm text-slate-500">Tests run in fullscreen. Leaving the tab counts as a warning, and the third warning submits the test.</p>
         </div>
-        <span className="px-3 py-1 rounded-full bg-emerald-50 text-[#0F766E] text-xs font-bold border border-emerald-200">3-Strike Integrity Lock</span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -554,8 +553,8 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
           <div key={a.id} className="spatial-card p-5 space-y-3 flex flex-col justify-between">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${a.mode === "SECURE" ? "bg-indigo-50 text-[#4338CA] border border-indigo-200" : "bg-emerald-50 text-[#0F766E] border border-emerald-200"}`}>
-                  {a.mode} MODE
+                <span className={`px-2.5 py-0.5 rounded-md text-xs font-semibold ${a.mode === "SECURE" ? "bg-indigo-50 text-indigo-700 border border-indigo-200" : "bg-emerald-50 text-emerald-700 border border-emerald-200"}`}>
+                  {a.mode === "SECURE" ? "Placement test" : "Practice"}
                 </span>
                 <span className="text-xs text-slate-500">{a.duration_minutes} mins · {a.question_count} Qs</span>
               </div>
@@ -564,23 +563,23 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
             </div>
             <button
               onClick={() => { setConsentTarget(a); setAgreedNotice(false); setWebcamOptIn(true); }}
-              className="px-4 py-2 rounded-xl bg-[#0F766E] text-white text-xs font-bold hover:bg-emerald-800"
+              className="px-4 py-2 rounded-xl bg-[var(--verve-primary)] text-white text-xs font-bold hover:bg-[var(--verve-primary-hover)]"
             >
-              Launch Assessment →
+              Start
             </button>
           </div>
         ))}
       </div>
 
-      {/* Mandatory Pre-Test Integrity Notice & Consent Gate Modal */}
+      {/* Mandatory Before you start Modal */}
       {consentTarget && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
-            <div className="text-xs font-bold uppercase text-[#0F766E]">Pre-Test Integrity Notice & Consent Gate</div>
+            <div className="text-xs font-bold text-emerald-700">Before you start</div>
             <h3 className="text-lg font-bold text-slate-900">{consentTarget.title}</h3>
             <ul className="list-disc pl-5 text-xs text-slate-700 space-y-1.5">
               <li><strong>Tab, Window & Fullscreen Lock:</strong> Switching tabs, blurring the window (Alt+Tab), exiting fullscreen, copy/cut/paste, and right-click are monitored.</li>
-              <li><strong>Strict 3-Strike Warning Limit:</strong> Strikes 1 & 2 show a blocking warning modal. On Strike 3, the test automatically submits and locks (`AUTO_SUBMITTED_VIOLATION_LIMIT`).</li>
+              <li><strong>Strict 3-Strike Warning Limit:</strong> Strikes 1 & 2 show a blocking warning modal. On Strike 3, the test automatically submits and locks.</li>
               <li><strong>Honest Scope Disclosure:</strong> Browser telemetry checks focus & fullscreen state only—it does not guarantee 100% prevention, stores zero video streams, and never uses emotion recognition or eye tracking.</li>
             </ul>
 
@@ -599,7 +598,7 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
               <button
                 disabled={!agreedNotice}
                 onClick={handleStartExam}
-                className="px-4 py-2 rounded-xl bg-[#0F766E] text-white text-xs font-bold disabled:opacity-40"
+                className="px-4 py-2 rounded-xl bg-[var(--verve-primary)] text-white text-xs font-bold disabled:opacity-40"
               >
                 Agree & Enter Fullscreen to Start
               </button>

@@ -139,6 +139,9 @@ def init_db(db_path: Path | None = None) -> None:
                 evidence_summary TEXT NOT NULL,
                 evaluator_name TEXT DEFAULT '',
                 assigned_evaluator_id TEXT DEFAULT '',
+                evidence_url TEXT NOT NULL DEFAULT '',
+                evidence_file_id TEXT NOT NULL DEFAULT '',
+                source_course_id TEXT NOT NULL DEFAULT '',
                 updated_at TEXT NOT NULL
             );
             CREATE TABLE IF NOT EXISTS placement_drives (
@@ -163,6 +166,8 @@ def init_db(db_path: Path | None = None) -> None:
                 recommendation TEXT NOT NULL,
                 reviewer_initials TEXT NOT NULL,
                 status TEXT NOT NULL,
+                appeal_id TEXT NOT NULL DEFAULT '',
+                payload_json TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL
             );
             CREATE TABLE IF NOT EXISTS eligibility_appeals (
@@ -432,6 +437,17 @@ def init_db(db_path: Path | None = None) -> None:
             );
             """
         )
+        # Bring databases created before these columns existed up to date
+        for table, column in (
+            ("skill_verifications", "evidence_url"),
+            ("skill_verifications", "evidence_file_id"),
+            ("skill_verifications", "source_course_id"),
+            ("hitl_approvals", "appeal_id"),
+            ("hitl_approvals", "payload_json"),
+        ):
+            existing = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+            if column not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
 
 
 def append_ledger(

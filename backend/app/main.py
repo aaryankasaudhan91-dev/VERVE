@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import json
 import os
+import re
 import secrets
 import time
 from collections import defaultdict, deque
@@ -12,12 +13,13 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from . import config, db, engines, sandbox
+from . import agent, config, db, engines, sandbox
 
 STORAGE_ROOT = config.BACKEND_ROOT / "storage"
 _RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
@@ -31,6 +33,27 @@ def _check_rate_limit(bucket_key: str, limit: int = 30, window_seconds: int = 60
     if len(q) >= limit:
         raise HTTPException(status_code=429, detail="Rate limit exceeded. Please wait before retrying.")
     q.append(now)
+
+
+def _is_web_link(value: str) -> bool:
+    try:
+        parsed = urlparse(value)
+    except ValueError:
+        return False
+    return parsed.scheme in ("http", "https") and "." in (parsed.hostname or "")
+
+
+def _has_attached_evidence(conn, skill_row) -> bool:
+    """True when a skill record carries a link or a stored file owned by the same student."""
+    if _is_web_link(skill_row["evidence_url"]):
+        return True
+    return bool(
+        skill_row["evidence_file_id"]
+        and conn.execute(
+            "SELECT 1 FROM evidence_files WHERE id = ? AND college_id = ? AND student_id = ?",
+            (skill_row["evidence_file_id"], skill_row["college_id"], skill_row["student_id"]),
+        ).fetchone()
+    )
 
 
 @asynccontextmanager
@@ -198,8 +221,12 @@ class MockSubmitReq(BaseModel):
     text_only_mode: bool = False
 
 
+GAP_PLAN_HOURS = 12.0
+
+
 class HitlDecisionReq(BaseModel):
     decision: str = Field(pattern="^(APPROVED|ADJUSTED|DISMISSED)$")
+    student_ids: list[str] | None = None  # for agent drafts: only these people
 
 
 class EvaluatorReviewReq(BaseModel):
@@ -227,8 +254,14 @@ class TransferReq(BaseModel):
 class SubmitSkillReq(BaseModel):
     skill: str = Field(min_length=1)
     level: float = Field(default=3.0, ge=1.0, le=5.0)
-    evidence_tier: str = Field(default="MENTOR_ATTESTED", pattern="^(LIVE_CODING|MENTOR_ATTESTED|MCQ_ASSESSED|DECLARED)$")
+    # LIVE_CODING and MCQ_ASSESSED are only ever assigned by a VERVE assessment, never self-selected
+    evidence_tier: str = Field(
+        default="LAB_SUBMISSION",
+        pattern="^(LAB_SUBMISSION|COMPETITION_CERTIFICATE|GITHUB_COMMITS|MENTOR_ATTESTED|DECLARED)$",
+    )
     evidence_summary: str = Field(min_length=3)
+    evidence_url: str = Field(default="", max_length=500)
+    evidence_file_id: str = Field(default="", max_length=64)
 
 
 class CreateDriveReq(BaseModel):
@@ -280,6 +313,11 @@ def login(body: LoginReq, request: Request) -> dict[str, Any]:
             (user["id"],),
         ).fetchall()
         if not mems:
+            pending = conn.execute(
+                "SELECT 1 FROM memberships WHERE user_id = ? AND status = 'PENDING_VERIFICATION'", (user["id"],)
+            ).fetchone()
+            if pending:
+                raise HTTPException(status_code=403, detail="Your account is awaiting approval by the college admin.")
             raise HTTPException(status_code=403, detail="No active college workspace membership found.")
         chosen = next((m for m in mems if body.role and m["role"] == body.role), mems[0])
         if chosen["college_status"] == "SUSPENDED" and chosen["role"] != "SUPER_ADMIN":
@@ -514,7 +552,7 @@ def register_recruiter(body: RegisterRecruiterReq) -> dict[str, Any]:
             (user_id, email, f"{body.full_name.strip()} ({body.company_name.strip()})", db.hash_password(body.password)),
         )
         conn.execute(
-            "INSERT INTO memberships (id, user_id, college_id, role, status) VALUES (?, ?, ?, 'RECRUITER', 'ACTIVE')",
+            "INSERT INTO memberships (id, user_id, college_id, role, status) VALUES (?, ?, ?, 'RECRUITER', 'PENDING_VERIFICATION')",
             (mem_id, user_id, college["id"]),
         )
         db.append_ledger(
@@ -527,8 +565,8 @@ def register_recruiter(body: RegisterRecruiterReq) -> dict[str, Any]:
     return {
         "user_id": user_id,
         "college_id": college["id"],
-        "status": "ACTIVE",
-        "message": f"Recruiter account for {body.company_name} authorized for {college['name']}.",
+        "status": "PENDING_VERIFICATION",
+        "message": f"Recruiter account for {body.company_name} created. {college['name']} must approve it before you can sign in.",
     }
 
 
@@ -575,10 +613,14 @@ def student_dashboard(claims: dict[str, Any] = Depends(_require_roles("STUDENT",
             ).fetchall()
         }
 
-        skill_map = {
-            r["skill"]: {"status": r["status"], "level": r["level"], "tier": r["evidence_tier"], "confidence": r["confidence"]}
-            for r in skills_rows
+        appeal_status = {
+            r["drive_id"]: r["status"]
+            for r in conn.execute(
+                "SELECT drive_id, status FROM eligibility_appeals WHERE college_id = ? AND student_id = ? ORDER BY created_at",
+                (college_id, student["id"]),
+            ).fetchall()
         }
+        skill_map = engines.build_skill_map(skills_rows)
         drives = []
         stu_adm_year = int(dict(student).get("admission_year") or 2022)
         for d in drives_rows:
@@ -610,27 +652,18 @@ def student_dashboard(claims: dict[str, Any] = Depends(_require_roles("STUDENT",
                 "eligibility": elig,
                 "match": match,
                 "application": app_rows.get(d["id"]),
+                "appeal_status": appeal_status.get(d["id"]),
             })
 
-        # Build gap roadmap only from actual published drive requirements
-        resources: list[dict[str, Any]] = []
-        seen_skills: set[str] = set()
-        for d in drives_rows:
-            for req in json.loads(d["requirements_json"]):
-                sk_name = req["skill"]
-                if sk_name in seen_skills:
-                    continue
-                seen_skills.add(sk_name)
-                resources.append({
-                    "id": f"gap-{sk_name.lower().replace(' ', '-')}",
-                    "skill": sk_name,
-                    "title": f"Verify {sk_name} (Target L{req.get('required_level', 3.0):g})",
-                    "hours": 1.5,
-                    "match_gain_pct": round(float(req.get("weight", 1.0)) * 5.0, 1),
-                    "target_level": float(req.get("required_level", 3.0)),
-                    "prerequisites": [],
-                })
-        roadmap = engines.knapsack_gap_roadmap(skill_map, resources, max_hours=6.0) if resources else []
+        # Gap plan from the drives this student can see, using real course hours
+        courses = [
+            dict(c)
+            for c in conn.execute(
+                "SELECT id, title, target_skill, duration_hours FROM courses WHERE college_id IN ('', ?) AND approval_status = 'APPROVED'",
+                (college_id,),
+            ).fetchall()
+        ]
+        roadmap = engines.knapsack_gap_roadmap(engines.build_gap_resources(skill_map, drives, courses), GAP_PLAN_HOURS)
 
         return {
             "college_id": college_id,
@@ -648,6 +681,7 @@ def student_dashboard(claims: dict[str, Any] = Depends(_require_roles("STUDENT",
             ],
             "drives": drives,
             "gap_roadmap": roadmap,
+            "gap_plan_hours": GAP_PLAN_HOURS,
             "next_best_step": roadmap[0] if roadmap else None,
         }
 
@@ -709,6 +743,21 @@ def apply_to_drive(
         ).fetchone()
         if existing:
             return {"application_id": existing["id"], "status": existing["status"]}
+        skill_rows = conn.execute(
+            "SELECT * FROM skill_verifications WHERE college_id = ? AND student_id = ?",
+            (college_id, student["id"]),
+        ).fetchall()
+        elig = engines.evaluate_eligibility(
+            {"cgpa": student["cgpa"], "backlogs": student["active_backlogs"], "branch": student["branch"]},
+            engines.build_skill_map(skill_rows),
+            rules,
+        )
+        appeal_ok = conn.execute(
+            "SELECT 1 FROM eligibility_appeals WHERE college_id = ? AND student_id = ? AND drive_id = ? AND status = 'APPROVED'",
+            (college_id, student["id"], drive_id),
+        ).fetchone()
+        if not elig["eligible"] and not appeal_ok:
+            raise HTTPException(status_code=403, detail=" ".join(r["message"] for r in elig["fail_reasons"]))
         app_id = f"dapp-{secrets.token_hex(4)}"
         conn.execute(
             "INSERT INTO drive_applications (id, college_id, student_id, drive_id, status, created_at) VALUES (?, ?, ?, ?, 'APPLIED', ?)",
@@ -726,8 +775,14 @@ def submit_student_skill(
 ) -> dict[str, Any]:
     college_id = claims["college_id"]
     now = datetime.now(timezone.utc).isoformat()
+    evidence_url = body.evidence_url.strip()
+    evidence_file_id = body.evidence_file_id.strip()
     status = "DECLARED" if body.evidence_tier == "DECLARED" else "EVIDENCE_SUBMITTED"
     confidence = 0.0 if status == "DECLARED" else 0.7
+    if evidence_url and not _is_web_link(evidence_url):
+        raise HTTPException(status_code=400, detail="Evidence link must be a full http(s) URL.")
+    if status == "EVIDENCE_SUBMITTED" and not evidence_url and not evidence_file_id:
+        raise HTTPException(status_code=400, detail="Attach an evidence file or link. Skills cannot be reviewed without proof.")
     with db.get_conn() as conn:
         student = conn.execute(
             "SELECT id FROM student_profiles WHERE college_id = ? AND user_id = ?",
@@ -735,14 +790,19 @@ def submit_student_skill(
         ).fetchone()
         if not student:
             raise HTTPException(status_code=404, detail="Student profile not found in this tenant.")
+        if evidence_file_id and not conn.execute(
+            "SELECT 1 FROM evidence_files WHERE id = ? AND college_id = ? AND student_id = ?",
+            (evidence_file_id, college_id, student["id"]),
+        ).fetchone():
+            raise HTTPException(status_code=404, detail="Evidence file not found for current student.")
         skill_id = f"sk-{secrets.token_hex(4)}"
         conn.execute(
             """
             INSERT INTO skill_verifications
-            (id, college_id, student_id, skill, esco_code, status, level, confidence, evidence_tier, evidence_summary, evaluator_name, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?)
+            (id, college_id, student_id, skill, esco_code, status, level, confidence, evidence_tier, evidence_summary, evaluator_name, evidence_url, evidence_file_id, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?)
             """,
-            (skill_id, college_id, student["id"], body.skill.strip(), "ESCO-CUSTOM", status, body.level, confidence, body.evidence_tier, body.evidence_summary.strip(), now),
+            (skill_id, college_id, student["id"], body.skill.strip(), "ESCO-CUSTOM", status, body.level, confidence, body.evidence_tier, body.evidence_summary.strip(), evidence_url, evidence_file_id, now),
         )
         db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "SKILL_SUBMITTED", skill_id, {"skill": body.skill.strip()}, claims.get("client_ip", ""))
         db.append_ledger(conn, college_id, "SKILL_EVIDENCE_SUBMITTED", claims["user_id"], {"skill_id": skill_id, "skill": body.skill.strip(), "status": status})
@@ -881,11 +941,11 @@ def submit_appeal(
     college_id = claims["college_id"]
     with db.get_conn() as conn:
         student = conn.execute(
-            "SELECT id FROM student_profiles WHERE college_id = ? AND user_id = ?",
+            "SELECT * FROM student_profiles WHERE college_id = ? AND user_id = ?",
             (college_id, claims["user_id"]),
         ).fetchone()
         drive = conn.execute(
-            "SELECT id, company_name FROM placement_drives WHERE id = ? AND college_id = ?",
+            "SELECT id, company_name, rules_json FROM placement_drives WHERE id = ? AND college_id = ?",
             (drive_id, college_id),
         ).fetchone()
         if not student or not drive:
@@ -898,6 +958,11 @@ def submit_appeal(
             raise HTTPException(status_code=403, detail="Drive is restricted to T&P-approved branches.")
         if allowed_years and stu_adm_year not in allowed_years:
             raise HTTPException(status_code=403, detail="Drive is restricted to T&P-approved admission years.")
+        if conn.execute(
+            "SELECT 1 FROM eligibility_appeals WHERE college_id = ? AND student_id = ? AND drive_id = ? AND status = 'PENDING'",
+            (college_id, student["id"], drive_id),
+        ).fetchone():
+            raise HTTPException(status_code=409, detail="You already have a review request pending for this drive.")
         appeal_id = f"app-{secrets.token_hex(4)}"
         now = datetime.now(timezone.utc).isoformat()
         conn.execute(
@@ -905,8 +970,8 @@ def submit_appeal(
             (appeal_id, college_id, student["id"], drive_id, body.reason, now),
         )
         conn.execute(
-            "INSERT INTO hitl_approvals (id, college_id, category, title, driver_text, recommendation, reviewer_initials, status, created_at) VALUES (?, ?, 'APPEAL', ?, ?, ?, 'TP', 'PENDING', ?)",
-            (f"hitl-{secrets.token_hex(4)}", college_id, f"Student Appeal for {drive['company_name']}", body.reason, "Review verified skill graph against cutoff", now),
+            "INSERT INTO hitl_approvals (id, college_id, category, title, driver_text, recommendation, reviewer_initials, status, appeal_id, created_at) VALUES (?, ?, 'APPEAL', ?, ?, ?, 'TP', 'PENDING', ?, ?)",
+            (f"hitl-{secrets.token_hex(4)}", college_id, f"Student Appeal for {drive['company_name']}", body.reason, "Review verified skill graph against cutoff", appeal_id, now),
         )
         db.append_ledger(conn, college_id, "ELIGIBILITY_APPEAL_SUBMITTED", claims["user_id"], {"drive_id": drive_id, "appeal_id": appeal_id})
     return {"appeal_id": appeal_id, "status": "PENDING"}
@@ -1184,10 +1249,15 @@ def request_college_transfer(
 def tp_dashboard(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN"))) -> dict[str, Any]:
     college_id = claims["college_id"]
     with db.get_conn() as conn:
-        hitls = [dict(r) for r in conn.execute("SELECT * FROM hitl_approvals WHERE college_id = ? ORDER BY created_at DESC", (college_id,)).fetchall()]
+        hitls = [{**dict(r), "people": json.loads(r["payload_json"] or "{}").get("people", [])} for r in conn.execute("SELECT * FROM hitl_approvals WHERE college_id = ? ORDER BY created_at DESC", (college_id,)).fetchall()]
         drives = [dict(r) for r in conn.execute("SELECT id, company_name, role_title, slot_date, status, requirements_json FROM placement_drives WHERE college_id = ?", (college_id,)).fetchall()]
         students = [dict(r) for r in conn.execute("SELECT id, branch FROM student_profiles WHERE college_id = ?", (college_id,)).fetchall()]
         skills = [dict(r) for r in conn.execute("SELECT student_id, skill, status FROM skill_verifications WHERE college_id = ?", (college_id,)).fetchall()]
+        stages: dict[str, dict[str, int]] = {}
+        for r in conn.execute("SELECT drive_id, status, COUNT(*) AS n FROM drive_applications WHERE college_id = ? GROUP BY drive_id, status", (college_id,)).fetchall():
+            row = stages.setdefault(r["drive_id"], {"total": 0})
+            row[r["status"]] = r["n"]
+            row["total"] += r["n"]
         ledger = [
             {**dict(r), "payload": json.loads(r["payload_json"])}
             for r in conn.execute("SELECT * FROM ledger_records WHERE college_id = ? ORDER BY block_index DESC LIMIT 10", (college_id,)).fetchall()
@@ -1232,7 +1302,7 @@ def tp_dashboard(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "
                 })
 
     fairness = engines.compute_fairness_audit([])
-    clean_drives = [{k: v for k, v in d.items() if k != "requirements_json"} for d in drives]
+    clean_drives = [{**{k: v for k, v in d.items() if k != "requirements_json"}, "stages": stages.get(d["id"], {"total": 0})} for d in drives]
 
     return {
         "college_id": college_id,
@@ -1242,6 +1312,9 @@ def tp_dashboard(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "
             "placement_rate_pct": 0.0,
             "verified_skill_coverage_pct": verified_cov_pct,
             "gap_closure_rate_pct": 0.0,
+            "total_applications": sum(s["total"] for s in stages.values()),
+            "interviewing": sum(s.get("INTERVIEWING", 0) for s in stages.values()),
+            "offers": sum(s.get("OFFERED", 0) for s in stages.values()),
             "pending_hitl_count": sum(1 for h in hitls if h["status"] == "PENDING"),
         },
         "hitl_queue": hitls,
@@ -1287,9 +1360,27 @@ def decide_hitl(
         row = conn.execute("SELECT * FROM hitl_approvals WHERE id = ? AND college_id = ?", (hitl_id, college_id)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="HITL item not found in your college tenant.")
+        if row["status"] != "PENDING":
+            raise HTTPException(status_code=409, detail="This has already been decided.")
+        is_agent_draft = row["category"] in agent.AGENT_CATEGORIES
+        if is_agent_draft and body.decision != "DISMISSED" and body.student_ids is not None and not body.student_ids:
+            raise HTTPException(status_code=400, detail="Pick at least one person, or dismiss the draft.")
         conn.execute("UPDATE hitl_approvals SET status = ? WHERE id = ? AND college_id = ?", (body.decision, hitl_id, college_id))
+        if row["appeal_id"]:
+            conn.execute(
+                "UPDATE eligibility_appeals SET status = ? WHERE id = ? AND college_id = ?",
+                (body.decision, row["appeal_id"], college_id),
+            )
         db.append_ledger(conn, college_id, "HITL_DECISION", claims["user_id"], {"hitl_id": hitl_id, "decision": body.decision})
-    return {"id": hitl_id, "status": body.decision}
+        result = agent.execute(conn, college_id, claims["user_id"], row, body.student_ids) if is_agent_draft and body.decision != "DISMISSED" else {}
+    return {"id": hitl_id, "status": body.decision, **result}
+
+
+@app.post("/api/tp/agent/run")
+def run_placement_agent(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN"))) -> dict[str, Any]:
+    """Draft shortlists, interview times and training for approval. Nothing is carried out here."""
+    with db.get_conn() as conn:
+        return agent.run(conn, claims["college_id"], claims["user_id"])
 
 
 @app.get("/api/tp/naac-export")
@@ -1460,7 +1551,7 @@ def get_tp_calendar(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER"
 def tp_mock_drive_reports(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN"))) -> dict[str, Any]:
     college_id = claims["college_id"]
     with db.get_conn() as conn:
-        rows = [dict(r) for r in conn.execute("SELECT id, student_id, target_role, round1_score, round2_score, round3_score, total_score, created_at FROM mock_attempts WHERE college_id = ? ORDER BY created_at DESC LIMIT 100", (college_id,)).fetchall()]
+        rows = [dict(r) for r in conn.execute("SELECT id, student_id, json_extract(report_json, '$.target_role') AS target_role, round1_aptitude AS round1_score, round2_coding AS round2_score, round3_interview AS round3_score, round1_aptitude + round2_coding + round3_interview AS total_score, created_at FROM mock_attempts WHERE college_id = ? ORDER BY created_at DESC LIMIT 100", (college_id,)).fetchall()]
     return {"reports": rows}
 
 
@@ -1596,6 +1687,10 @@ def recruiter_candidates(
             (college_id,),
         ).fetchone()
         reqs = json.loads(drive_rows["requirements_json"]) if drive_rows else []
+        drive_reqs = {
+            r["id"]: json.loads(r["requirements_json"] or "[]")
+            for r in conn.execute("SELECT id, requirements_json FROM placement_drives WHERE college_id = ?", (college_id,)).fetchall()
+        }
         cards = []
         for s in students:
             rows = conn.execute(
@@ -1609,11 +1704,9 @@ def recruiter_candidates(
                     (college_id, s["id"]),
                 ).fetchall()
             ]
-            smap = {
-                r["skill"]: {"status": r["status"], "level": r["level"], "tier": r["evidence_tier"]}
-                for r in rows
-                if not verified_only or r["status"] in ("VERIFIED", "ASSESSED")
-            }
+            smap = engines.build_skill_map([
+                r for r in rows if not verified_only or r["status"] in ("VERIFIED", "ASSESSED")
+            ])
             match = engines.compute_two_part_match(smap, reqs)
             sd = dict(s)
             cards.append({
@@ -1635,6 +1728,7 @@ def recruiter_candidates(
                 "applied_drives": apps,
                 "verified_skills": [dict(r) for r in rows if r["status"] in ("VERIFIED", "ASSESSED")],
                 "match": match,
+                "drive_matches": {did: engines.compute_two_part_match(smap, r)["verified_match_pct"] for did, r in drive_reqs.items()},
             })
         return {"college_id": college_id, "candidates": cards}
 
@@ -1858,6 +1952,8 @@ def invite_recruiter_member(
     if not email or "@" not in email:
         raise HTTPException(status_code=400, detail="Valid email is required.")
     uid = f"usr-{secrets.token_hex(4)}"
+    # A recruiter cannot approve colleagues on the college's behalf
+    mem_status = "ACTIVE" if claims["role"] == "COLLEGE_ADMIN" else "PENDING_VERIFICATION"
     with db.get_conn() as conn:
         if conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone():
             raise HTTPException(status_code=409, detail="Email already registered.")
@@ -1866,11 +1962,11 @@ def invite_recruiter_member(
             (uid, email, full_name, db.hash_password("RecruiterInvite#2026")),
         )
         conn.execute(
-            "INSERT INTO memberships (id, user_id, college_id, role, status) VALUES (?, ?, ?, 'RECRUITER', 'ACTIVE')",
-            (f"mem-{secrets.token_hex(4)}", uid, college_id),
+            "INSERT INTO memberships (id, user_id, college_id, role, status) VALUES (?, ?, ?, 'RECRUITER', ?)",
+            (f"mem-{secrets.token_hex(4)}", uid, college_id, mem_status),
         )
         db.append_ledger(conn, college_id, "RECRUITER_TEAM_INVITED", claims["user_id"], {"member_id": uid})
-    return {"id": uid, "email": email, "role": "RECRUITER", "status": "ACTIVE"}
+    return {"id": uid, "email": email, "role": "RECRUITER", "status": mem_status}
 
 
 @app.get("/api/evaluator/queue")
@@ -1889,7 +1985,14 @@ def evaluator_queue(claims: dict[str, Any] = Depends(_require_roles("EVALUATOR",
             """,
             (college_id, claims["user_id"], claims["role"]),
         ).fetchall()
-    return {"college_id": college_id, "queue": [dict(r) for r in rows]}
+        queue = []
+        for r in rows:
+            item = {**dict(r), "has_evidence": _has_attached_evidence(conn, r), "evidence_download_url": ""}
+            if r["evidence_file_id"] and item["has_evidence"]:
+                signed = db.sign_file_url(r["evidence_file_id"], college_id, ttl_seconds=900)
+                item["evidence_download_url"] = f"/api/files/download?file_id={signed['file_id']}&expires={signed['expires']}&sig={signed['sig']}"
+            queue.append(item)
+    return {"college_id": college_id, "queue": queue}
 
 
 @app.post("/api/evaluator/review/{verification_id}")
@@ -1909,11 +2012,18 @@ def submit_evaluator_review(
             raise HTTPException(status_code=404, detail="Verification item not found in this tenant.")
         if row["assigned_evaluator_id"] and row["assigned_evaluator_id"] != claims["user_id"]:
             raise HTTPException(status_code=403, detail="Verification item is assigned to another evaluator.")
+        if body.decision == "VERIFIED" and not _has_attached_evidence(conn, row):
+            raise HTTPException(status_code=409, detail="Cannot verify a skill with no evidence attached. Request more evidence instead.")
         conf = 0.95 if body.decision == "VERIFIED" else 0.55
         conn.execute(
             "UPDATE skill_verifications SET status = ?, level = ?, confidence = ?, evaluator_name = ?, updated_at = ? WHERE id = ? AND college_id = ?",
             (body.decision, body.level, conf, claims["full_name"], now, verification_id, college_id),
         )
+        if row["source_course_id"] and body.decision == "VERIFIED":
+            conn.execute(
+                "UPDATE course_enrollments SET course_completed = 1, skill_proof_verified = 1, progress_pct = 100.0 WHERE college_id = ? AND course_id = ? AND student_id = ?",
+                (college_id, row["source_course_id"], row["student_id"]),
+            )
         db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "EVALUATOR_REVIEW", verification_id, {"decision": body.decision, "level": body.level}, claims.get("client_ip", ""))
         db.append_ledger(
             conn,
@@ -2097,13 +2207,26 @@ def update_user_settings(body: dict[str, Any], claims: dict[str, Any] = Depends(
 def switch_workspace(body: dict[str, Any], claims: dict[str, Any] = Depends(_require_auth)) -> dict[str, Any]:
     target_college = str(body.get("college_id", "")).strip()
     with db.get_conn() as conn:
-        mem = conn.execute("SELECT role FROM memberships WHERE user_id = ? AND college_id = ? AND status = 'ACTIVE'", (claims["user_id"], target_college)).fetchone()
+        mem = conn.execute(
+            "SELECT m.role, c.name AS college_name FROM memberships m JOIN colleges c ON c.id = m.college_id WHERE m.user_id = ? AND m.college_id = ? AND m.status = 'ACTIVE'",
+            (claims["user_id"], target_college),
+        ).fetchone()
         if not mem:
             raise HTTPException(status_code=403, detail="No active membership for requested workspace.")
-        sid = f"ses-{secrets.token_hex(6)}"
-        now = datetime.now(timezone.utc).isoformat()
-        conn.execute("INSERT INTO sessions (id, user_id, college_id, role, revoked, created_at) VALUES (?, ?, ?, ?, 0, ?)", (sid, claims["user_id"], target_college, mem["role"], now))
-    token = db.create_token({"session_id": sid, "user_id": claims["user_id"], "college_id": target_college, "role": mem["role"], "email": claims["email"], "full_name": claims["full_name"]})
+        if mem["role"] in db.PRIVILEGED_ROLES and claims["role"] not in db.PRIVILEGED_ROLES:
+            raise HTTPException(status_code=403, detail="Sign in again with MFA to open this workspace.")
+        token = _issue_session_token(
+            conn,
+            {
+                "user_id": claims["user_id"],
+                "email": claims["email"],
+                "full_name": claims["full_name"],
+                "college_id": target_college,
+                "college_name": mem["college_name"],
+                "role": mem["role"],
+                "mfa_pending": False,
+            },
+        )
     return {"access_token": token, "college_id": target_college, "role": mem["role"]}
 
 
@@ -2336,37 +2459,38 @@ def submit_course_capstone(
 ) -> dict[str, Any]:
     college_id = claims["college_id"]
     submission_text = str(body.get("submission_text", "")).strip()
-    if len(submission_text) < 10:
-        raise HTTPException(status_code=400, detail="Please provide at least 10 characters describing your capstone solution.")
+    link = next((u.rstrip(".,;:!?)]}'\"") for u in re.findall(r"https?://\S+", submission_text)), "")
+    if not _is_web_link(link):
+        raise HTTPException(status_code=400, detail="Include a link to your capstone work (for example, its GitHub repository).")
     now = datetime.now(timezone.utc).isoformat()
-    score_pct = 85.0 if len(submission_text) >= 20 else 72.0
-    passed = score_pct >= 70.0
     with db.get_conn() as conn:
         stu = conn.execute("SELECT id FROM student_profiles WHERE user_id = ? AND college_id = ?", (claims["user_id"], college_id)).fetchone()
-        course = conn.execute("SELECT * FROM courses WHERE id = ?", (course_id,)).fetchone()
+        course = conn.execute("SELECT * FROM courses WHERE id = ? AND (college_id = '' OR college_id = ?)", (course_id, college_id)).fetchone()
         if not stu or not course:
             raise HTTPException(status_code=404, detail="Student or course not found.")
+        if conn.execute(
+            "SELECT 1 FROM skill_verifications WHERE college_id = ? AND student_id = ? AND source_course_id = ? AND status = 'EVIDENCE_SUBMITTED'",
+            (college_id, stu["id"], course_id),
+        ).fetchone():
+            raise HTTPException(status_code=409, detail="Your capstone is already waiting for faculty review.")
         cid_sub = f"cap-{secrets.token_hex(4)}"
+        # Text cannot be graded automatically, so the capstone stays unscored until faculty review it
         conn.execute(
-            "INSERT INTO capstone_submissions (id, college_id, course_id, student_id, submission_text, score_pct, passed, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (cid_sub, college_id, course_id, stu["id"], submission_text, score_pct, 1 if passed else 0, now),
+            "INSERT INTO capstone_submissions (id, college_id, course_id, student_id, submission_text, score_pct, passed, created_at) VALUES (?, ?, ?, ?, ?, 0, 0, ?)",
+            (cid_sub, college_id, course_id, stu["id"], submission_text, now),
         )
-        if passed:
-            conn.execute(
-                "UPDATE course_enrollments SET course_completed = 1, skill_proof_verified = 1, progress_pct = 100.0 WHERE college_id = ? AND course_id = ? AND student_id = ?",
-                (college_id, course_id, stu["id"]),
-            )
-            sv_id = f"sk-{secrets.token_hex(4)}"
-            conn.execute(
-                """
-                INSERT INTO skill_verifications
-                (id, college_id, student_id, skill, esco_code, level, status, evidence_tier, confidence, evidence_summary, evaluator_name, assigned_evaluator_id, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, 'ASSESSED', 'LAB_SUBMISSION', 0.90, ?, 'Capstone Auto-Grader', '', ?)
-                """,
-                (sv_id, college_id, stu["id"], course["target_skill"], f"ESCO-{course['target_skill'][:3].upper()}", course["target_level"], f"Passed {course['title']} Capstone ({score_pct}%)", now),
-            )
-            db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "CAPSTONE_SKILL_ASSESSED", sv_id, {"course_id": course_id, "score_pct": score_pct}, claims.get("client_ip", ""))
-    return {"id": cid_sub, "score_pct": score_pct, "passed": passed, "skill_graph_updated": passed, "target_skill": course["target_skill"]}
+        sv_id = f"sk-{secrets.token_hex(4)}"
+        conn.execute(
+            """
+            INSERT INTO skill_verifications
+            (id, college_id, student_id, skill, esco_code, level, status, evidence_tier, confidence, evidence_summary, evidence_url, source_course_id, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, 'EVIDENCE_SUBMITTED', 'LAB_SUBMISSION', 0.7, ?, ?, ?, ?)
+            """,
+            (sv_id, college_id, stu["id"], course["target_skill"], f"ESCO-{course['target_skill'][:3].upper()}", course["target_level"], f"Capstone for {course['title']}: {submission_text[:300]}", link, course_id, now),
+        )
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "CAPSTONE_SUBMITTED", sv_id, {"course_id": course_id}, claims.get("client_ip", ""))
+        db.append_ledger(conn, college_id, "CAPSTONE_SUBMITTED", claims["user_id"], {"skill_id": sv_id, "course_id": course_id})
+    return {"id": cid_sub, "skill_id": sv_id, "status": "EVIDENCE_SUBMITTED", "target_skill": course["target_skill"]}
 
 
 @app.post("/api/tp/courses")
@@ -2457,7 +2581,7 @@ def college_admin_overview(claims: dict[str, Any] = Depends(_require_roles("COLL
                 "applications_count": app_cnt,
             })
 
-        # 2. Verify & Validate Student, College Faculty (EVALUATOR), T&P Officer (TP_OFFICER)
+        # 2. Verify & Validate Student, College Faculty (EVALUATOR), T&P Officer (TP_OFFICER), Recruiter
         members = [
             dict(r)
             for r in conn.execute(
@@ -2465,7 +2589,7 @@ def college_admin_overview(claims: dict[str, Any] = Depends(_require_roles("COLL
                 SELECT m.id AS membership_id, m.user_id, m.role, m.status, u.full_name, u.email
                 FROM memberships m
                 JOIN users u ON u.id = m.user_id
-                WHERE m.college_id = ? AND m.role IN ('STUDENT', 'EVALUATOR', 'TP_OFFICER')
+                WHERE m.college_id = ? AND m.role IN ('STUDENT', 'EVALUATOR', 'TP_OFFICER', 'RECRUITER')
                 ORDER BY m.role ASC, u.full_name ASC
                 """,
                 (college_id,),
@@ -2804,7 +2928,7 @@ def _finalize_exam_attempt(
             """
             INSERT INTO skill_verifications
             (id, college_id, student_id, skill, esco_code, level, status, evidence_tier, confidence, evidence_summary, evaluator_name, assigned_evaluator_id, updated_at)
-            VALUES (?, ?, ?, ?, ?, 4.0, 'ASSESSED', 'LIVE_CODING', 0.92, ?, 'VERVE ExamGuard', '', ?)
+            VALUES (?, ?, ?, ?, ?, 4.0, 'ASSESSED', 'MCQ_ASSESSED', 0.92, ?, 'VERVE ExamGuard', '', ?)
             """,
             (sv_id, college_id, attempt_row["student_id"], assessment["target_skill"], f"ESCO-{assessment['target_skill'][:3].upper()}", f"Passed {assessment['title']} ({score_pct}%)", now),
         )

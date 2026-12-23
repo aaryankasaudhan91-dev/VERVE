@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { verveApi as api } from "../api/client";
+import { Avatar, Meter, SkillLevel, StatusPill, evidenceLabel, isProven, statusLabel } from "./ui";
 
 type RecruiterSubRoute = "dashboard" | "roles" | "candidates" | "pipeline" | "profile" | "settings";
 
@@ -18,11 +19,11 @@ const RETRO_TAGS = [
 ];
 
 const PIPELINE_COLUMNS = [
-  { key: "ELIGIBLE", label: "Eligible", border: "border-t-slate-400", pill: "bg-slate-200 text-slate-800" },
-  { key: "SHORTLISTED", label: "Shortlisted", border: "border-t-[#0F766E]", pill: "bg-emerald-100 text-emerald-800" },
-  { key: "INTERVIEWING", label: "Interviewing", border: "border-t-[#4338CA]", pill: "bg-indigo-100 text-indigo-800" },
-  { key: "OFFERED", label: "Offered", border: "border-t-[#059669]", pill: "bg-green-100 text-green-800" },
-  { key: "DECLINED", label: "Declined", border: "border-t-[#BE123C]", pill: "bg-rose-100 text-rose-800" },
+  { key: "ELIGIBLE", label: "Eligible" },
+  { key: "SHORTLISTED", label: "Shortlisted" },
+  { key: "INTERVIEWING", label: "Interviewing" },
+  { key: "OFFERED", label: "Offered" },
+  { key: "DECLINED", label: "Declined" },
 ];
 
 export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeTab, onSelectTab }) => {
@@ -133,7 +134,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
     const drv = activeDrive?.id;
     if (!drv) return;
     await api.updateDriveStage(token, drv, studentId, stage);
-    setStatusMsg(`Moved candidate to ${stage} (logged to audit trail).`);
+    setStatusMsg(`Moved to ${statusLabel(stage).toLowerCase()} and recorded.`);
     await loadAll();
   };
 
@@ -143,10 +144,10 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
       drive_id: drv,
       student_id: studentId,
       round_name: "Technical Round 1",
-      scheduled_at: "2026-12-05T10:00:00Z",
+      scheduled_at: `${activeDrive?.slot_date || new Date().toISOString().slice(0, 10)}T10:00:00Z`,
     });
     await api.updateDriveStage(token, drv, studentId, "INTERVIEWING");
-    setStatusMsg("Interview scheduled & stage moved to INTERVIEWING.");
+    setStatusMsg("Interview scheduled.");
     await loadAll();
   };
 
@@ -156,10 +157,10 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
       drive_id: drv,
       student_id: studentId,
       role_title: activeDrive?.role_title || "Backend Developer",
-      ctc_lpa: 14.5,
+      ctc_lpa: activeDrive?.ctc_lpa || 14.5,
     });
     await api.updateDriveStage(token, drv, studentId, "OFFERED");
-    setStatusMsg("Offer issued (14.5 LPA) & logged.");
+    setStatusMsg(`Offer issued (${activeDrive?.ctc_lpa || 14.5} LPA) and recorded.`);
     await loadAll();
   };
 
@@ -170,7 +171,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
     await api.updateDriveStage(token, drv, retroCandidate.student_id, "DECLINED");
     setRetroCandidate(null);
     setSelectedRetroTags([]);
-    setStatusMsg("Post-Drive Retro saved & fed back into T&P Cohort Analytics.");
+    setStatusMsg("Feedback saved.");
     await loadAll();
   };
 
@@ -195,20 +196,9 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
     onSelectTab("dashboard");
   };
 
-  const initials = (name: string) =>
-    (name || "ST")
-      .split(" ")
-      .map((p) => p[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase();
-
-  const statusChipClass = (status: string) => {
-    if (status === "VERIFIED") return "bg-[#ECFDF5] text-[#065F46] border-emerald-200";
-    if (status === "ASSESSED") return "bg-indigo-50 text-indigo-700 border-indigo-200";
-    if (status === "EXPIRED") return "bg-amber-50 text-amber-700 border-amber-200";
-    return "bg-slate-100 text-slate-700 border-slate-200";
-  };
+  const matchFor = (c: any): number => Math.round(c.drive_matches?.[activeDrive?.id] ?? 0);
+  const driveRules = JSON.parse(activeDrive?.rules_json || "{}");
+  const nameOf = (c: any) => (blindMode ? `Candidate ${c.roll_number}` : c.full_name);
 
   return (
     <div className="space-y-5">
@@ -220,69 +210,62 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
       )}
 
       {activeTab === "dashboard" && (
-        <div className="space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="spatial-card p-5 shadow-sm">
-              <div className="text-sm font-semibold uppercase text-slate-500">Active Drives</div>
-              <div className="text-3xl font-bold text-slate-900 mt-1">{drivesData.drives.length}</div>
+        <div className="bento">
+          <section className="tile tile-ink c5 flex flex-col justify-between gap-8">
+            <div>
+              <h1 className="font-bold text-2xl leading-tight">{activeDrive?.role_title || "Post your first job"}</h1>
+              <p className="text-sm text-white/80 mt-1">{activeDrive ? `${activeDrive.company_name}, ${activeDrive.slot_date}` : "Your college contact approves it before students can apply."}</p>
             </div>
-            <div className="spatial-card p-5 shadow-sm">
-              <div className="text-sm font-semibold uppercase text-slate-500">Eligible Candidates</div>
-              <div className="text-3xl font-bold text-[#0F766E] mt-1">{candidates.length}</div>
-            </div>
-            <div className="spatial-card p-5 shadow-sm">
-              <div className="text-sm font-semibold uppercase text-slate-500">Shortlisted</div>
-              <div className="text-3xl font-bold text-[#4338CA] mt-1">{shortlistedCount}</div>
-            </div>
-            <div className="spatial-card p-5 shadow-sm">
-              <div className="text-sm font-semibold uppercase text-slate-500">Offers Issued</div>
-              <div className="text-3xl font-bold text-emerald-700 mt-1">{offeredCount || drivesData.offers.length}</div>
-            </div>
-          </div>
+            <button onClick={() => onSelectTab(activeDrive ? "pipeline" : "roles")} className="btn btn-light self-start">{activeDrive ? "Open pipeline" : "Post a job"}</button>
+          </section>
+          <section className="tile c3 half-sm flex flex-col justify-between gap-6">
+            <h2 className="font-semibold text-[var(--verve-text-muted)]">Students you can view</h2>
+            <div className="figure">{candidates.length}</div>
+          </section>
+          <section className="tile c2 half-sm flex flex-col justify-between gap-6">
+            <h2 className="font-semibold text-[var(--verve-text-muted)]">Shortlisted</h2>
+            <div className="figure">{shortlistedCount}</div>
+          </section>
+          <section className="tile c2 half-sm flex flex-col justify-between gap-6">
+            <h2 className="font-semibold text-[var(--verve-text-muted)]">Offers</h2>
+            <div className="figure">{offeredCount || drivesData.offers.length}</div>
+          </section>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div className="lg:col-span-6 spatial-card p-5 shadow-sm space-y-3">
-              <h3 className="font-bold text-slate-900">Active Campus Drives</h3>
-              {drivesData.drives.map((d) => (
-                <div key={d.id} className="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between">
-                  <div>
-                    <div className="font-semibold text-sm text-slate-900">{d.role_title} — {d.company_name}</div>
-                    <div className="text-sm text-slate-500">Slot: {d.slot_date} · Status: {d.status}</div>
-                  </div>
-                  <button
-                    onClick={() => { setSelectedDriveId(d.id); onSelectTab("pipeline"); }}
-                    className="px-3 py-1.5 text-sm font-semibold rounded-lg bg-[#0F766E] text-white hover:bg-emerald-800"
-                  >
-                    Open Pipeline
-                  </button>
+          <section className="tile c7 space-y-3">
+            <h2 className="font-bold text-xl">Your campus drives</h2>
+            {drivesData.drives.map((d) => (
+              <div key={d.id} className="well flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2.5"><span className="font-bold">{d.role_title}</span><StatusPill status={d.status} /></div>
+                  <div className="text-sm text-[var(--verve-text-muted)] mt-0.5">{d.company_name}, {d.slot_date}</div>
                 </div>
-              ))}
-            </div>
-            <div className="lg:col-span-6 spatial-card p-5 shadow-sm space-y-3">
-              <h3 className="font-bold text-slate-900">Upcoming Interviews</h3>
-              {drivesData.interviews.length === 0 ? (
-                <p className="text-sm text-slate-500">No interviews scheduled yet. Schedule one from Talent Discovery or Drive Pipeline.</p>
-              ) : (
-                drivesData.interviews.map((iv) => (
-                  <div key={iv.id} className="p-3 rounded-xl border border-slate-200 text-sm">
-                    <div className="font-semibold text-slate-900">{iv.round_name} · {candidateMap[iv.student_id]?.full_name || iv.student_id}</div>
-                    <div className="text-slate-500">{iv.scheduled_at} · {iv.status}</div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
+                <button onClick={() => { setSelectedDriveId(d.id); onSelectTab("pipeline"); }} className="btn btn-quiet !py-2">Pipeline</button>
+              </div>
+            ))}
+          </section>
+          <section className="tile c5 space-y-3">
+            <h2 className="font-bold text-xl">Upcoming interviews</h2>
+            {drivesData.interviews.length === 0 ? (
+              <p className="text-sm text-[var(--verve-text-muted)]">None yet. Shortlist someone in the pipeline, then set up an interview.</p>
+            ) : (
+              drivesData.interviews.map((iv) => (
+                <div key={iv.id} className="well text-sm">
+                  <div className="font-bold">{candidateMap[iv.student_id] ? nameOf(candidateMap[iv.student_id]) : iv.student_id}</div>
+                  <div className="text-[var(--verve-text-muted)] mt-0.5">{iv.round_name}, {String(iv.scheduled_at).slice(0, 10)}</div>
+                </div>
+              ))
+            )}
+          </section>
         </div>
       )}
 
       {activeTab === "roles" && (
-        <form onSubmit={handleCreateRole} className="spatial-card p-6 max-w-4xl space-y-5 shadow-sm">
+        <form onSubmit={handleCreateRole} className="spatial-card p-6 space-y-5 shadow-sm">
           <div className="flex items-center justify-between border-b border-slate-200 pb-3">
             <div>
-              <h3 className="font-bold text-xl text-slate-900">Role & Requirement Builder</h3>
-              <p className="text-sm text-slate-500">Define deterministic eligibility rules, required verified skills, and job description.</p>
+              <h3 className="font-bold text-xl text-slate-900">Post a job</h3>
+              <p className="text-sm text-slate-500">The placement officer approves it before students can apply.</p>
             </div>
-            <span className="px-3 py-1 rounded-full bg-emerald-50 text-[#0F766E] text-xs font-bold border border-emerald-200">Rule v1.0</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
@@ -314,7 +297,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
               <input type="number" step="0.5" value={roleCtc} onChange={(e) => setRoleCtc(parseFloat(e.target.value) || 0)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
             </div>
             <div className="md:col-span-3">
-              <label className="block text-sm font-semibold text-slate-700 mb-1">Primary Required Verified Skill</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Skill they must prove</label>
               <input value={reqSkill} onChange={(e) => setReqSkill(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
             </div>
             <div className="md:col-span-3">
@@ -329,8 +312,8 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
             </div>
           </div>
           <div className="flex justify-end">
-            <button type="submit" className="px-5 py-2.5 rounded-xl bg-[#0F766E] text-white text-sm font-semibold hover:bg-emerald-800 shadow-sm">
-              Publish Job Role
+            <button type="submit" className="px-5 py-2.5 rounded-xl bg-[var(--verve-primary)] text-white text-sm font-semibold hover:bg-[var(--verve-primary-hover)] shadow-sm">
+              Send for approval
             </button>
           </div>
         </form>
@@ -371,9 +354,9 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
             </div>
             <button
               onClick={() => setBlindMode(!blindMode)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-semibold border ${blindMode ? "bg-[#4338CA] text-white border-[#4338CA]" : "bg-white text-slate-700 border-slate-300"}`}
+              className={`px-3 py-1.5 rounded-lg text-sm font-semibold border ${blindMode ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-300"}`}
             >
-              {blindMode ? "Skills-First Blind Mode: ON" : "Skills-First Blind Mode: OFF"}
+              {blindMode ? "Names hidden" : "Hide names"}
             </button>
           </div>
 
@@ -382,86 +365,46 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
               <button
                 key={sk}
                 onClick={() => setSkillFilter(sk)}
-                className={`px-3 py-1 rounded-lg text-sm font-semibold border ${skillFilter === sk ? "bg-[#0F766E] text-white border-[#0F766E]" : "bg-white text-slate-700 border-slate-200"}`}
+                className={`px-3 py-1 rounded-lg text-sm font-semibold border ${skillFilter === sk ? "bg-[var(--verve-primary)] text-white border-[var(--verve-primary)]" : "bg-white text-slate-700 border-slate-200"}`}
               >
                 {sk}
               </button>
             ))}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredCandidates.map((c) => {
-              const verifiedPct = Math.round((c.match?.verified_match_score ?? 0.82) * 100);
-              const totalSkills = (c.verified_skills || []).length;
-              const provenCount = (c.verified_skills || []).filter((s: any) => s.status === "VERIFIED" || s.status === "ASSESSED").length;
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[...filteredCandidates].sort((a, b) => matchFor(b) - matchFor(a)).map((c) => {
+              const pct = matchFor(c);
               return (
-                <div key={c.student_id} className="rounded-2xl overflow-hidden bg-slate-950 text-white shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between border border-slate-800">
-                  {/* Portrait / Visual Gradient Header */}
-                  <div className="relative h-44 bg-slate-900 overflow-hidden flex items-center justify-center">
-                    {blindMode ? (
-                      <div className="w-20 h-20 rounded-full bg-white/15 backdrop-blur-md border border-white/30 flex items-center justify-center text-2xl font-bold tracking-wider text-white shadow-lg">
-                        ID
-                      </div>
-                    ) : (
-                      <img
-                        src={`https://api.dicebear.com/9.x/notionists/svg?seed=${encodeURIComponent(c.full_name || c.student_id)}&backgroundColor=b6e3f4,c0aede,d1d4f9`}
-                        alt={c.full_name}
-                        className="w-full h-full object-cover object-top scale-105"
-                      />
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
-                    <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-slate-950/70 backdrop-blur-md border border-emerald-400/40 text-emerald-300 text-xs font-bold">
-                      {verifiedPct}% Match · {provenCount}/{Math.max(1, totalSkills)} Proven
-                    </span>
-                  </div>
-
-                  {/* Card Body */}
-                  <div className="p-5 pt-2 flex-1 flex flex-col justify-between space-y-4">
-                    <div className="space-y-3">
-                      <p className="text-sm font-medium text-slate-100 leading-relaxed">
-                        “{(c.verified_skills?.[0]?.evidence_summary) || "Verified academic & coding evidence on file."}”
-                      </p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {(c.verified_skills || []).slice(0, 3).map((s: any) => (
-                          <span key={s.id} className="px-2 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-semibold text-emerald-300">
-                            {s.skill} · {s.status}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="pt-3 border-t border-white/15 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <div className="font-semibold text-sm text-white">
-                            — {blindMode ? `Candidate #${c.roll_number}` : c.full_name}
-                          </div>
-                          <div className="text-xs text-rose-300/90 font-medium">
-                            {c.branch} · Adm {c.admission_year || 2022} · CGPA {c.cgpa} {c.college_name ? `· ${c.college_name}` : ""}
-                          </div>
-                        </div>
-                        <button onClick={() => setDrawerCandidate(c)} className="text-xs font-semibold text-emerald-400 hover:underline">
-                          View Proof →
-                        </button>
-                      </div>
-
-                      <div className="flex flex-wrap gap-1.5">
-                        <button onClick={() => handleStageChange(c.student_id, "SHORTLISTED")} className="px-2.5 py-1 rounded-lg bg-[#0F766E] text-white text-xs font-semibold hover:bg-emerald-600">
-                          Shortlist
-                        </button>
-                        <button onClick={() => handleScheduleInterview(c.student_id)} className="px-2.5 py-1 rounded-lg bg-[#4338CA] text-white text-xs font-semibold hover:bg-indigo-600">
-                          Interview
-                        </button>
-                        <button onClick={() => handleIssueOffer(c.student_id)} className="px-2.5 py-1 rounded-lg border border-emerald-500/60 text-emerald-300 text-xs font-semibold hover:bg-emerald-500/10">
-                          Offer
-                        </button>
-                        <button onClick={() => setRetroCandidate(c)} className="px-2.5 py-1 rounded-lg border border-rose-500/60 text-rose-300 text-xs font-semibold hover:bg-rose-500/10">
-                          Decline
-                        </button>
-                      </div>
+                <article key={c.student_id} className="tile flex flex-col gap-5">
+                  <div className="flex items-center gap-3">
+                    <Avatar name={blindMode ? "#" : c.full_name} className="w-12 h-12" />
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-lg leading-tight truncate">{nameOf(c)}</h3>
+                      <p className="text-sm text-[var(--verve-text-muted)]">{c.branch}, CGPA {c.cgpa}</p>
                     </div>
                   </div>
-                </div>
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm"><span>Match for this job</span><span className="font-bold">{pct}%</span></div>
+                    <Meter value={pct} label="Match for this job" />
+                  </div>
+                  <ul className="flex-1 space-y-3">
+                    {(c.verified_skills || []).slice(0, 3).map((s: any) => (
+                      <li key={s.id} className="space-y-1.5">
+                        <div className="flex justify-between gap-3 text-sm"><span className="font-semibold">{s.skill}</span><span className="text-[var(--verve-text-muted)]">{evidenceLabel(s.evidence_tier)}</span></div>
+                        <SkillLevel level={s.level} proven={isProven(s)} />
+                      </li>
+                    ))}
+                    {(c.verified_skills || []).length === 0 && <li className="text-sm text-[var(--verve-text-muted)]">No proven skills yet.</li>}
+                  </ul>
+                  <div className="flex flex-wrap items-center gap-1.5 pt-4 border-t border-[var(--verve-border)]">
+                    <button onClick={() => handleStageChange(c.student_id, "SHORTLISTED")} className="btn btn-primary !py-1.5 !px-2.5">Shortlist</button>
+                    <button onClick={() => setDrawerCandidate(c)} className="btn btn-quiet !py-1.5 !px-2.5">Evidence</button>
+                    <button onClick={() => handleScheduleInterview(c.student_id)} className="px-1 py-1.5 text-sm font-semibold text-indigo-600 hover:underline">Interview</button>
+                    <button onClick={() => handleIssueOffer(c.student_id)} className="px-1 py-1.5 text-sm font-semibold text-indigo-600 hover:underline">Offer</button>
+                    <button onClick={() => setRetroCandidate(c)} className="px-1 py-1.5 text-sm font-semibold text-rose-700 hover:underline">Decline</button>
+                  </div>
+                </article>
               );
             })}
           </div>
@@ -472,12 +415,12 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Drive Stage Pipeline</h2>
-              <p className="text-sm text-slate-500">Human-controlled stage transitions logged to the tamper-evident audit trail.</p>
+              <h2 className="text-xl font-bold text-slate-900">Pipeline</h2>
+              <p className="text-sm text-slate-500">You move each candidate. Every move is recorded.</p>
             </div>
             <select value={selectedDriveId} onChange={(e) => setSelectedDriveId(e.target.value)} className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-800 shadow-sm">
               {drivesData.drives.map((d) => (
-                <option key={d.id} value={d.id}>{d.role_title} — {d.company_name}</option>
+                <option key={d.id} value={d.id}>{d.role_title}, {d.company_name}</option>
               ))}
             </select>
           </div>
@@ -485,10 +428,9 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
             <div className="md:col-span-4 spatial-card p-3.5 shadow-sm flex items-center justify-between">
               <div>
-                <div className="text-sm font-bold uppercase text-slate-400">Eligibility Rule</div>
-                <div className="text-sm font-semibold text-slate-800">Rule v1.0 · CGPA ≥ 7.0 · 0 Backlogs</div>
+                <div className="text-sm font-bold text-slate-400">Eligibility Rule</div>
+                <div className="text-sm font-semibold text-slate-800">{`CGPA ${driveRules.min_cgpa ?? "any"} or above, up to ${driveRules.max_backlogs ?? 0} backlogs`}</div>
               </div>
-              <span className="px-2 py-0.5 rounded bg-emerald-50 text-[#0F766E] text-sm font-bold">Deterministic</span>
             </div>
             <div className="md:col-span-3 spatial-card p-3.5 shadow-sm flex items-center">
               <input
@@ -501,22 +443,22 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
             <div className="md:col-span-2 spatial-card p-3.5 shadow-sm flex items-center justify-center">
               <button
                 onClick={() => setBlindMode(!blindMode)}
-                className={`w-full py-1 px-2 rounded-lg text-sm font-semibold border ${blindMode ? "bg-[#4338CA] text-white border-[#4338CA]" : "bg-slate-50 text-slate-700 border-slate-200"}`}
+                className={`w-full py-1 px-2 rounded-lg text-sm font-semibold border ${blindMode ? "bg-slate-900 text-white border-slate-900" : "bg-slate-50 text-slate-700 border-slate-200"}`}
               >
-                {blindMode ? "Blind Mode: ON" : "Blind Mode: OFF"}
+                {blindMode ? "Names hidden" : "Hide names"}
               </button>
             </div>
             <div className="md:col-span-3 spatial-card p-3.5 shadow-sm flex items-center justify-around text-center">
               <div>
-                <div className="text-sm font-bold uppercase text-slate-400">Eligible</div>
+                <div className="text-sm font-bold text-slate-400">Eligible</div>
                 <div className="text-sm font-bold text-slate-900">{driveApps.length}</div>
               </div>
               <div>
-                <div className="text-sm font-bold uppercase text-slate-400">Shortlisted</div>
-                <div className="text-sm font-bold text-[#0F766E]">{shortlistedCount}</div>
+                <div className="text-sm font-bold text-slate-400">Shortlisted</div>
+                <div className="text-sm font-bold text-emerald-700">{shortlistedCount}</div>
               </div>
               <div>
-                <div className="text-sm font-bold uppercase text-slate-400">Offers</div>
+                <div className="text-sm font-bold text-slate-400">Offers</div>
                 <div className="text-sm font-bold text-[#059669]">{offeredCount}</div>
               </div>
             </div>
@@ -533,10 +475,10 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
                 return (cand.full_name || "").toLowerCase().includes(q) || (cand.verified_skills || []).some((s: any) => s.skill.toLowerCase().includes(q));
               });
               return (
-                <div key={col.key} className={`rounded-2xl border border-slate-200 border-t-[3px] ${col.border} bg-[#F1F5F9] p-3 flex flex-col gap-3`}>
+                <div key={col.key} className={`rounded-2xl border border-slate-200 bg-[var(--plane)] p-3 flex flex-col gap-3`}>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold uppercase tracking-wide text-slate-700">{col.label}</span>
-                    <span className={`px-2 py-0.5 rounded-full text-sm font-bold ${col.pill}`}>{stageApps.length}</span>
+                    <span className="text-sm font-bold text-slate-700">{col.label}</span>
+                    <span className={`px-2 py-0.5 rounded-md text-sm font-bold bg-[var(--verve-surface)]`}>{stageApps.length}</span>
                   </div>
 
                   {stageApps.length === 0 ? (
@@ -547,28 +489,18 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
                     <div className="space-y-2.5">
                       {stageApps.map((a) => {
                         const c = candidateMap[a.student_id] || { student_id: a.student_id, full_name: a.student_id, branch: "CSE", cgpa: 8.0, roll_number: "22CS", verified_skills: [] };
-                        const verifiedPct = Math.round((c.match?.verified_match_score ?? 0.84) * 100);
+                        const verifiedPct = matchFor(c);
                         const provenCount = (c.verified_skills || []).filter((s: any) => s.status === "VERIFIED" || s.status === "ASSESSED").length;
                         return (
-                          <div key={a.id} className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm hover:shadow-md transition-all space-y-2.5">
+                          <div key={a.id} className="rounded-xl border border-transparent bg-slate-50 p-3.5 shadow-sm hover:shadow-md transition-all space-y-2.5">
                             <div className="flex items-center gap-2.5">
-                              {blindMode ? (
-                                <div className="w-9 h-9 rounded-full bg-emerald-100 text-[#0F766E] font-bold text-xs flex items-center justify-center shrink-0">
-                                  ID
-                                </div>
-                              ) : (
-                                <img
-                                  src={`https://api.dicebear.com/9.x/notionists/svg?seed=${encodeURIComponent(c.full_name || c.student_id)}&backgroundColor=b6e3f4,c0aede,d1d4f9`}
-                                  alt={c.full_name}
-                                  className="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0"
-                                />
-                              )}
+                              <Avatar name={blindMode ? "#" : c.full_name} className="w-9 h-9 text-xs" />
                               <div className="min-w-0">
                                 <div className="font-bold text-sm text-slate-900 truncate">
                                   {blindMode ? `Candidate #${c.roll_number}` : c.full_name}
                                 </div>
                                 <div className="text-sm text-slate-500">{c.branch} · CGPA {c.cgpa}</div>
-                                {c.college_name && <div className="text-xs text-[#0F766E] font-medium truncate">{c.college_name}</div>}
+                                {c.college_name && <div className="text-xs text-emerald-700 font-medium truncate">{c.college_name}</div>}
                               </div>
                             </div>
 
@@ -577,40 +509,34 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
                                 <span>{verifiedPct}% Match</span>
                                 <span>{provenCount}/{Math.max(1, (c.verified_skills || []).length)} Proven</span>
                               </div>
-                              <div className="w-full h-1.5 rounded bg-slate-100 overflow-hidden">
-                                <div className="h-full bg-[#0F766E]" style={{ width: `${verifiedPct}%` }} />
-                              </div>
+                              <Meter value={verifiedPct} label="Match" />
                             </div>
 
                             <div className="flex flex-wrap gap-1">
                               {(c.verified_skills || []).slice(0, 2).map((s: any) => (
-                                <span key={s.id} className="px-1.5 py-0.5 rounded bg-[#ECFDF5] text-[#065F46] text-sm font-semibold">
+                                <span key={s.id} className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 text-sm font-semibold">
                                   {s.skill}
                                 </span>
                               ))}
                             </div>
 
-                            <div className="p-2 rounded-lg bg-indigo-50/70 text-sm text-indigo-900 line-clamp-1">
-                              {(c.verified_skills?.[0]?.evidence_summary) || "Verified coding & academic proof"}
-                            </div>
-
                             <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-100">
-                              <button onClick={() => setDrawerCandidate(c)} className="text-sm font-semibold text-[#0F766E] hover:underline">
-                                View Proof
+                              <button onClick={() => setDrawerCandidate(c)} className="text-sm font-semibold text-indigo-600 hover:underline">
+                                Evidence
                               </button>
                               <div className="flex flex-wrap items-center gap-1.5">
                                 {col.key === "ELIGIBLE" && (
-                                  <button onClick={() => handleStageChange(c.student_id, "SHORTLISTED")} className="px-2.5 py-1 rounded-lg bg-[#0F766E] text-white text-xs font-semibold whitespace-nowrap">
+                                  <button onClick={() => handleStageChange(c.student_id, "SHORTLISTED")} className="px-2.5 py-1 rounded-lg bg-[var(--verve-primary)] text-white text-xs font-semibold whitespace-nowrap">
                                     Shortlist
                                   </button>
                                 )}
                                 {col.key === "SHORTLISTED" && (
-                                  <button onClick={() => handleScheduleInterview(c.student_id)} className="px-2.5 py-1 rounded-lg bg-[#4338CA] text-white text-xs font-semibold whitespace-nowrap">
+                                  <button onClick={() => handleScheduleInterview(c.student_id)} className="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-semibold whitespace-nowrap">
                                     Interview
                                   </button>
                                 )}
                                 {col.key === "INTERVIEWING" && (
-                                  <button onClick={() => handleIssueOffer(c.student_id)} className="px-2.5 py-1 rounded-lg bg-[#059669] text-white text-xs font-semibold whitespace-nowrap">
+                                  <button onClick={() => handleIssueOffer(c.student_id)} className="px-2.5 py-1 rounded-lg bg-[var(--verve-primary)] text-white text-xs font-semibold whitespace-nowrap">
                                     Offer
                                   </button>
                                 )}
@@ -649,12 +575,12 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-[#0F766E] font-bold text-lg flex items-center justify-center">
-                {initials(recFullName)}
+              <div className="shrink-0">
+                <Avatar name={recFullName} className="w-14 h-14 text-lg" />
               </div>
               <div>
                 <h3 className="font-bold text-xl text-slate-900">{recFullName}</h3>
-                <p className="text-sm text-[#0F766E] font-semibold">{recDesignation} · {recCompany}</p>
+                <p className="text-sm text-emerald-700 font-semibold">{recDesignation} · {recCompany}</p>
               </div>
             </div>
             {recLinkedin && (
@@ -662,9 +588,9 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
                 href={recLinkedin.startsWith("http") ? recLinkedin : `https://${recLinkedin}`}
                 target="_blank"
                 rel="noreferrer"
-                className="px-3.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-[#4338CA] text-xs font-bold hover:bg-indigo-100"
+                className="px-3.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold hover:bg-indigo-100"
               >
-                Open LinkedIn Profile →
+                Open LinkedIn Profile
               </a>
             )}
           </div>
@@ -689,8 +615,8 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
           </div>
 
           <div className="flex items-center justify-between pt-2">
-            <span className="text-xs text-slate-500">Scoped to NIT Demo Institute (Tenant Isolated)</span>
-            <button type="submit" className="px-5 py-2 rounded-xl bg-[#0F766E] text-white text-sm font-bold hover:bg-emerald-800">
+            <span className="text-xs text-slate-500">Visible to the colleges you recruit from</span>
+            <button type="submit" className="px-5 py-2 rounded-xl bg-[var(--verve-primary)] text-white text-sm font-bold hover:bg-[var(--verve-primary-hover)]">
               Save Recruiter Profile
             </button>
           </div>
@@ -699,26 +625,26 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
 
       {activeTab === "settings" && (
         <div className="spatial-card p-6 max-w-2xl space-y-4 shadow-sm">
-          <h3 className="font-bold text-lg text-slate-900">Account & Portal Settings</h3>
+          <h3 className="font-bold text-lg text-slate-900">Settings</h3>
           <div className="space-y-3 text-sm">
             <div className="p-4 rounded-xl border border-slate-200 flex items-center justify-between">
               <div>
-                <div className="font-semibold text-slate-900">Skills-First Blind Mode Default</div>
-                <div className="text-xs text-slate-500">Mask candidate names & avatars by default in Talent Discovery</div>
+                <div className="font-semibold text-slate-900">Hide names</div>
+                <div className="text-xs text-slate-500">Look at skills first, without names or initials</div>
               </div>
               <button
                 onClick={() => setBlindMode(!blindMode)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${blindMode ? "bg-[#4338CA] text-white border-[#4338CA]" : "bg-slate-50 text-slate-700 border-slate-300"}`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${blindMode ? "bg-slate-900 text-white border-slate-900" : "bg-slate-50 text-slate-700 border-slate-300"}`}
               >
                 {blindMode ? "Enabled" : "Disabled"}
               </button>
             </div>
             <div className="p-4 rounded-xl border border-slate-200 flex items-center justify-between">
               <div>
-                <div className="font-semibold text-slate-900">Audit-Logged Stage Transitions</div>
-                <div className="text-xs text-slate-500">Every shortlist, interview, and offer is recorded in the tamper-evident ledger</div>
+                <div className="font-semibold text-slate-900">Decisions are recorded</div>
+                <div className="text-xs text-slate-500">Shortlists, interviews and offers go into the audit record</div>
               </div>
-              <span className="px-2.5 py-1 rounded bg-emerald-50 text-[#0F766E] text-xs font-bold">Active</span>
+              <span className="px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 text-xs font-bold">Active</span>
             </div>
           </div>
         </div>
@@ -726,18 +652,18 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
 
       {drawerCandidate && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 flex justify-end" onClick={() => setDrawerCandidate(null)}>
-          <div className="w-full max-w-md bg-white h-full p-6 overflow-y-auto shadow-2xl space-y-4" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-md bg-[var(--verve-surface)] h-full p-6 overflow-y-auto shadow-2xl space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="font-bold text-lg text-slate-900">
                 {blindMode ? `Candidate #${drawerCandidate.roll_number}` : drawerCandidate.full_name}
               </h3>
-              <button onClick={() => setDrawerCandidate(null)} className="text-sm font-bold text-slate-500">Close ✕</button>
+              <button onClick={() => setDrawerCandidate(null)} className="text-sm font-bold text-slate-500">Close</button>
             </div>
             <div className="text-sm text-slate-600">{drawerCandidate.branch} · CGPA {drawerCandidate.cgpa} {drawerCandidate.college_name ? `· ${drawerCandidate.college_name}` : ""}</div>
 
             {/* Full Applicant Profile (Email, GitHub, LinkedIn, Applied Drives, Projects, Marksheet) */}
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
-              <div className="font-bold text-slate-800 uppercase">Applicant Profile & Links</div>
+              <div className="font-bold text-slate-800">Applicant Profile & Links</div>
               {!blindMode && <div><strong>Email:</strong> {drawerCandidate.email}</div>}
               <div><strong>GitHub:</strong> {drawerCandidate.github_handle || "Not provided"}</div>
               <div><strong>LinkedIn:</strong> {drawerCandidate.linkedin_url || "Not provided"}</div>
@@ -749,7 +675,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
                     <a
                       href={`data:application/octet-stream;base64,${drawerCandidate.marksheet_file_b64}`}
                       download={drawerCandidate.marksheet_filename}
-                      className="text-[#0F766E] font-bold underline"
+                      className="text-emerald-700 font-bold underline"
                     >
                       Download {drawerCandidate.marksheet_filename}
                     </a>
@@ -773,19 +699,19 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
                   <div key={idx} className="p-3 rounded-lg border border-slate-200 text-xs space-y-1">
                     <div className="font-bold text-slate-900">{p.title} ({p.tech_stack})</div>
                     <div className="text-slate-600">{p.description}</div>
-                    {p.repo_url && <div className="text-[#4338CA]">{p.repo_url}</div>}
+                    {p.repo_url && <div className="text-indigo-700">{p.repo_url}</div>}
                   </div>
                 ))}
               </div>
             )}
 
             <div className="space-y-2">
-              <h4 className="font-semibold text-sm text-slate-800">Verified Evidence Trail</h4>
+              <h4 className="font-semibold text-sm text-slate-800">Evidence</h4>
               {(drawerCandidate.verified_skills || []).map((s: any) => (
                 <div key={s.id} className="p-3 rounded-lg border border-slate-200 text-sm space-y-1">
-                  <div className="font-bold text-slate-900">{s.skill} ({s.status})</div>
+                  <div className="font-bold text-slate-900">{s.skill}, {statusLabel(s.status).toLowerCase()}</div>
                   <div className="text-slate-600">{s.evidence_summary}</div>
-                  <div className="text-slate-400">Tier: {s.evidence_tier} · Evaluator: {s.evaluator_name || "Auto"}</div>
+                  <div className="text-slate-500">{evidenceLabel(s.evidence_tier)}, checked by {s.evaluator_name || "the auto-grader"}</div>
                 </div>
               ))}
             </div>
@@ -796,8 +722,8 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
       {retroCandidate && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4" onClick={() => setRetroCandidate(null)}>
           <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-bold text-lg text-slate-900">Post-Drive Retro Feedback</h3>
-            <p className="text-sm text-slate-600">Select 1–2 structured competency tags (anonymized & fed into T&P Cohort Analytics):</p>
+            <h3 className="font-bold text-lg text-slate-900">Why are you declining?</h3>
+            <p className="text-sm text-slate-600">Pick one or two reasons. </p>
             <div className="flex flex-wrap gap-2">
               {RETRO_TAGS.map((tag) => {
                 const active = selectedRetroTags.includes(tag);
@@ -807,7 +733,7 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
                     onClick={() =>
                       setSelectedRetroTags((prev) => (active ? prev.filter((t) => t !== tag) : [...prev, tag]))
                     }
-                    className={`px-3 py-1.5 rounded-lg text-sm font-semibold border ${active ? "bg-[#4338CA] text-white border-[#4338CA]" : "bg-indigo-50 text-indigo-800 border-indigo-200"}`}
+                    className={`px-3 py-1.5 rounded-lg text-sm font-semibold border ${active ? "bg-slate-900 text-white border-slate-900" : "bg-indigo-50 text-indigo-800 border-indigo-200"}`}
                   >
                     {tag}
                   </button>
@@ -816,8 +742,8 @@ export const RecruiterPortal: React.FC<RecruiterPortalProps> = ({ token, activeT
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button onClick={() => setRetroCandidate(null)} className="px-3 py-1.5 rounded-lg border text-sm font-semibold">Cancel</button>
-              <button onClick={handleSubmitRetro} className="px-4 py-1.5 rounded-lg bg-[#0F766E] text-white text-sm font-semibold">
-                Save Retro & Decline
+              <button onClick={handleSubmitRetro} className="px-4 py-1.5 rounded-lg bg-[var(--verve-primary)] text-white text-sm font-semibold">
+                Save and decline
               </button>
             </div>
           </div>

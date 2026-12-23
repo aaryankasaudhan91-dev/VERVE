@@ -80,9 +80,13 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
   const handleCapstoneSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeCourseId) return;
-    const res = await api.submitCourseCapstone(token, activeCourseId, capstoneText);
-    if (res.skill_graph_updated) {
-      setSkillUpdatedBanner(`Skill Graph Updated! ${res.target_skill} is now ASSESSED (${res.score_pct}%).`);
+    try {
+      const res = await api.submitCourseCapstone(token, activeCourseId, capstoneText);
+      setCapstoneText("");
+      setSkillUpdatedBanner(`Capstone submitted. ${res.target_skill} will be added to your Skill Graph once faculty verify it.`);
+    } catch (err: any) {
+      setSkillUpdatedBanner(err.message || "Could not submit the capstone.");
+      return;
     }
     const detail = await api.getCourseDetail(token, activeCourseId);
     setCourseDetail(detail);
@@ -158,7 +162,7 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <aside className="lg:col-span-4 bento-card space-y-2">
+          <aside className="lg:col-span-4 tile space-y-2">
             <h3 className="font-bold text-slate-900">{courseDetail.course.title}</h3>
             <div className="text-xs text-slate-500">Target: {courseDetail.course.target_skill} · {courseDetail.course.duration_hours} hrs</div>
             <div className="space-y-1.5 pt-2">
@@ -171,7 +175,7 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
                     disabled={locked}
                     onClick={() => { setActiveLessonIdx(idx); setQuizResult(""); }}
                     className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold border flex items-center justify-between ${
-                      activeLessonIdx === idx ? "bg-emerald-700 text-white border-emerald-700" : "bg-white text-slate-700 border-slate-200"
+                      activeLessonIdx === idx ? "bg-[var(--verve-primary)] text-white border-emerald-700" : "bg-white text-slate-700 border-slate-200"
                     } ${locked ? "opacity-50 cursor-not-allowed" : ""}`}
                   >
                     <span>{l.title}</span>
@@ -182,7 +186,7 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
             </div>
           </aside>
 
-          <section className="lg:col-span-8 bento-card space-y-4">
+          <section className="lg:col-span-8 tile space-y-4">
             {lesson && (
               <>
                 <h4 className="font-bold text-lg text-slate-900">{lesson.title}</h4>
@@ -213,7 +217,7 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
                         </div>
                       ))}
                       {quizResult && <div className="text-xs font-semibold text-emerald-700">{quizResult}</div>}
-                      <button onClick={() => handleCompleteLesson(lesson)} className="px-4 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800">
+                      <button onClick={() => handleCompleteLesson(lesson)} className="px-4 py-2 rounded-lg bg-[var(--verve-primary)] text-white text-xs font-semibold hover:bg-[var(--verve-primary-hover)]">
                         Submit Checkpoint & Complete Lesson
                       </button>
                     </div>
@@ -221,17 +225,18 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
                 ) : (
                   <form onSubmit={handleCapstoneSubmit} className="space-y-3">
                     <div className="p-3 rounded-lg bg-indigo-50 border border-indigo-200 text-xs text-indigo-900">
-                      {lesson.notes_md}
+                      Submit a link to your work with a short description. Faculty review it before the skill is marked verified.
                     </div>
                     <textarea
                       rows={4}
                       value={capstoneText}
                       onChange={(e) => setCapstoneText(e.target.value)}
-                      placeholder="Paste your GitHub repo link or describe your capstone implementation (min 10 chars)..."
+                      required
+                      placeholder="Paste your GitHub repo link and describe what you built..."
                       className="w-full p-3 rounded-lg border border-slate-300 text-sm"
                     />
-                    <button type="submit" className="px-4 py-2 rounded-lg bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800">
-                      Submit Capstone Proof Check
+                    <button type="submit" className="px-4 py-2 rounded-lg bg-[var(--verve-primary)] text-white text-sm font-semibold hover:bg-[var(--verve-primary-hover)]">
+                      Submit Capstone for Faculty Review
                     </button>
                   </form>
                 )}
@@ -249,26 +254,26 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
 
       {isTp ? (
         <div className="space-y-6">
-          <div className="bento-card space-y-4">
+          <div className="tile space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
               <div>
-                <h3 className="font-bold text-lg text-slate-900">T&P Curriculum Studio</h3>
-                <p className="text-xs text-slate-500">Use separate dedicated forms to publish structured Courses with study materials OR live Workshops.</p>
+                <h3 className="font-bold text-lg text-slate-900">Courses and workshops</h3>
+                <p className="text-xs text-slate-500">Publish a course with study material, or a live workshop.</p>
               </div>
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => setTpFormTab("course")}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border ${tpFormTab === "course" ? "bg-[#0F766E] text-white border-[#0F766E]" : "bg-white text-slate-700 border-slate-300"}`}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border ${tpFormTab === "course" ? "bg-[var(--verve-primary)] text-white border-[var(--verve-primary)]" : "bg-white text-slate-700 border-slate-300"}`}
                 >
-                  Create Course (With Materials)
+                  New course
                 </button>
                 <button
                   type="button"
                   onClick={() => setTpFormTab("workshop")}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border ${tpFormTab === "workshop" ? "bg-[#4338CA] text-white border-[#4338CA]" : "bg-white text-slate-700 border-slate-300"}`}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border ${tpFormTab === "workshop" ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-300"}`}
                 >
-                  Create Workshop (Virtual / In-Person)
+                  New workshop
                 </button>
               </div>
             </div>
@@ -284,12 +289,12 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
 
                 {/* Course Materials & Modules Builder */}
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                  <div className="font-bold text-xs uppercase text-slate-700">Course Materials & Lessons ({crsModules.length})</div>
+                  <div className="font-bold text-xs text-slate-700">Course Materials & Lessons ({crsModules.length})</div>
                   {crsModules.map((m, idx) => (
                     <div key={idx} className="p-3 rounded-lg bg-white border border-slate-200 flex items-start justify-between gap-2 text-xs">
                       <div>
                         <div className="font-bold text-slate-900">{idx + 1}. {m.title}</div>
-                        <div className="text-[#4338CA]">Video: {m.video_url}</div>
+                        <div className="text-indigo-700">Video: {m.video_url}</div>
                         <div className="text-slate-600">Notes / Material: {m.notes_md}</div>
                       </div>
                       <button type="button" onClick={() => setCrsModules((prev) => prev.filter((_, i) => i !== idx))} className="text-rose-600 font-bold hover:underline">
@@ -318,13 +323,13 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
                       setModVideo("");
                       setModNotes("");
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-[#4338CA] text-white text-xs font-semibold"
+                    className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold"
                   >
                     + Add Course Material Module
                   </button>
                 </div>
 
-                <button type="submit" className="px-5 py-2.5 rounded-xl bg-[#0F766E] text-white text-xs font-bold hover:bg-emerald-800">
+                <button type="submit" className="px-5 py-2.5 rounded-xl bg-[var(--verve-primary)] text-white text-xs font-bold hover:bg-[var(--verve-primary-hover)]">
                   Publish Full Course ({crsModules.length} Modules + Capstone)
                 </button>
               </form>
@@ -340,16 +345,16 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
                   </select>
                   <input value={wsVenue} onChange={(e) => setWsVenue(e.target.value)} placeholder={wsMode === "Virtual" ? "Meet / Zoom URL" : "Seminar Hall / Lab Room"} className="px-3 py-2 rounded-lg border border-slate-300 text-xs md:col-span-2" />
                   <input value={wsDesc} onChange={(e) => setWsDesc(e.target.value)} placeholder="Workshop agenda & prerequisites..." className="px-3 py-2 rounded-lg border border-slate-300 text-xs md:col-span-2" />
-                  <button type="submit" className="px-4 py-2 rounded-lg bg-[#4338CA] text-white text-xs font-bold hover:bg-indigo-800">
+                  <button type="submit" className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">
                     Publish {wsMode} Workshop
                   </button>
                 </div>
               </form>
             )}
           </div>
-          <div className="bento-grid">
+          <div className="bento">
             {courses.map((c) => (
-              <div key={c.id} className="bento-card bento-span-6 space-y-2">
+              <div key={c.id} className="tile c6 space-y-2">
                 <div className="font-bold text-slate-900">{c.title}</div>
                 <div className="text-xs text-slate-500">Target: {c.target_skill} · {c.duration_hours} hrs · {c.source}</div>
                 <div className="flex items-center gap-2 pt-2">
@@ -368,8 +373,8 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="bento-card flex flex-wrap items-center gap-3 justify-between">
-            <h2 className="font-bold text-lg text-slate-900">Recommended to Close Your Skill Gaps</h2>
+          <div className="tile flex flex-wrap items-center gap-3 justify-between">
+            <h2 className="font-bold text-lg text-slate-900">Courses for your skill gaps</h2>
             <div className="flex flex-wrap gap-2">
               <select value={skillFilter} onChange={(e) => setSkillFilter(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs">
                 <option value="ALL">All Skills</option>
@@ -387,21 +392,21 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
             </div>
           </div>
 
-          <div className="bento-grid">
+          <div className="bento">
             {filteredCourses.map((c) => {
               const pct = c.enrollment?.progress_pct ?? 0;
               const completed = Boolean(c.enrollment?.course_completed);
               const proofVerified = Boolean(c.enrollment?.skill_proof_verified);
               return (
-                <div key={c.id} className="bento-card bento-span-6 space-y-3">
+                <div key={c.id} className="tile c6 space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="font-bold text-slate-900">{c.title}</div>
                       <div className="text-xs text-slate-500">{c.source} · {c.duration_hours} hrs</div>
                     </div>
                     {c.closes_skill_gap && (
-                      <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-semibold">
-                        Closes {c.target_skill} Gap
+                      <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold">
+                        Helps with {c.target_skill}
                       </span>
                     )}
                   </div>
@@ -409,12 +414,12 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
                   <div className="w-full h-2 rounded bg-slate-100 overflow-hidden">
                     <div className="h-full bg-emerald-600" style={{ width: `${pct}%` }} />
                   </div>
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-slate-600">Course Completed: <strong>{completed ? "Yes" : "No"}</strong></span>
-                    <span className="text-emerald-700">Skill Proof Verified: <strong>{proofVerified ? "Yes" : "Pending Capstone"}</strong></span>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-600">Completed: <strong>{completed ? "Yes" : "No"}</strong></span>
+                    <span className="text-emerald-700">Skill proven: <strong>{proofVerified ? "Yes" : "Not yet"}</strong></span>
                   </div>
-                  <button onClick={() => (c.enrollment ? openCourse(c.id) : handleEnroll(c.id))} className="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800">
-                    {c.enrollment ? "Continue Course →" : "Enroll & Start"}
+                  <button onClick={() => (c.enrollment ? openCourse(c.id) : handleEnroll(c.id))} className="px-3 py-1.5 rounded-lg bg-[var(--verve-primary)] text-white text-xs font-semibold hover:bg-[var(--verve-primary-hover)]">
+                    {c.enrollment ? "Continue" : "Start"}
                   </button>
                 </div>
               );
