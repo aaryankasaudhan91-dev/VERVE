@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import { HeroReveal } from "./components/HeroReveal";
+import { StoryFilm } from "./components/StoryFilm";
 import { WordSculpture } from "./components/WordSculpture";
 import { SkillLevel, StatusPill } from "./components/ui";
 
@@ -106,6 +107,8 @@ export default function HomePage({ onRegister, onLogin, onInfo }: HomePageProps)
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-10 space-y-16">
+        <StoryFilm />
+
         <section className="space-y-6">
           <h2 className="section-title">From a claim to an offer, in four steps</h2>
           <ol className="tile !p-0 grid sm:grid-cols-2 lg:grid-cols-4 ruled-cols">

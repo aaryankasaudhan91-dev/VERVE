@@ -16,9 +16,10 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app import config, db, engines  # noqa: E402
+from app import config, db, engines, practice  # noqa: E402
 from app import main as main_module  # noqa: E402
 from app.main import app  # noqa: E402
+from app.practice_content import APTITUDE, CONCEPTS  # noqa: E402
 
 
 def _setup_temp_db(tmp_path: Path):
@@ -224,7 +225,7 @@ def test_multi_type_registrations_and_login():
                 },
             )
             assert st_res.status_code == 200
-            assert st_res.json()["status"] == "ACTIVE"
+            assert st_res.json()["status"] == "PENDING_VERIFICATION"
 
             # 5. Recruiter registration
             r_res = client.post(
@@ -244,7 +245,7 @@ def test_multi_type_registrations_and_login():
             # 6. Forgot password endpoint
             fp = client.post("/api/auth/forgot-password", json={"email": "kiran@minimaltech.ac.in"})
             assert fp.status_code == 200
-            assert fp.json()["status"] == "SENT"
+            assert fp.json()["status"] == "CONTACT_COLLEGE"
 
 
 def test_security_privacy_compliance_controls():
@@ -303,26 +304,12 @@ def test_security_privacy_compliance_controls():
                 assert client.get(f"/api/student/skills/{sk_a['id']}", headers={"Authorization": f"Bearer {tok_b}"}).status_code == 404
 
                 # 2. Sandbox escape prevention: reject network/subprocess/eval code, allow safe code
-                bad_net = client.post(
-                    "/api/student/mock-drive/submit",
-                    json={"code": "import socket\nsocket.socket()", "language": "python"},
-                    headers={"Authorization": f"Bearer {tok_a}"},
-                )
-                assert bad_net.status_code == 400
-                bad_proc = client.post(
-                    "/api/student/mock-drive/submit",
-                    json={"code": "import subprocess\nsubprocess.run(['ls'])", "language": "python"},
-                    headers={"Authorization": f"Bearer {tok_a}"},
-                )
-                assert bad_proc.status_code == 400
-                ok_code = client.post(
-                    "/api/student/mock-drive/submit",
-                    json={
-                        "code": "import threading\nclass TokenBucket:\n    def __init__(self, cap, rate):\n        self.lock = threading.Lock()\n    def allow_request(self):\n        with self.lock:\n            return True\n",
-                        "language": "python",
-                    },
-                    headers={"Authorization": f"Bearer {tok_a}"},
-                )
+                mock = client.post("/api/student/mock-drive/start", json={"role": "Backend Developer"}, headers={"Authorization": f"Bearer {tok_a}"}).json()
+                for bad in ("import socket\nsocket.socket()", "import subprocess\nsubprocess.run(['ls'])", "().__class__", "import typing\ntyping.sys"):
+                    run = client.post(f"/api/student/mock-drive/{mock['drive_id']}/run", json={"problem_id": mock["coding"][0]["id"], "code": bad}, headers={"Authorization": f"Bearer {tok_a}"})
+                    assert run.status_code == 400 and "cannot be used here" in run.json()["detail"]
+                assert client.post(f"/api/student/mock-drive/{mock['drive_id']}/submit", json={}, headers={"Authorization": f"Bearer {tok_b}"}).status_code == 404
+                ok_code = client.post(f"/api/student/mock-drive/{mock['drive_id']}/submit", json={}, headers={"Authorization": f"Bearer {tok_a}"})
                 assert ok_code.status_code == 200
                 att_id = ok_code.json()["attempt_id"]
                 assert client.get(f"/api/student/attempts/{att_id}", headers={"Authorization": f"Bearer {tok_b}"}).status_code == 404
@@ -419,12 +406,9 @@ def test_security_privacy_compliance_controls():
                 tamper_chk = client.get("/api/ledger/verify", headers={"Authorization": f"Bearer {sa_tok2}"}).json()
                 assert tamper_chk["valid"] is False
 
-                # 7. Student MVP & Phase 2 endpoints: PDF resume, 30-Q mock drive, VC export, transfer, connector import
+                # 7. Student MVP & Phase 2 endpoints: PDF resume, VC export, transfer, connector import
                 tok_b2 = client.post("/api/auth/login", json={"email": "peerb@nitdemo.ac.in", "password": "PeerPass#2026"}).json()["access_token"]
                 assert client.get("/api/student/resume/pdf", headers={"Authorization": f"Bearer {tok_b2}"}).headers.get("content-type") == "application/pdf"
-                qs = client.get("/api/student/mock-drive/questions?role=Backend+Engineer", headers={"Authorization": f"Bearer {tok_b2}"}).json()
-                assert len(qs["round1_aptitude"]) == 30
-                assert len(qs["round2_coding"]) == 2
                 vc = client.get("/api/student/credentials/vc", headers={"Authorization": f"Bearer {tok_b2}"}).json()
                 assert "OpenBadgeCredential" in vc["type"]
                 tr = client.post("/api/student/transfer", json={"target_college_id": "college-apex-tech", "consent": True}, headers={"Authorization": f"Bearer {tok_b2}"})
@@ -476,8 +460,8 @@ def test_security_privacy_compliance_controls():
                 assert client.post(f"/api/recruiter/drives/{drv_id}/retro", json={"rubric_tags": ["Weak SQL indexing", "Strong DSA"], "outcome": "DECLINED"}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
                 retro_sum = client.get(f"/api/tp/drives/{drv_id}/retro-summary", headers={"Authorization": f"Bearer {tp_tok}"}).json()
                 assert retro_sum["total_feedback"] == 1 and retro_sum["badge"] == "Post-Drive Retro"
-                coach = client.post("/api/student/mock-drive/bilingual-coach", json={"practice_language": "Hinglish", "explanation": "Index fast hota hai"}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
-                assert coach["track_a_technical_logic_score"] > 0
+                coach = client.post("/api/student/coach", json={"topic": "index", "answer": "Index se rows jaldi milti hain"}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
+                assert coach["covered"] == 1 and coach["points"][0]["covered"]
                 assert client.post("/api/student/grievances", json={"category": "DATA_CORRECTION"}, headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 200
                 assert client.get("/api/tp/grievances", headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
                 assert client.get("/api/tp/dpdp-readiness-pack/pdf", headers={"Authorization": f"Bearer {tp_tok}"}).headers.get("content-type") == "application/pdf"
@@ -489,21 +473,33 @@ def test_security_privacy_compliance_controls():
                 assert client.post(f"/api/courses/{cid}/enroll", headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 200
                 detail = client.get(f"/api/courses/{cid}", headers={"Authorization": f"Bearer {tok_b2}"}).json()
                 lid = detail["lessons"][0]["id"]
-                assert client.post(f"/api/courses/{cid}/lessons/{lid}/complete", json={"answers": [0, 1, 0]}, headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 200
+                quiz = detail["lessons"][0]["quiz"]
+                assert quiz and all(set(q) == {"q", "options"} for q in quiz) and "quiz_json" not in detail["lessons"][0]
+                with db.get_conn() as conn:
+                    key = [q["answer"] for q in json.loads(conn.execute("SELECT quiz_json FROM course_lessons WHERE id = ?", (lid,)).fetchone()[0])]
+
+                def answer(a: list) -> Any:
+                    return client.post(f"/api/courses/{cid}/lessons/{lid}/complete", json={"answers": a}, headers={"Authorization": f"Bearer {tok_b2}"})
+
+                assert answer([]).status_code == 400 and answer([key[0], None, key[2]]).status_code == 400
+                failed = answer([(k + 1) % 4 for k in key]).json()
+                assert failed["quiz_score_pct"] == 0 and not failed["passed"] and failed["progress_pct"] == 0 and failed["reasons"] == []
+                done = answer(key).json()
+                assert done["passed"] and done["quiz_score_pct"] == 100 and done["progress_pct"] == 25
                 cap = client.post(f"/api/courses/{cid}/capstone", json={"submission_text": "Built indexed PostgreSQL query tuning pipeline: https://github.com/peerb/sql-tuning"}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
                 assert cap["status"] == "EVIDENCE_SUBMITTED"
                 assert client.post("/api/tp/courses", json={"title": "Campus Docker Bootcamp", "target_skill": "Docker", "duration_hours": 3.0}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
 
                 # 14. Gemini Socratic Practice Endpoints
-                pgen = client.post("/api/student/practice/generate", json={"language": "Python", "topic": "DSA", "count": 2}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
-                assert len(pgen["questions"]) == 2
-                peval = client.post("/api/student/practice/evaluate", json={"language": "Python", "question_prompt": "Solve array", "code": "def solve(nums):\n    pass\n", "error_text": "IndexError"}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
-                assert "what_went_wrong" in peval and len(peval["guiding_questions"]) >= 1
+                pgen = client.post("/api/student/practice/generate", json={"language": "Python", "topic": "Backend logic"}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
+                assert len(pgen["questions"]) == 3 and all("solution" not in q and "tests" not in q for q in pgen["questions"])
+                peval = client.post("/api/student/practice/evaluate", json={"question_id": pgen["questions"][0]["id"], "code": pgen["questions"][0]["starter_code"]}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
+                assert not peval["is_correct"] and peval["hints"] and peval["solution"] == ""
 
                 # 15. VERVE ExamGuard Anti-Cheating & Proctored Assessment System
                 ex_list = client.get("/api/examguard/assessments", headers={"Authorization": f"Bearer {tok_b2}"}).json()
                 assert len(ex_list["assessments"]) >= 2
-                ex_id = ex_list["assessments"][0]["id"]
+                ex_id = next(a["id"] for a in ex_list["assessments"] if a["mode"] == "PRACTICE")
                 assert client.post(f"/api/examguard/assessments/{ex_id}/start", json={"consent_acknowledged": False}, headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 400
                 st1 = client.post(f"/api/examguard/assessments/{ex_id}/start", json={"consent_acknowledged": True, "webcam_opted_in": False}, headers={"Authorization": f"Bearer {tok_b2}"}).json()
                 att1 = st1["attempt_id"]
@@ -559,7 +555,11 @@ def test_security_privacy_compliance_controls():
                 assert client.post(f"/api/student/drives/{pend_role['id']}/apply", headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 200
 
                 # 19. Student Admission Year + T&P Branch/Year Drive Filter
-                assert client.put("/api/student/profile", json={"contact_email": "peerb.work@nitdemo.ac.in", "admission_year": 2023, "projects": []}, headers={"Authorization": f"Bearer {tok_b2}"}).json()["admission_year"] == 2023
+                own_year = client.get("/api/student/dashboard", headers={"Authorization": f"Bearer {tok_b2}"}).json()["student"]["admission_year"]
+                # A student cannot change the year that decides which jobs they see
+                assert client.put("/api/student/profile", json={"contact_email": "peerb.work@nitdemo.ac.in", "admission_year": 2019, "projects": []}, headers={"Authorization": f"Bearer {tok_b2}"}).json()["admission_year"] == own_year
+                with db.get_conn() as conn:
+                    conn.execute("UPDATE student_profiles SET admission_year = 2023 WHERE contact_email = 'peerb.work@nitdemo.ac.in'")
                 yr_role = client.post("/api/recruiter/roles", json={"company_name": "YearCorp", "role_title": "SDE 2022 Only", "slot_date": "2026-12-22", "min_cgpa": 6.5, "required_skills": []}, headers={"Authorization": f"Bearer {rec_tok}"}).json()
                 assert client.post(f"/api/tp/drives/{yr_role['id']}/approve", json={"decision": "APPROVE", "allowed_branches": ["CSE"], "allowed_admission_years": [2022]}, headers={"Authorization": f"Bearer {tp_tok}"}).status_code == 200
                 assert client.post(f"/api/student/drives/{yr_role['id']}/apply", headers={"Authorization": f"Bearer {tok_b2}"}).status_code == 403
@@ -572,7 +572,7 @@ def test_security_privacy_compliance_controls():
                 ca_tok = client.post("/api/auth/mfa/verify", json={"challenge_token": ca_login["challenge_token"], "otp_code": "654321"}).json()["access_token"]
                 ov = client.get("/api/college-admin/overview", headers={"Authorization": f"Bearer {ca_tok}"}).json()
                 assert len(ov["students_progress"]) >= 8 and len(ov["members"]) >= 3
-                tp_crs = client.post("/api/tp/courses", json={"title": "Admin Controlled Course", "target_skill": "SQL", "format_type": "Course"}, headers={"Authorization": f"Bearer {tp_tok}"}).json()
+                tp_crs = client.post("/api/tp/courses", json={"title": "Admin Controlled Course", "target_skill": "SQL", "format_type": "Course", "lessons": [{"title": "Joins", "video_url": "https://youtu.be/HXV3zeQKqGY?t=5"}]}, headers={"Authorization": f"Bearer {tp_tok}"}).json()
                 assert tp_crs["approval_status"] == "PENDING_ADMIN_APPROVAL"
                 assert client.post(f"/api/college-admin/courses/{tp_crs['id']}/control", json={"action": "APPROVE"}, headers={"Authorization": f"Bearer {ca_tok}"}).json()["approval_status"] == "APPROVED"
                 assert client.post(f"/api/college-admin/courses/{tp_crs['id']}/control", json={"action": "DELETE"}, headers={"Authorization": f"Bearer {ca_tok}"}).json()["status"] == "DELETED"
@@ -711,9 +711,10 @@ def test_mock_reports_and_workspace_switch(monkeypatch):
     with _client(monkeypatch) as client:
         stu = _auth(client, "aarav.sharma@nitdemo.ac.in")
         tp = _auth(client, "rajesh.rao@nitdemo.ac.in")
-        client.post("/api/student/mock-drive/submit", headers=stu, json={"code": "x = 1", "target_role": "Data Analyst", "round1_answers": [0, 1]})
+        mock = client.post("/api/student/mock-drive/start", headers=stu, json={"role": "Data Analyst"}).json()
+        client.post(f"/api/student/mock-drive/{mock['drive_id']}/submit", headers=stu, json={})
         report = client.get("/api/tp/mock-drive/reports", headers=tp).json()["reports"][0]
-        assert report["target_role"] == "Data Analyst" and report["round1_score"] == 2
+        assert report["target_role"] == "Data Analyst" and report["round1_score"] == 0 and report["student_name"] == "Aarav Sharma"
 
         with db.get_conn() as conn:
             conn.execute("INSERT INTO memberships (id, user_id, college_id, role, status) VALUES ('mem-x1', 'user-student-aarav', 'college-ltce-demo', 'STUDENT', 'ACTIVE')")
@@ -778,3 +779,136 @@ def test_gap_plan_uses_real_hours_and_prerequisites():
     # The best total wins over the best rate
     pick = [{"id": "a", "hours": 1, "match_gain_pct": 5}, {"id": "b", "hours": 4, "match_gain_pct": 12}]
     assert [p["id"] for p in engines.knapsack_gap_roadmap(pick, 4)] == ["b"]
+
+
+def test_question_bank_is_sound():
+    for problem in practice.PROBLEMS:
+        best = practice.check_code(problem, problem["solution"])
+        assert best["passed"] == best["total"], problem["id"]
+        assert practice.check_code(problem, problem["starter_code"])["passed"] == 0, problem["id"]
+    for questions in APTITUDE.values():
+        for q, options, answer, why in questions:
+            assert len(set(options)) == 4 and 0 <= answer < 4 and why, q
+    for cid, concept in CONCEPTS.items():
+        # The suggested wording must itself count as a full answer
+        said = practice.check_answer(cid, " ".join(say for _, _, say in concept["points"]))
+        assert said["covered"] == said["total"], (cid, said["points"])
+    # Typing out the sample rows by hand fails on the second set of data
+    assert practice.check_code(practice.PROBLEM_BY_ID["sql-no-applications"], "SELECT 'Chitra'")["passed"] == 1
+
+
+def test_mock_drive_grades_real_answers(monkeypatch):
+    with _client(monkeypatch) as client:
+        stu = _auth(client, "aarav.sharma@nitdemo.ac.in")
+        assert client.post("/api/student/mock-drive/start", headers=stu, json={"role": "Astronaut"}).status_code == 400
+        mock = client.post("/api/student/mock-drive/start", headers=stu, json={"role": "Software Engineer"}).json()
+        assert len(mock["aptitude"]) == 15 and all(set(q) == {"id", "topic", "question", "options"} for q in mock["aptitude"])
+        assert all("solution" not in p and "tests" not in p for p in mock["coding"]) and "points" not in mock["interview"][0]
+        # Leaving the page does not lose the drive
+        assert client.get("/api/student/mock-drive", headers=stu).json()["unfinished"]["drive_id"] == mock["drive_id"]
+
+        url = f"/api/student/mock-drive/{mock['drive_id']}"
+        by_id = practice.APTITUDE_BY_ID
+        answers = {q["id"]: q["options"].index(by_id[q["id"]][2][by_id[q["id"]][3]]) for q in mock["aptitude"]}
+        code = {p["id"]: practice.PROBLEM_BY_ID[p["id"]]["solution"] for p in mock["coding"]}
+        run = client.post(f"{url}/run", headers=stu, json={"problem_id": mock["coding"][0]["id"], "code": code[mock["coding"][0]["id"]]}).json()
+        assert run["passed"] == run["total"] and not any(t["hidden"] for t in run["tests"])
+        spoken = {q["id"]: " ".join(say for _, _, say in CONCEPTS[q["id"]]["points"]) + " For example, in my project." for q in mock["interview"]}
+        report = client.post(f"{url}/submit", headers=stu, json={"answers": answers, "code": code, "interview": spoken}).json()["report"]
+        assert report["aptitude"]["score"] == 15 and report["coding"]["score"] == 20 and report["interview"]["score"] >= 18
+        assert client.post(f"{url}/submit", headers=stu, json={}).status_code == 409
+        done = client.get("/api/student/mock-drive", headers=stu).json()
+        assert done["unfinished"] is None and done["attempts"][0]["total_pct"] == report["total_pct"]
+
+        blank = client.post("/api/student/mock-drive/start", headers=stu, json={"role": "Data Analyst"}).json()
+        empty = client.post(f"/api/student/mock-drive/{blank['drive_id']}/submit", headers=stu, json={"answers": {q["id"]: None for q in blank["aptitude"]}}).json()["report"]
+        assert empty["total"] == 0 and all(r["chosen"] is None for r in empty["aptitude"]["review"])
+
+
+def test_placement_test_counts_once(monkeypatch):
+    with _client(monkeypatch) as client:
+        stu, tp = _auth(client, "kabir.verma@nitdemo.ac.in"), _auth(client, "rajesh.rao@nitdemo.ac.in")
+        make = lambda **b: client.post("/api/examguard/assessments", headers=tp, json={"title": "Docker screen", "mode": "SECURE", "target_skill": "Docker", "duration_minutes": 20, **b})
+        good = {"prompt": "What is an image?", "options": ["A template", "A running copy"], "correct_index": 0}
+        assert make().status_code == 400 and make(questions=[{**good, "options": ["x", "x"]}]).status_code == 400
+        assert make(questions=[{k: v for k, v in good.items() if k != "correct_index"}]).status_code == 400
+        assert client.get("/api/tp/question-bank", headers=stu).status_code == 403
+        exam = make(questions=[good]).json()["id"]
+        start = lambda: client.post(f"/api/examguard/assessments/{exam}/start", headers=stu, json={"consent_acknowledged": True})
+        first = start().json()
+        q = first["questions"][0]
+        right = {q["id"]: q["options"].index("A template")}
+        client.post(f"/api/examguard/attempts/{first['attempt_id']}/save", headers=stu, json={"answers": right, "marked_review": []})
+        # Reloading the page continues the same attempt, with the options in the same order
+        again = start().json()
+        assert again["attempt_id"] == first["attempt_id"] and again["answers"] == right and again["questions"] == first["questions"]
+        done = client.post(f"/api/examguard/attempts/{first['attempt_id']}/submit", headers=stu, json={"answers": right}).json()
+        assert done["score_pct"] == 100 and done["skill_synced"]
+        assert start().status_code == 409
+        client.post(f"/api/tp/examguard/reports/{done['report_id']}/review", headers=tp, json={"review_status": "RETAKE_ALLOWED"})
+        late = start().json()
+        with db.get_conn() as conn:
+            conn.execute("UPDATE exam_attempts SET started_at = '2026-01-01T00:00:00+00:00' WHERE id = ?", (late["attempt_id"],))
+        q = late["questions"][0]
+        assert client.post(f"/api/examguard/attempts/{late['attempt_id']}/submit", headers=stu, json={"answers": {q["id"]: 0}}).json()["score_pct"] == 0
+        skills = client.get("/api/student/dashboard", headers=stu).json()["skills"]
+        assert len([k for k in skills if k["skill"] == "Docker"]) == 1
+
+
+def test_recruiter_sees_only_own_company(monkeypatch):
+    with _client(monkeypatch) as client:
+        rec, tp, stu = (_auth(client, e) for e in ("hiring@acmecloud.example", "rajesh.rao@nitdemo.ac.in", "ananya.iyer@nitdemo.ac.in"))
+        assert {d["company_name"] for d in client.get("/api/recruiter/drives", headers=rec).json()["drives"]} == {"Acme Cloud Systems"}
+        assert client.post("/api/recruiter/drives/drv-data-2026/stage", headers=rec, json={"student_id": "stu-ananya", "stage": "OFFERED"}).status_code == 404
+        # Renaming the company in the profile must not open another company's jobs
+        client.put("/api/recruiter/profile", headers=rec, json={"email": "a@b.example", "company_name": "FinPulse Analytics"})
+        assert len(client.get("/api/recruiter/drives", headers=rec).json()["drives"]) == 1
+
+        offer = {"drive_id": "drv-backend-2026", "student_id": "stu-ananya", "role_title": "Backend Developer", "ctc_lpa": 14}
+        assert client.post("/api/recruiter/offers", headers=rec, json={**offer, "ctc_lpa": 0}).status_code == 400
+        assert client.post("/api/recruiter/offers", headers=rec, json=offer).status_code == 200
+        assert client.post("/api/recruiter/offers", headers=rec, json=offer).status_code == 409
+        when = {"drive_id": "drv-backend-2026", "student_id": "stu-ananya", "scheduled_at": "2027-01-05T11:30"}
+        assert client.post("/api/recruiter/interviews", headers=rec, json={**when, "scheduled_at": ""}).status_code == 400
+        client.post("/api/recruiter/interviews", headers=rec, json=when)
+        app_row = _drive_for(client, stu, "drv-backend-2026")["application"]
+        assert app_row["offer"]["ctc_lpa"] == 14 and app_row["interview"]["scheduled_at"] == "2027-01-05T11:30"
+        summary = client.get("/api/tp/naac-export", headers=tp).json()
+        assert summary["placed_students"] == 1 and summary["median_ctc_lpa"] == 14
+
+
+def test_faculty_feedback_and_erasure(monkeypatch):
+    with _client(monkeypatch) as client:
+        stu, faculty = _auth(client, "aarav.sharma@nitdemo.ac.in"), _auth(client, "priya.nair@nitdemo.ac.in")
+        up = client.post("/api/student/evidence/upload", headers=stu, json={"filename": "lab.txt", "content_type": "text/plain", "content_b64": base64.b64encode(b"x").decode()}).json()
+        sk = client.post("/api/student/skills", headers=stu, json={"skill": "Go", "level": 3, "evidence_tier": "LAB_SUBMISSION", "evidence_summary": "Lab", "evidence_file_id": up["file_id"]}).json()
+        client.post(f"/api/evaluator/review/{sk['id']}", headers=faculty, json={"decision": "NEEDS_MORE_EVIDENCE", "level": 2, "feedback": "Add your test results"})
+        seen = next(k for k in client.get("/api/student/dashboard", headers=stu).json()["skills"] if k["skill"] == "Go")
+        assert seen["reviewer_feedback"] == "Add your test results"
+        stored = [f for f in main_module.STORAGE_ROOT.rglob("*") if f.is_file()]
+        assert stored
+        client.put("/api/student/profile", headers=stu, json={"contact_email": "me@home.example", "projects": []})
+        assert client.post("/api/student/privacy/erasure", headers=stu, json={"confirm": True}).status_code == 200
+        assert not any(f.exists() for f in stored)
+        with db.get_conn() as conn:
+            assert conn.execute("SELECT contact_email FROM student_profiles WHERE id = 'stu-aarav'").fetchone()[0] == ""
+
+
+def test_course_needs_real_lessons(monkeypatch):
+    with _client(monkeypatch) as client:
+        tp = _auth(client, "rajesh.rao@nitdemo.ac.in")
+        make = lambda lessons: client.post("/api/tp/courses", headers=tp, json={"title": "SQL", "target_skill": "SQL", "format_type": "Course", "lessons": lessons})
+        assert make([]).status_code == 400 and make([{"title": "Empty"}]).status_code == 400
+        assert make([{"title": "Bad link", "video_url": "javascript:alert(1)"}]).status_code == 400
+        made = make([{"title": "Watch", "video_url": "https://www.youtube.com/watch?t=3&v=HXV3zeQKqGY"}, {"title": "Read", "notes_md": "Notes"}]).json()
+        lessons = client.get(f"/api/courses/{made['id']}", headers=tp).json()["lessons"]
+        assert [l["video_url"] for l in lessons] == ["https://www.youtube.com/embed/HXV3zeQKqGY", "", ""]
+
+
+def test_sign_up_rules(monkeypatch):
+    with _client(monkeypatch) as client:
+        college = {"name": "ABC", "aishe_code": "C-9", "official_email": "a@abc.example", "domain": "abc.example", "tp_name": "K", "tp_email": "k@abc.example", "password": "LongPass#1"}
+        assert client.post("/api/auth/register-college", json=college).status_code == 200
+        assert client.post("/api/auth/register-college", json=college).status_code == 409
+        student = {"full_name": "S", "email": "s@gmail.example", "college_id": "college-nit-demo", "roll_number": "1", "password": "LongPass#1", "onboarding_mode": "INVITE", "invite_code": "ANYTHING"}
+        assert client.post("/api/auth/register-student", json=student).json()["status"] == "PENDING_VERIFICATION"

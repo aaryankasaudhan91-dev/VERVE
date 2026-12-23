@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AuthUser, verveApi } from "./api/client";
 import AboutUsPage from "./AboutUsPage";
 import HomePage from "./HomePage";
 import { AgentPanel } from "./components/AgentPanel";
-import { Figures, Meter, StatusPill } from "./components/ui";
+import { ConfirmButton, Figures, Message, Meter, Notice, StatusPill, saveBlob, day } from "./components/ui";
 import { RecruiterPortal } from "./components/RecruiterPortal";
 import { StudentPortal, StudentSubRoute } from "./components/StudentPortal";
 import { CoursesPortal } from "./components/CoursesPortal";
@@ -30,20 +30,20 @@ type PortalRoute =
 type RegisterType = "student" | "college" | "staff" | "recruiter";
 
 const USER_ROLES = [
-  { role: "STUDENT", label: "Student", email: "aarav.sharma@nitdemo.ac.in", hint: "Submit skill evidence, view campus drives, and run practice checks." },
-  { role: "TP_OFFICER", label: "T&P Officer", email: "rajesh.rao@nitdemo.ac.in", hint: "Publish drives, review appeals, and export NAAC summaries (6-digit MFA)." },
-  { role: "COLLEGE_ADMIN", label: "College Admin", email: "admin@nitdemo.ac.in", hint: "Manage institution domains, staff onboarding, and drives (6-digit MFA)." },
-  { role: "EVALUATOR", label: "Faculty Evaluator", email: "priya.nair@nitdemo.ac.in", hint: "Review submitted student skill proofs using clear rubrics." },
-  { role: "RECRUITER", label: "Recruiter", email: "hiring@acmecloud.example", hint: "Discover verified candidates within authorized college tenants." },
-  { role: "SUPER_ADMIN", label: "Super Admin", email: "governance@verve.example", hint: "Inspect registered colleges and SHA-256 audit ledger integrity (6-digit MFA)." }
+  { role: "STUDENT", label: "Student", email: "aarav.sharma@nitdemo.ac.in", hint: "Prove skills, practise, take a mock drive and apply for jobs." },
+  { role: "TP_OFFICER", label: "T&P Officer", email: "rajesh.rao@nitdemo.ac.in", hint: "Approve jobs, decide what the agent drafts and export NAAC figures. Needs a 6-digit code." },
+  { role: "COLLEGE_ADMIN", label: "College Admin", email: "admin@nitdemo.ac.in", hint: "Approve accounts and courses for the college. Needs a 6-digit code." },
+  { role: "EVALUATOR", label: "Faculty Evaluator", email: "priya.nair@nitdemo.ac.in", hint: "Check the evidence students send for their skills." },
+  { role: "RECRUITER", label: "Recruiter", email: "hiring@acmecloud.example", hint: "Post jobs and find students whose skills are proven." },
+  { role: "SUPER_ADMIN", label: "Super Admin", email: "governance@verve.example", hint: "See every college and check the audit record. Needs a 6-digit code." }
 ];
 
 const MOCK_DEV_PASSWORD = "Verve#Campus2026!";
 
 const REGISTER_TYPES: Array<{ id: RegisterType; title: string; subtitle: string }> = [
-  { id: "student", title: "Student", subtitle: "Join with a college invite code or student email" },
+  { id: "student", title: "Student", subtitle: "Join with your college email" },
   { id: "college", title: "College", subtitle: "Register your university or institute" },
-  { id: "staff", title: "Faculty or staff", subtitle: "Join as T&P staff or project evaluator" },
+  { id: "staff", title: "Faculty or staff", subtitle: "Join as a placement officer or evaluator" },
   { id: "recruiter", title: "Recruiter", subtitle: "Sign up your company for campus hiring" }
 ];
 
@@ -122,17 +122,39 @@ const INFO_PAGES: InfoPageContent[] = [
   }
 ];
 
+const ROUTES: PortalRoute[] = ["/", "/about", "/login", "/register", "/privacy", "/terms", "/security", "/student/dashboard", "/tp/dashboard", "/recruiter/candidates", "/evaluator/review/1", "/admin/dashboard"];
+const HOMES: Record<string, PortalRoute> = {
+  STUDENT: "/student/dashboard", TP_OFFICER: "/tp/dashboard", COLLEGE_ADMIN: "/tp/dashboard",
+  EVALUATOR: "/evaluator/review/1", RECRUITER: "/recruiter/candidates", SUPER_ADMIN: "/admin/dashboard",
+};
+
+/** The page named in the address bar, sent to the signed-in person's own workspace when it is a workspace page. */
+const routeFromAddress = (): PortalRoute => {
+  const wanted = window.location.hash.slice(1) as PortalRoute;
+  if (!ROUTES.includes(wanted)) return "/";
+  if (ROUTES.indexOf(wanted) < 7) return wanted;
+  const raw = localStorage.getItem("verve_user");
+  return raw ? HOMES[JSON.parse(raw).role] : wanted;
+};
+
+/** Remembers the open tab, so a refresh comes back to the same place. */
+function useTab<T extends string>(key: string, start: T) {
+  const [tab, setTab] = useState<T>(() => (sessionStorage.getItem(key) as T) || start);
+  useEffect(() => sessionStorage.setItem(key, tab), [key, tab]);
+  return [tab, setTab] as const;
+}
+
 const plain = (code: string) => {
   const words = String(code || "").replace(/_/g, " ").toLowerCase();
-  return (words.charAt(0).toUpperCase() + words.slice(1)).replace(/\btp\b/gi, "T&P").replace(/\bmfa\b/gi, "MFA");
+  return (words.charAt(0).toUpperCase() + words.slice(1)).replace(/\btp\b/gi, "T&P").replace(/\bmfa\b/gi, "MFA").replace(/\bnaac nirf\b/gi, "NAAC figures").replace(/^Auth /, "Sign-in: ");
 };
 
 export default function App() {
-  const [route, setRoute] = useState<PortalRoute>("/");
-  const [recruiterTab, setRecruiterTab] = useState<"dashboard" | "roles" | "candidates" | "pipeline" | "profile" | "settings">("candidates");
-  const [studentTab, setStudentTab] = useState<StudentSubRoute>("dashboard");
+  const [route, setRoute] = useState<PortalRoute>(routeFromAddress);
+  const [recruiterTab, setRecruiterTab] = useTab<"dashboard" | "roles" | "candidates" | "pipeline" | "profile" | "settings">("verve-rec-tab", "dashboard");
+  const [studentTab, setStudentTab] = useTab<StudentSubRoute>("verve-stu-tab", "dashboard");
   const [examGuardActive, setExamGuardActive] = useState(false);
-  const [tpTab, setTpTab] = useState<"overview" | "examguard" | "courses">("overview");
+  const [tpTab, setTpTab] = useTab<"overview" | "examguard" | "courses">("verve-tp-tab", "overview");
   const [darkMode, setDarkMode] = useState(false);
   const [backendStatus, setBackendStatus] = useState<"checking" | "online" | "offline">("checking");
 
@@ -156,19 +178,19 @@ export default function App() {
   const [authErr, setAuthErr] = useState("");
 
   // Registration forms state
-  const [regStatus, setRegStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const [regStatus, setRegStatus] = useState<{ ok: boolean; text: string; canSignIn?: boolean } | null>(null);
   const [stuForm, setStuForm] = useState({
     full_name: "",
     email: "",
     college_id: "college-nit-demo",
     roll_number: "",
     branch: "CSE",
-    batch_year: 2026,
-    cgpa: 0,
+    batch_year: new Date().getFullYear() + 1,
+    cgpa: "" as number | "",
     onboarding_mode: "DOMAIN" as "INVITE" | "DOMAIN",
     invite_code: "",
     password: "",
-    dpdp_consent: true,
+    dpdp_consent: false,
     is_minor: false,
     parental_consent: false
   });
@@ -202,8 +224,33 @@ export default function App() {
   // Live portal data state (no hardcoded mock payloads)
   const [portalData, setPortalData] = useState<any>(null);
   const [portalErr, setPortalErr] = useState("");
-  const [actionMsg, setActionMsg] = useState("");
+  const [actionMsg, setActionMsg] = useState<Message>(null);
+  const [naac, setNaac] = useState<any | null>(null);
+  const [reviews, setReviews] = useState<Record<string, { level: number; feedback: string }>>({});
+  const [busy, setBusy] = useState(false);
   const [newDrive, setNewDrive] = useState({ company_name: "", role_title: "", slot_date: "", min_cgpa: 6.5 });
+
+  const examRef = useRef(false);
+  examRef.current = examGuardActive;
+  /** True when a running test must stay open. The test page shows its own warning. */
+  const heldByTest = () => {
+    if (examRef.current) window.dispatchEvent(new CustomEvent("examguard-nav-blocked"));
+    return examRef.current;
+  };
+  const go = (target: PortalRoute) => {
+    if (!heldByTest()) setRoute(target);
+  };
+
+  // Keep the address in step with the page, so refresh and the back button work
+  useEffect(() => {
+    if (window.location.hash.slice(1) !== route && !(route === "/" && !window.location.hash)) window.location.hash = route;
+    const onAddress = () => {
+      if (heldByTest()) window.location.hash = route;
+      else setRoute(routeFromAddress());
+    };
+    window.addEventListener("hashchange", onAddress);
+    return () => window.removeEventListener("hashchange", onAddress);
+  }, [route]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode);
@@ -213,7 +260,8 @@ export default function App() {
     const onExpired = () => {
       setToken(null);
       setUser(null);
-      setAuthErr("Your session expired after a server restart. Please sign in again.");
+      setExamGuardActive(false);
+      setAuthErr("Your session has ended. Please sign in again.");
       setRoute("/login");
     };
     window.addEventListener("verve-session-expired", onExpired);
@@ -228,12 +276,15 @@ export default function App() {
   };
 
   useEffect(() => {
-    verveApi
-      .health()
-      .then(() => setBackendStatus("online"))
-      .catch(() => setBackendStatus("offline"));
-    loadColleges();
+    const check = () => verveApi.health().then(() => setBackendStatus("online")).catch(() => setBackendStatus("offline"));
+    check();
+    const timer = window.setInterval(check, 15000);
+    return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (backendStatus === "online") loadColleges();
+  }, [backendStatus]);
 
   const refreshPortalData = async () => {
     setPortalErr("");
@@ -260,6 +311,21 @@ export default function App() {
     }
   };
 
+  /** Run an action, say how it went, then refresh the page. */
+  const act = async (work: () => Promise<string>) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const text = await work();
+      await refreshPortalData();
+      setActionMsg({ ok: true, text });
+    } catch (err: any) {
+      setActionMsg({ ok: false, text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   useEffect(() => {
     refreshPortalData();
   }, [route, token]);
@@ -269,20 +335,12 @@ export default function App() {
   }, [route]);
 
   useEffect(() => {
-    if (!authMsg && !actionMsg) return;
-    const clear = () => {
+    if (!authMsg && !actionMsg?.ok) return;
+    const timer = window.setTimeout(() => {
       setAuthMsg("");
-      setActionMsg("");
-    };
-    const timer = window.setTimeout(clear, 4000);
-    const attachId = window.setTimeout(() => {
-      window.addEventListener("pointerdown", clear, { once: true });
-    }, 0);
-    return () => {
-      window.clearTimeout(timer);
-      window.clearTimeout(attachId);
-      window.removeEventListener("pointerdown", clear);
-    };
+      setActionMsg((m) => (m?.ok ? null : m));
+    }, 8000);
+    return () => window.clearTimeout(timer);
   }, [authMsg, actionMsg]);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -293,14 +351,14 @@ export default function App() {
       const res = await verveApi.login(email, password, selectedRole);
       if (res.mfa_required && res.challenge_token) {
         setMfaChallenge(res.challenge_token);
-        setAuthMsg(`Step 2: Enter your 6-digit MFA code for ${res.role}.`);
+        setOtpCode("");
       } else if (res.access_token && res.user) {
         localStorage.setItem("verve_token", res.access_token);
         localStorage.setItem("verve_user", JSON.stringify(res.user));
         setToken(res.access_token);
         setUser(res.user);
         setMfaChallenge(null);
-        setAuthMsg(`Welcome back, ${res.user.full_name} (${res.user.role}).`);
+        setPassword("");
         routeToRoleHome(res.user.role);
       }
     } catch (err: any) {
@@ -319,7 +377,7 @@ export default function App() {
       setToken(res.access_token);
       setUser(res.user);
       setMfaChallenge(null);
-      setAuthMsg(`MFA verified for ${res.user.full_name}.`);
+      setPassword("");
       routeToRoleHome(res.user.role);
     } catch (err: any) {
       setAuthErr(err.message || "Invalid MFA code.");
@@ -327,14 +385,11 @@ export default function App() {
   };
 
   const routeToRoleHome = (role: AuthUser["role"]) => {
-    if (role === "STUDENT") setRoute("/student/dashboard");
-    else if (role === "TP_OFFICER" || role === "COLLEGE_ADMIN") setRoute("/tp/dashboard");
-    else if (role === "EVALUATOR") setRoute("/evaluator/review/1");
-    else if (role === "RECRUITER") setRoute("/recruiter/candidates");
-    else if (role === "SUPER_ADMIN") setRoute("/admin/dashboard");
+    go(HOMES[role]);
   };
 
   const handleLogout = async () => {
+    if (heldByTest()) return;
     if (token) {
       try {
         await verveApi.logout(token);
@@ -347,9 +402,12 @@ export default function App() {
     setToken(null);
     setUser(null);
     setPortalData(null);
-    setActionMsg("");
+    setActionMsg(null);
     setPortalErr("");
-    setAuthMsg("Signed out and server session revoked.");
+    setNaac(null);
+    setStudentTab("dashboard");
+    setRecruiterTab("dashboard");
+    setTpTab("overview");
     setRoute("/");
   };
 
@@ -358,11 +416,11 @@ export default function App() {
     setRegStatus(null);
     try {
       if (registerType === "student") {
-        const res = await verveApi.registerStudent(stuForm);
-        setRegStatus({ ok: true, text: `${res.message} (Status: ${res.status})` });
+        const res = await verveApi.registerStudent({ ...stuForm, cgpa: Number(stuForm.cgpa) });
+        setRegStatus({ ok: true, text: res.status === "ACTIVE" ? "Your account is ready." : "Account created. Your email is not from this college, so a college admin must approve it before you can sign in.", canSignIn: res.status === "ACTIVE" });
       } else if (registerType === "college") {
         const res = await verveApi.registerCollege(colForm);
-        setRegStatus({ ok: true, text: `${res.message} · College ID: ${res.college_id}` });
+        setRegStatus({ ok: true, text: res.message, canSignIn: res.status === "ACTIVE" });
         loadColleges();
       } else if (registerType === "staff") {
         const res = await verveApi.registerStaff(staffForm);
@@ -393,6 +451,9 @@ export default function App() {
                     setSelectedRole(item.role);
                     setEmail(item.email);
                     setMfaChallenge(null);
+                    setForgotMode(false);
+                    setPassword("");
+                    setAuthMsg("");
                     setAuthErr("");
                   }}
                   className={`px-3.5 py-3 text-left text-sm font-semibold rounded-xl transition-colors ${
@@ -437,8 +498,12 @@ export default function App() {
                 <form
                   onSubmit={async (e) => {
                     e.preventDefault();
-                    const res = await verveApi.forgotPassword(email);
-                    setAuthMsg(res.message);
+                    setAuthErr("");
+                    try {
+                      setAuthMsg((await verveApi.forgotPassword(email)).message);
+                    } catch (err: any) {
+                      setAuthErr(err.message);
+                    }
                   }}
                   className="space-y-4"
                 >
@@ -454,10 +519,10 @@ export default function App() {
                   </div>
                   <div className="flex gap-3">
                     <button type="submit" className="sharp-btn px-5 py-2.5 bg-[var(--verve-primary)] text-white text-xs font-bold">
-                      Send Reset Link
+                      Ask for help
                     </button>
-                    <button type="button" onClick={() => setForgotMode(false)} className="sharp-btn px-4 py-2.5 bg-[var(--verve-surface)] text-xs font-bold">
-                      Back to Sign In
+                    <button type="button" onClick={() => { setForgotMode(false); setAuthMsg(""); setAuthErr(""); }} className="sharp-btn px-4 py-2.5 bg-[var(--verve-surface)] text-xs font-bold">
+                      Back to sign in
                     </button>
                   </div>
                 </form>
@@ -477,7 +542,7 @@ export default function App() {
                   <div>
                     <div className="flex justify-between items-center mb-1">
                       <label className="text-xs font-bold">Password</label>
-                      <button type="button" onClick={() => setForgotMode(true)} className="text-xs underline text-[var(--verve-text-muted)]">
+                      <button type="button" onClick={() => { setForgotMode(true); setAuthErr(""); }} className="text-xs underline text-[var(--verve-text-muted)]">
                         Forgot password?
                       </button>
                     </div>
@@ -491,26 +556,30 @@ export default function App() {
                     />
                   </div>
                   <button type="submit" className={`w-full sharp-btn py-3 bg-[var(--verve-primary)] text-white text-sm font-bold`}>
-                    Sign In as {activeRoleMeta.label}
+                    Sign in as {activeRoleMeta.label.replace(/^[A-Z](?!&)/, (c) => c.toLowerCase())}
                   </button>
                 </form>
               ) : (
                 <form onSubmit={handleMfaVerify} className="space-y-4">
                   <p className="text-xs text-[var(--verve-text-muted)]">
-                    Privileged roles require a 6-digit security verification code before entering the portal.
+                    This account needs a second step. This demo does not send codes, so any 6 digits work.
                   </p>
                   <input
                     type="text"
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value)}
                     maxLength={6}
+                    pattern="[0-9]{6}"
+                    inputMode="numeric"
+                    autoFocus
+                    aria-label="6-digit code"
                     placeholder="Enter 6-digit code"
                     className="w-full px-4 py-3 border border-[var(--verve-border)] rounded-md bg-[var(--verve-surface-elevated)] font-mono text-lg tracking-widest text-center"
                     required
                   />
                   <div className="flex gap-3">
                     <button type="submit" className="flex-1 sharp-btn py-3 bg-[var(--verve-primary)] text-white text-sm font-bold">
-                      Verify Code &amp; Continue
+                      Continue
                     </button>
                     <button type="button" onClick={() => setMfaChallenge(null)} className="sharp-btn px-4 py-3 bg-[var(--verve-surface)] text-xs font-bold">
                       Cancel
@@ -551,7 +620,7 @@ export default function App() {
             onClick={() => setRoute("/login")}
             className="sharp-btn px-3 py-1.5 text-xs font-bold bg-[var(--verve-surface)]"
           >
-            Already have an account? Sign In
+            Already have an account? Sign in
           </button>
         </div>
 
@@ -584,25 +653,7 @@ export default function App() {
               <form onSubmit={handleRegisterSubmit} className={`md:col-span-8 sharp-card p-6 sm:p-8 space-y-4`}>
                 {registerType === "student" && (
                   <>
-                    <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-                      <h2 className="font-headline font-bold text-lg">Student Registration</h2>
-                      <div className="flex gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setStuForm({ ...stuForm, onboarding_mode: "DOMAIN" })}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--verve-border)] ${stuForm.onboarding_mode === "DOMAIN" ? "bg-[var(--verve-primary)] text-white" : ""}`}
-                        >
-                          College Email
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setStuForm({ ...stuForm, onboarding_mode: "INVITE" })}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--verve-border)] ${stuForm.onboarding_mode === "INVITE" ? "bg-[var(--verve-primary)] text-white" : ""}`}
-                        >
-                          T&amp;P Invite Code
-                        </button>
-                      </div>
-                    </div>
+                    <h2 className="font-headline font-bold text-lg pb-1">Student account</h2>
 
                     <div className="grid sm:grid-cols-2 gap-3">
                       <div>
@@ -627,20 +678,19 @@ export default function App() {
                       </div>
                       <div>
                         <label className="block text-xs font-bold mb-1">Branch</label>
-                        <input required value={stuForm.branch} onChange={(e) => setStuForm({ ...stuForm, branch: e.target.value })} className="w-full px-3 py-2 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-sm" />
+                        <select value={stuForm.branch} onChange={(e) => setStuForm({ ...stuForm, branch: e.target.value })} className="w-full px-3 py-2 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-sm">
+                          {["CSE", "IT", "AI-ML", "ECE"].map((b) => <option key={b}>{b}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold mb-1">Year you graduate</label>
+                        <input required type="number" min="2024" max="2035" value={stuForm.batch_year || ""} onChange={(e) => setStuForm({ ...stuForm, batch_year: Number(e.target.value) })} className="w-full px-3 py-2 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-sm" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold mb-1">Current CGPA</label>
-                        <input required type="number" step="0.01" min="0" max="10" value={stuForm.cgpa} onChange={(e) => setStuForm({ ...stuForm, cgpa: Number(e.target.value) })} className="w-full px-3 py-2 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-sm" />
+                        <input required type="number" step="0.01" min="0" max="10" value={stuForm.cgpa} onChange={(e) => setStuForm({ ...stuForm, cgpa: e.target.value === "" ? "" : Number(e.target.value) })} className="w-full px-3 py-2 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-sm" />
                       </div>
                     </div>
-
-                    {stuForm.onboarding_mode === "INVITE" && (
-                      <div>
-                        <label className="block text-xs font-bold mb-1">T&amp;P Invite Code</label>
-                        <input required value={stuForm.invite_code} onChange={(e) => setStuForm({ ...stuForm, invite_code: e.target.value })} placeholder="NIT-2026-CSE" className="w-full px-3 py-2 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-sm font-mono" />
-                      </div>
-                    )}
 
                     <div>
                       <label className="block text-xs font-bold mb-1">Create Password (8+ characters)</label>
@@ -648,17 +698,17 @@ export default function App() {
                     </div>
 
                     <label className="flex items-start gap-2 text-xs p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] cursor-pointer">
-                      <input type="checkbox" checked={stuForm.dpdp_consent} onChange={(e) => setStuForm({ ...stuForm, dpdp_consent: e.target.checked })} className="mt-0.5" />
-                      <span>I agree to read-only skill checks and know I can turn off GitHub/LeetCode access anytime (DPDP Act 2023).</span>
+                      <input required type="checkbox" checked={stuForm.dpdp_consent} onChange={(e) => setStuForm({ ...stuForm, dpdp_consent: e.target.checked })} className="mt-0.5" />
+                      <span>I agree that my college can store and check my skill records. I can change what I share at any time.</span>
                     </label>
                     <label className="flex items-start gap-2 text-xs p-3 rounded-md border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] cursor-pointer">
                       <input type="checkbox" checked={stuForm.is_minor} onChange={(e) => setStuForm({ ...stuForm, is_minor: e.target.checked })} className="mt-0.5" />
-                      <span>Student is under 18 years old (enforces verifiable parental consent &amp; zero behavioral profiling).</span>
+                      <span>I am under 18.</span>
                     </label>
                     {stuForm.is_minor && (
                       <label className="flex items-start gap-2 text-xs p-3 rounded-md border border-amber-400 bg-amber-50 text-amber-950 cursor-pointer">
-                        <input type="checkbox" checked={stuForm.parental_consent} onChange={(e) => setStuForm({ ...stuForm, parental_consent: e.target.checked })} className="mt-0.5" />
-                        <span><b>Verifiable Parental Consent:</b> Parent/guardian explicitly consents to institutional verification under DPDP Rules 2025.</span>
+                        <input required type="checkbox" checked={stuForm.parental_consent} onChange={(e) => setStuForm({ ...stuForm, parental_consent: e.target.checked })} className="mt-0.5" />
+                        <span>My parent or guardian agrees to this account.</span>
                       </label>
                     )}
                   </>
@@ -666,7 +716,7 @@ export default function App() {
 
                 {registerType === "college" && (
                   <>
-                    <h2 className="font-headline font-bold text-lg pb-1">College / Institution Onboarding</h2>
+                    <h2 className="font-headline font-bold text-lg pb-1">College account</h2>
                     <div className="grid sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-bold mb-1">College / University Name</label>
@@ -694,7 +744,7 @@ export default function App() {
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-bold mb-1">Admin Password (8+ characters, MFA enabled)</label>
+                      <label className="block text-xs font-bold mb-1">Admin password (8 or more characters)</label>
                       <input required minLength={8} type="password" value={colForm.password} onChange={(e) => setColForm({ ...colForm, password: e.target.value })} className="w-full px-3 py-2 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-sm" />
                     </div>
                   </>
@@ -702,7 +752,7 @@ export default function App() {
 
                 {registerType === "staff" && (
                   <>
-                    <h2 className="font-headline font-bold text-lg pb-1">Faculty Evaluator &amp; T&amp;P Staff Registration</h2>
+                    <h2 className="font-headline font-bold text-lg pb-1">Faculty or staff account</h2>
                     <div className="grid sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-bold mb-1">Full Name</label>
@@ -712,7 +762,7 @@ export default function App() {
                         <label className="block text-xs font-bold mb-1">Staff Role</label>
                         <select value={staffForm.role} onChange={(e) => setStaffForm({ ...staffForm, role: e.target.value as "TP_OFFICER" | "EVALUATOR" })} className="w-full px-3 py-2 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-sm">
                           <option value="EVALUATOR">Faculty / Skill Evaluator</option>
-                          <option value="TP_OFFICER">T&amp;P Officer (MFA)</option>
+                          <option value="TP_OFFICER">Placement officer</option>
                         </select>
                       </div>
                       <div>
@@ -731,10 +781,6 @@ export default function App() {
                         <label className="block text-xs font-bold mb-1">Department</label>
                         <input required value={staffForm.department} onChange={(e) => setStaffForm({ ...staffForm, department: e.target.value })} className="w-full px-3 py-2 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-sm" />
                       </div>
-                      <div>
-                        <label className="block text-xs font-bold mb-1">Staff Invite Key</label>
-                        <input required value={staffForm.invite_code} onChange={(e) => setStaffForm({ ...staffForm, invite_code: e.target.value })} placeholder="STAFF-2026" className="w-full px-3 py-2 border-2 border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-sm font-mono" />
-                      </div>
                     </div>
                     <div>
                       <label className="block text-xs font-bold mb-1">Password (8+ characters)</label>
@@ -745,7 +791,7 @@ export default function App() {
 
                 {registerType === "recruiter" && (
                   <>
-                    <h2 className="font-headline font-bold text-lg pb-1">Recruiter / Company Registration</h2>
+                    <h2 className="font-headline font-bold text-lg pb-1">Recruiter account</h2>
                     <div className="grid sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-bold mb-1">Company Name</label>
@@ -792,7 +838,7 @@ export default function App() {
                     }`}
                   >
                     {regStatus.text}{" "}
-                    {regStatus.ok && (
+                    {regStatus.canSignIn && (
                       <button type="button" onClick={() => setRoute("/login")} className="underline ml-2 font-bold">
                         Sign in now
                       </button>
@@ -806,10 +852,10 @@ export default function App() {
                 <div className="font-bold text-lg">What happens next</div>
                 <ol className="space-y-3 text-xs leading-relaxed">
                   <li className="well text-sm">
-                    <b>We check your college.</b> A college email or a valid invite code activates a student account straight away.
+                    <b>We check your college.</b> An email address from your college opens a student account straight away.
                   </li>
                   <li className="well text-sm">
-                    <b>Some accounts wait for approval.</b> A college admin approves recruiters before they can sign in.
+                    <b>Some accounts wait for approval.</b> A college admin approves staff and recruiters before they can sign in.
                   </li>
                   <li className="well text-sm">
                     <b>You start with evidence.</b> Students add their first skill and send it to faculty.
@@ -878,12 +924,12 @@ export default function App() {
       return (
         <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
           <div className="sharp-card p-8 space-y-4">
-            <h1 className="font-headline font-bold text-2xl">Sign In Required</h1>
+            <h1 className="font-headline font-bold text-2xl">Please sign in</h1>
             <p className="text-sm text-[var(--verve-text-muted)]">
-              Sign in with one of the mock accounts or register a new account to open your live workspace.
+              Sign in or create an account to open your workspace.
             </p>
             <button onClick={() => setRoute("/login")} className="sharp-btn px-5 py-2.5 bg-[var(--verve-primary)] text-white text-xs font-bold">
-              Go to Sign In
+              Go to sign in
             </button>
           </div>
         </div>
@@ -900,11 +946,7 @@ export default function App() {
           <button onClick={refreshPortalData} className="btn btn-quiet !py-2">Refresh</button>
         </div>
 
-        {actionMsg && (
-          <div className="p-3 rounded-xl border border-[var(--status-verified-border)] bg-[var(--status-verified-bg)] text-[var(--status-verified-text)] text-xs font-semibold">
-            {actionMsg}
-          </div>
-        )}
+        <Notice msg={actionMsg} onClose={() => setActionMsg(null)} />
         {portalErr && (
           <div className="p-3 rounded-xl border border-[var(--status-disputed-border)] bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)] text-xs font-semibold">
             {portalErr}
@@ -922,7 +964,7 @@ export default function App() {
                 { label: "Offers", value: portalData.kpis?.offers ?? 0, note: "students" },
                 { label: "Checked skills", value: `${Math.round(portalData.kpis?.verified_skill_coverage_pct ?? 0)}%`, note: "of all recorded skills" }
               ]} />
-              <AgentPanel token={token} queue={portalData.hitl_queue || []} onChange={(m) => { setActionMsg(m); refreshPortalData(); }} />
+              <AgentPanel token={token} queue={portalData.hitl_queue || []} onChange={(m) => { setActionMsg({ ok: true, text: m }); refreshPortalData(); }} />
               {portalData.industry_gaps?.length > 0 && (
                 <section className="tile space-y-4">
                   <div>
@@ -945,16 +987,18 @@ export default function App() {
               <div className="tile space-y-4">
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="font-bold text-lg">Placement drives ({portalData.drives?.length || 0})</h2>
-                  <button
-                    onClick={async () => {
-                      const exp = await verveApi.naacExport(token);
-                      setActionMsg(`NAAC Summary Exported: ${exp.placed_students}/${exp.total_graduating} students (${exp.placement_rate_pct}%).`);
-                    }}
-                    className="btn btn-quiet !py-2"
-                  >
-                    NAAC summary
-                  </button>
+                  <div className="flex gap-2">
+                    <button disabled={busy} onClick={() => act(async () => { setNaac(await verveApi.naacExport(token)); return "NAAC figures are ready below."; })} className="btn btn-quiet !py-2">NAAC figures</button>
+                    <button disabled={busy} onClick={() => act(async () => { saveBlob(await verveApi.downloadFile(token, "/api/tp/naac-export/csv"), "naac-placements.csv"); return "Downloaded naac-placements.csv."; })} className="btn btn-quiet !py-2">Download CSV</button>
+                  </div>
                 </div>
+                {naac && (
+                  <dl className="well grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+                    {([["Graduating students", naac.total_graduating], ["Placed", naac.placed_students], ["Placement rate", `${naac.placement_rate_pct}%`], ["Median pay", naac.median_ctc_lpa === null ? "No offers yet" : `${naac.median_ctc_lpa} LPA`]] as const).map(([k, v]) => (
+                      <div key={k}><dt className="text-[var(--verve-text-muted)]">{k}</dt><dd className="font-bold text-lg">{v}</dd></div>
+                    ))}
+                  </dl>
+                )}
                 {portalData.drives?.length === 0 ? (
                   <p className="text-sm text-[var(--verve-text-muted)]">No placement drives published yet.</p>
                 ) : (
@@ -966,7 +1010,7 @@ export default function App() {
                           <tr key={d.id}>
                             <td className="font-bold">{d.role_title}</td>
                             <td>{d.company_name}</td>
-                            <td className="whitespace-nowrap">{d.slot_date}</td>
+                            <td className="whitespace-nowrap">{day(d.slot_date)}</td>
                             <td><StatusPill status={d.status} /></td>
                             <td className="num">{d.stages?.total ?? 0}</td>
                             <td className="num">{d.stages?.SHORTLISTED ?? 0}</td>
@@ -980,39 +1024,39 @@ export default function App() {
                 )}
 
                 <form
-                  onSubmit={async (e) => {
+                  onSubmit={(e) => {
                     e.preventDefault();
-                    await verveApi.createDrive(token, newDrive);
-                    setActionMsg(`Published drive for ${newDrive.company_name}.`);
-                    setNewDrive({ company_name: "", role_title: "", slot_date: "", min_cgpa: 6.5 });
-                    refreshPortalData();
+                    act(async () => {
+                      await verveApi.createDrive(token, newDrive);
+                      setNewDrive({ company_name: "", role_title: "", slot_date: "", min_cgpa: 6.5 });
+                      return `${newDrive.role_title} at ${newDrive.company_name} is published.`;
+                    });
                   }}
                   className="pt-3 border-t border-[var(--verve-border)] space-y-2.5"
                 >
-                  <div className="text-xs font-bold">Add a placement drive</div>
+                  <div className="text-sm font-bold">Add a placement drive</div>
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-                    <input
+                    <label className="text-sm">Company<input
                       required
-                      placeholder="Company Name"
                       value={newDrive.company_name}
                       onChange={(e) => setNewDrive({ ...newDrive, company_name: e.target.value })}
-                      className="px-3 py-2 border border-[var(--verve-border)] rounded-xl bg-[var(--verve-surface)] text-xs"
-                    />
-                    <input
+                      className="mt-1 w-full px-3 py-2 border border-[var(--verve-border)] rounded-xl bg-[var(--verve-surface)] text-sm"
+                    /></label>
+                    <label className="text-sm">Job title<input
                       required
-                      placeholder="Role Title"
                       value={newDrive.role_title}
                       onChange={(e) => setNewDrive({ ...newDrive, role_title: e.target.value })}
-                      className="px-3 py-2 border border-[var(--verve-border)] rounded-xl bg-[var(--verve-surface)] text-xs"
-                    />
-                    <input
+                      className="mt-1 w-full px-3 py-2 border border-[var(--verve-border)] rounded-xl bg-[var(--verve-surface)] text-sm"
+                    /></label>
+                    <label className="text-sm">Date<input
                       required
                       type="date"
+                      min={new Date().toLocaleDateString("en-CA")}
                       value={newDrive.slot_date}
                       onChange={(e) => setNewDrive({ ...newDrive, slot_date: e.target.value })}
-                      className="px-3 py-2 border border-[var(--verve-border)] rounded-xl bg-[var(--verve-surface)] text-xs"
-                    />
-                    <input
+                      className="mt-1 w-full px-3 py-2 border border-[var(--verve-border)] rounded-xl bg-[var(--verve-surface)] text-sm"
+                    /></label>
+                    <label className="text-sm">Lowest CGPA allowed<input
                       required
                       type="number"
                       step="0.1"
@@ -1020,11 +1064,11 @@ export default function App() {
                       max="10"
                       value={newDrive.min_cgpa}
                       onChange={(e) => setNewDrive({ ...newDrive, min_cgpa: Number(e.target.value) })}
-                      className="px-3 py-2 border border-[var(--verve-border)] rounded-xl bg-[var(--verve-surface)] text-xs"
-                    />
+                      className="mt-1 w-full px-3 py-2 border border-[var(--verve-border)] rounded-xl bg-[var(--verve-surface)] text-sm"
+                    /></label>
                   </div>
                   <button type="submit" className={`sharp-btn px-4 py-2 bg-[var(--verve-primary)] text-white text-xs font-bold`}>
-                    Publish Drive
+                    Publish drive
                   </button>
                 </form>
               </div>
@@ -1044,28 +1088,23 @@ export default function App() {
             ) : (
               <div className="space-y-3">
                 {portalData.queue?.map((q: any) => (
-                  <div key={q.id} className="p-4 rounded-xl border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-sm flex flex-wrap items-center justify-between gap-3">
+                  <div key={q.id} className="p-4 rounded-xl border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-sm grid md:grid-cols-2 gap-x-8 gap-y-4">
                     <div>
-                      <div className="font-bold text-sm">{q.full_name} (#{q.roll_number}) · {q.skill}</div>
+                      <div className="font-bold text-sm">{q.skill}, {q.full_name} ({q.roll_number})</div>
                       <div className="text-[var(--verve-text-muted)]">{q.evidence_summary}</div>
+                      <div className="mt-1">Student says level {q.level}</div>
                       <div className="flex gap-3 pt-1 font-bold">
                         {q.evidence_url && (
                           <a href={q.evidence_url} target="_blank" rel="noopener noreferrer" className="underline break-all">{q.evidence_url}</a>
                         )}
                         {q.evidence_download_url && (
                           <button
-                            onClick={async () => {
-                              try {
-                                const url = URL.createObjectURL(await verveApi.downloadFile(token, q.evidence_download_url));
-                                const a = document.createElement("a");
-                                a.href = url;
-                                a.download = `${q.roll_number}-${q.skill}-evidence`;
-                                a.click();
-                                URL.revokeObjectURL(url);
-                              } catch (err: any) {
-                                setActionMsg(err.message);
-                              }
-                            }}
+                            onClick={() => act(async () => {
+                              const blob = await verveApi.downloadFile(token, q.evidence_download_url);
+                              const type = blob.type.split("/")[1]?.split(";")[0] || "";
+                              saveBlob(blob, `${q.roll_number}-${q.skill}.${{ plain: "txt", jpeg: "jpg" }[type] || type || "file"}`);
+                              return "Evidence downloaded.";
+                            })}
                             className="underline"
                           >
                             Download evidence file
@@ -1074,29 +1113,27 @@ export default function App() {
                         {!q.has_evidence && <span>No evidence attached, so this cannot be verified.</span>}
                       </div>
                     </div>
-                    <div className="flex gap-2">
-                      <button
-                        disabled={!q.has_evidence}
-                        onClick={async () => {
-                          await verveApi.submitEvaluatorReview(token, q.id, "VERIFIED", 4.0, "Verified by faculty rubric.");
-                          setActionMsg(`Verified ${q.skill} for ${q.full_name}.`);
-                          refreshPortalData();
-                        }}
-                        className={`sharp-btn px-3 py-1.5 bg-[var(--verve-primary)] text-white text-xs font-bold disabled:opacity-50`}
-                      >
-                        Verify skill
-                      </button>
-                      <button
-                        onClick={async () => {
-                          await verveApi.submitEvaluatorReview(token, q.id, "NEEDS_MORE_EVIDENCE", 2.0, "Please attach additional proof.");
-                          setActionMsg(`Requested more evidence for ${q.skill}.`);
-                          refreshPortalData();
-                        }}
-                        className="sharp-btn px-3 py-1.5 bg-[var(--verve-surface)] text-xs font-bold"
-                      >
-                        Ask for more
-                      </button>
-                    </div>
+                    {(() => {
+                      const draft = reviews[q.id] || { level: Math.min(5, Math.max(1, Math.round(q.level))), feedback: "" };
+                      const edit = (part: Partial<typeof draft>) => setReviews({ ...reviews, [q.id]: { ...draft, ...part } });
+                      const send = (decision: "VERIFIED" | "NEEDS_MORE_EVIDENCE") => act(async () => {
+                        await verveApi.submitEvaluatorReview(token, q.id, decision, draft.level, draft.feedback.trim());
+                        return decision === "VERIFIED" ? `${q.skill} is verified at level ${draft.level} for ${q.full_name}.` : `${q.full_name} was asked for more evidence.`;
+                      });
+                      const ready = draft.feedback.trim().length >= 5 && !busy;
+                      return (
+                        <div className="space-y-2">
+                          <label className="flex items-center gap-2 font-semibold">Level you confirm
+                            <select value={draft.level} onChange={(e) => edit({ level: Number(e.target.value) })} className="px-3 py-1.5 rounded-lg border border-slate-300 font-normal">{[1, 2, 3, 4, 5].map((l) => <option key={l}>{l}</option>)}</select>
+                          </label>
+                          <textarea rows={2} aria-label={`Feedback for ${q.full_name}`} value={draft.feedback} onChange={(e) => edit({ feedback: e.target.value })} placeholder="What did you check? The student sees this." className="w-full px-3 py-2 rounded-lg border border-slate-300" />
+                          <div className="flex flex-wrap gap-2">
+                            <button disabled={!q.has_evidence || !ready} onClick={() => send("VERIFIED")} className="btn btn-primary !py-2 disabled:opacity-50">Verify skill</button>
+                            <button disabled={!ready} onClick={() => send("NEEDS_MORE_EVIDENCE")} className="btn btn-quiet !py-2 disabled:opacity-50">Ask for more</button>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 ))}
               </div>
@@ -1108,38 +1145,31 @@ export default function App() {
           <div className="grid md:grid-cols-12 gap-4 items-start">
             <div className={`md:col-span-6 sharp-card p-6 space-y-3`}>
               <h2 className="font-headline font-bold text-lg border-b border-[var(--verve-border)] pb-3">
-                Registered Colleges ({portalData.colleges?.length || 0})
+                Colleges ({portalData.colleges?.length || 0})
               </h2>
               {portalData.colleges?.map((c: any) => (
                 <div key={c.id} className="p-3 rounded-xl border border-[var(--verve-border)] bg-[var(--verve-surface-elevated)] text-sm flex justify-between items-center gap-2">
                   <div>
                     <div className="font-bold">{c.name}</div>
-                    <div className="font-mono text-[var(--verve-text-muted)]">@{c.domain} · AISHE {c.aishe_code}</div>
+                    <div className="font-mono text-[var(--verve-text-muted)]">@{c.domain}, AISHE {c.aishe_code}</div>
                   </div>
                   <div className="flex items-center gap-2">
                     <StatusPill status={c.status} />
-                    {c.status === "SUSPENDED" ? (
+                    {c.status !== "ACTIVE" ? (
                       <button
-                        onClick={async () => {
-                          await verveApi.activateCollege(token, c.id);
-                          setActionMsg(`Activated ${c.name}.`);
-                          refreshPortalData();
-                        }}
+                        onClick={() => act(async () => { await verveApi.activateCollege(token, c.id); return `${c.name} is active.`; })}
                         className={`sharp-btn px-2 py-0.5 bg-[var(--verve-primary)] text-white text-xs font-bold`}
                       >
                         Activate
                       </button>
                     ) : (
-                      <button
-                        onClick={async () => {
-                          await verveApi.suspendCollege(token, c.id);
-                          setActionMsg(`Suspended ${c.name} — active sessions revoked.`);
-                          refreshPortalData();
-                        }}
+                      <ConfirmButton
+                        ask="Sign everyone out?"
+                        onConfirm={() => act(async () => { await verveApi.suspendCollege(token, c.id); return `${c.name} is suspended and everyone there is signed out.`; })}
                         className="sharp-btn px-2 py-0.5 bg-[var(--status-disputed-bg)] text-[var(--status-disputed-text)] text-xs font-bold"
                       >
                         Suspend
-                      </button>
+                      </ConfirmButton>
                     )}
                   </div>
                 </div>
@@ -1148,13 +1178,14 @@ export default function App() {
             <div className={`md:col-span-6 sharp-card p-6 space-y-3`}>
               <div className="flex items-center justify-between border-b border-[var(--verve-border)] pb-3">
                 <h2 className="font-headline font-bold text-lg">
-                  Audit record: {portalData.ledger_verification?.valid ? "intact" : "changed"} ({portalData.ledger_verification?.checked_blocks ?? 0} blocks)
+                  Audit record: {portalData.ledger_verification?.valid ? "intact" : "changed"} ({portalData.ledger_verification?.checked_blocks ?? 0} entries)
                 </h2>
                 <button
-                  onClick={async () => {
+                  onClick={() => act(async () => {
                     const v = await verveApi.verifyLedger(token);
-                    setActionMsg(`Ledger Verification: ${v.valid ? "intact" : "changed"} (${v.checked_blocks} blocks checked)`);
-                  }}
+                    if (!v.valid) throw new Error("The audit record was changed after it was written.");
+                    return `The audit record is intact. ${v.checked_blocks} entries checked.`;
+                  })}
                   className={`sharp-btn px-2.5 py-1 bg-[var(--verve-primary)] text-white text-xs font-bold`}
                 >
                   Check now
@@ -1162,7 +1193,7 @@ export default function App() {
               </div>
               {portalData.ledger_blocks?.length === 0 ? (
                 <p className="text-sm text-[var(--verve-text-muted)]">
-                  No ledger events recorded yet. Events are appended automatically as users verify skills or publish drives.
+                  Nothing recorded yet. Entries appear when people verify skills or publish jobs.
                 </p>
               ) : (
                 portalData.ledger_blocks?.slice(0, 8).map((b: any) => (
@@ -1193,14 +1224,14 @@ export default function App() {
       <header className="sticky top-0 z-40 px-3 sm:px-6 pt-3">
         <div className="spatial-glass max-w-[1232px] mx-auto rounded-2xl pl-3 pr-2.5 py-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="flex items-center gap-1 sm:gap-5">
-            <button onClick={() => setRoute("/")} className="flex items-center gap-2.5" aria-label="VERVE home">
+            <button onClick={() => go("/")} className="flex items-center gap-2.5" aria-label="VERVE home">
               <img src="/verve-logo.svg" alt="" className="w-16 h-[52px] object-contain" />
             </button>
             <nav className="flex items-center">
               {([["/", "Home"], ["/about", "About"]] as const).map(([target, label]) => (
                 <button
                   key={target}
-                  onClick={() => setRoute(target)}
+                  onClick={() => go(target)}
                   aria-current={route === target ? "page" : undefined}
                   className={`px-3 py-2 text-sm font-semibold rounded-lg ${route === target ? "text-indigo-600" : "text-[var(--verve-text-muted)] hover:text-[var(--verve-text)]"}`}
                 >
@@ -1267,6 +1298,7 @@ export default function App() {
                   { id: "dashboard", label: "Dashboard" },
                   { id: "skills", label: "Skills" },
                   { id: "practice", label: "Practice" },
+                  { id: "mock", label: "Mock drive" },
                   { id: "examguard", label: "Tests" },
                   { id: "courses", label: "Courses" },
                   { id: "drives", label: "Jobs" },
@@ -1276,11 +1308,7 @@ export default function App() {
                   <button
                     key={item.id}
                     onClick={() => {
-                      if (examGuardActive && item.id !== studentTab) {
-                        window.dispatchEvent(new CustomEvent("examguard-nav-blocked"));
-                        return;
-                      }
-                      setStudentTab(item.id as StudentSubRoute);
+                      if (!heldByTest()) setStudentTab(item.id as StudentSubRoute);
                     }}
                     className={`px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
                       studentTab === item.id ? "bg-[#17153b] text-white" : "text-slate-700 hover:bg-slate-100"
@@ -1323,7 +1351,7 @@ export default function App() {
           </div>
         ) : user?.role === "COLLEGE_ADMIN" && token ? (
           <CollegeAdminPortal token={token} />
-        ) : (user?.role === "TP_OFFICER" || user?.role === "SUPER_ADMIN") && token ? (
+        ) : user?.role === "TP_OFFICER" && token ? (
           <div className="flex flex-col flex-1 min-h-[calc(100vh-56px)] spatial-workspace w-full max-w-7xl mx-auto px-3 sm:px-6 py-4 gap-4">
             <div className="spatial-glass rounded-2xl px-2 py-1.5 flex flex-wrap items-center gap-1.5">
               <button

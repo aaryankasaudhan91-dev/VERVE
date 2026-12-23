@@ -1,10 +1,21 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { verveApi as api } from "../api/client";
+import { Message, Notice, StatusPill } from "./ui";
 
 interface CoursesPortalProps {
   token: string;
   role: string;
 }
+
+/** Shows the light markdown used in lesson notes: headings, bullets and bold. */
+const LessonNotes: React.FC<{ text: string }> = ({ text }) => (
+  <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-sm text-slate-700 space-y-1.5">
+    {text.split("\n").filter((line) => line.trim()).map((line, i) => {
+      const parts = line.replace(/^(#+|-)\s+/, "").split("**").map((part, j) => (j % 2 ? <strong key={j}>{part}</strong> : part));
+      return line.startsWith("#") ? <p key={i} className="font-bold">{parts}</p> : line.startsWith("- ") ? <p key={i} className="pl-3 border-l-2 border-slate-300">{parts}</p> : <p key={i}>{parts}</p>;
+    })}
+  </div>
+);
 
 export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => {
   const isTp = role === "TP_OFFICER" || role === "COLLEGE_ADMIN";
@@ -13,7 +24,9 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
   const [courseDetail, setCourseDetail] = useState<any | null>(null);
   const [activeLessonIdx, setActiveLessonIdx] = useState<number>(0);
   const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
-  const [quizResult, setQuizResult] = useState<string>("");
+  const [quizResult, setQuizResult] = useState<any | null>(null);
+  const [quizError, setQuizError] = useState<string>("");
+  const [submitting, setSubmitting] = useState<boolean>(false);
   const [capstoneText, setCapstoneText] = useState<string>("");
   const [skillUpdatedBanner, setSkillUpdatedBanner] = useState<string>("");
   const [sourceFilter, setSourceFilter] = useState<string>("ALL");
@@ -24,23 +37,26 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
   const [assignBranch, setAssignBranch] = useState<string>("CSE");
   // Course Form + Materials
   const [crsTitle, setCrsTitle] = useState<string>("");
-  const [crsSkill, setCrsSkill] = useState<string>("Python");
+  const [crsSkill, setCrsSkill] = useState<string>("");
   const [crsHours, setCrsHours] = useState<number>(4.0);
   const [crsDesc, setCrsDesc] = useState<string>("");
-  const [crsModules, setCrsModules] = useState<Array<{ title: string; video_url: string; notes_md: string }>>([
-    { title: "Module 1: Core Foundations & Setup", video_url: "https://www.youtube.com/embed/rfscVS0vtbw", notes_md: "Read core syntax, lab guide, and starter checklist." },
-  ]);
-  const [modTitle, setModTitle] = useState<string>("");
-  const [modVideo, setModVideo] = useState<string>("");
-  const [modNotes, setModNotes] = useState<string>("");
+  const [crsModules, setCrsModules] = useState([{ title: "", video_url: "", notes_md: "" }]);
   // Workshop Form
   const [wsTitle, setWsTitle] = useState<string>("");
-  const [wsSkill, setWsSkill] = useState<string>("Docker");
+  const [wsSkill, setWsSkill] = useState<string>("");
   const [wsHours, setWsHours] = useState<number>(3.5);
   const [wsMode, setWsMode] = useState<string>("Virtual");
   const [wsVenue, setWsVenue] = useState<string>("");
   const [wsDesc, setWsDesc] = useState<string>("");
-  const [statusMsg, setStatusMsg] = useState<string>("");
+  const [msg, setMsg] = useState<Message>(null);
+  const act = async (work: () => Promise<string | void>) => {
+    try {
+      const text = await work();
+      if (text) setMsg({ ok: true, text });
+    } catch (err: any) {
+      setMsg({ ok: false, text: err.message });
+    }
+  };
 
   const loadCourses = async () => {
     const res = await api.listCourses(token);
@@ -48,30 +64,50 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
   };
 
   useEffect(() => {
-    loadCourses();
+    act(loadCourses);
   }, [token]);
 
-  const openCourse = async (cid: string) => {
-    setActiveCourseId(cid);
-    setActiveLessonIdx(0);
+  const openLesson = (idx: number) => {
+    setActiveLessonIdx(idx);
     setQuizAnswers({});
-    setQuizResult("");
-    setSkillUpdatedBanner("");
-    const detail = await api.getCourseDetail(token, cid);
-    setCourseDetail(detail);
+    setQuizResult(null);
+    setQuizError("");
   };
 
-  const handleEnroll = async (cid: string) => {
-    await api.enrollInCourse(token, cid);
-    await loadCourses();
-    await openCourse(cid);
-  };
+  const openCourse = (cid: string) =>
+    act(async () => {
+      const detail = await api.getCourseDetail(token, cid);
+      openLesson(0);
+      setSkillUpdatedBanner("");
+      setMsg(null);
+      setCourseDetail(detail);
+      setActiveCourseId(cid);
+    });
+
+  const handleEnroll = (cid: string) =>
+    act(async () => {
+      await api.enrollInCourse(token, cid);
+      await loadCourses();
+      await openCourse(cid);
+    });
 
   const handleCompleteLesson = async (lesson: any) => {
-    if (!activeCourseId) return;
-    const answers = (lesson.quiz || []).map((_: any, i: number) => quizAnswers[i] ?? 0);
-    const res = await api.completeCourseLesson(token, activeCourseId, lesson.id, answers);
-    setQuizResult(`Checkpoint graded: ${res.quiz_score_pct}% · Course progress: ${res.progress_pct}%`);
+    if (!activeCourseId || submitting) return;
+    const quiz: any[] = lesson.quiz || [];
+    if (quiz.some((_, i) => quizAnswers[i] === undefined)) {
+      setQuizError("Answer every question before you submit.");
+      return;
+    }
+    setQuizError("");
+    setSubmitting(true);
+    try {
+      setQuizResult(await api.completeCourseLesson(token, activeCourseId, lesson.id, quiz.map((_, i) => quizAnswers[i])));
+    } catch (err: any) {
+      setQuizError(err.message || "Could not submit your answers. Try again.");
+      return;
+    } finally {
+      setSubmitting(false);
+    }
     const detail = await api.getCourseDetail(token, activeCourseId);
     setCourseDetail(detail);
     await loadCourses();
@@ -83,7 +119,7 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
     try {
       const res = await api.submitCourseCapstone(token, activeCourseId, capstoneText);
       setCapstoneText("");
-      setSkillUpdatedBanner(`Capstone submitted. ${res.target_skill} will be added to your Skill Graph once faculty verify it.`);
+      setSkillUpdatedBanner(`Capstone submitted. ${res.target_skill} will be added to your skills once faculty verify it.`);
     } catch (err: any) {
       setSkillUpdatedBanner(err.message || "Could not submit the capstone.");
       return;
@@ -94,45 +130,53 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
   };
 
   const handleAssignCohort = async (cid: string) => {
-    const res = await api.enrollInCourse(token, cid, assignBranch);
-    setStatusMsg(`Assigned course to ${res.assigned_count ?? 0} students in ${assignBranch}.`);
+    act(async () => {
+      const res = await api.enrollInCourse(token, cid, assignBranch);
+      return `Assigned to ${res.assigned_count ?? 0} students in ${assignBranch}.`;
+    });
   };
 
   const handleCreateCourse = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!crsTitle.trim()) return;
-    await api.createTpCourse(token, {
+    act(async () => {
+    const res = await api.createTpCourse(token, {
       title: crsTitle,
       target_skill: crsSkill,
       duration_hours: crsHours,
       format_type: "Course",
       delivery_mode: "Self-Paced",
-      description: crsDesc || "Self-paced institutional course with video & study materials.",
+      description: crsDesc || `Self-paced course on ${crsSkill}.`,
       lessons: crsModules,
     });
     setCrsTitle("");
     setCrsDesc("");
-    setStatusMsg(`Course "${crsTitle}" with ${crsModules.length} material module(s) published!`);
+    setCrsSkill("");
+    setCrsModules([{ title: "", video_url: "", notes_md: "" }]);
     await loadCourses();
+    return res.approval_status === "APPROVED" ? `${crsTitle} is published.` : `${crsTitle} was sent to the college admin for approval.`;
+    });
   };
 
   const handleCreateWorkshop = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!wsTitle.trim()) return;
-    await api.createTpCourse(token, {
+    act(async () => {
+    const res = await api.createTpCourse(token, {
       title: wsTitle,
       target_skill: wsSkill,
       duration_hours: wsHours,
       format_type: "Workshop",
       delivery_mode: wsMode,
       venue_or_link: wsVenue,
-      description: wsDesc || `Workshop (${wsMode})`,
+      description: wsDesc || `${wsMode} workshop on ${wsSkill}.`,
     });
     setWsTitle("");
     setWsVenue("");
     setWsDesc("");
-    setStatusMsg(`Workshop (${wsMode}) published successfully!`);
     await loadCourses();
+    return res.approval_status === "APPROVED" ? `${wsTitle} is published.` : `${wsTitle} was sent to the college admin for approval.`;
+    });
   };
 
   const filteredCourses = useMemo(() => {
@@ -152,7 +196,7 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
     return (
       <div className="space-y-4">
         <button onClick={() => setActiveCourseId(null)} className="text-xs font-bold text-emerald-700 hover:underline">
-          ← Back to Course Catalog
+          Back to courses
         </button>
 
         {skillUpdatedBanner && (
@@ -164,7 +208,7 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <aside className="lg:col-span-4 tile space-y-2">
             <h3 className="font-bold text-slate-900">{courseDetail.course.title}</h3>
-            <div className="text-xs text-slate-500">Target: {courseDetail.course.target_skill} · {courseDetail.course.duration_hours} hrs</div>
+            <div className="text-xs text-slate-500">{courseDetail.course.target_skill}, {courseDetail.course.duration_hours} hours</div>
             <div className="space-y-1.5 pt-2">
               {lessons.map((l: any, idx: number) => {
                 const done = completedList.includes(l.id);
@@ -173,13 +217,13 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
                   <button
                     key={l.id}
                     disabled={locked}
-                    onClick={() => { setActiveLessonIdx(idx); setQuizResult(""); }}
+                    onClick={() => openLesson(idx)}
                     className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold border flex items-center justify-between ${
                       activeLessonIdx === idx ? "bg-[var(--verve-primary)] text-white border-emerald-700" : "bg-white text-slate-700 border-slate-200"
                     } ${locked ? "opacity-50 cursor-not-allowed" : ""}`}
                   >
                     <span>{l.title}</span>
-                    <span>{done ? "✓" : locked ? "🔒" : ""}</span>
+                    <span>{done ? "Done" : locked ? "Locked" : ""}</span>
                   </button>
                 );
               })}
@@ -192,34 +236,61 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
                 <h4 className="font-bold text-lg text-slate-900">{lesson.title}</h4>
                 {!lesson.is_capstone ? (
                   <>
-                    <div className="aspect-video w-full rounded-lg overflow-hidden border border-slate-200 bg-slate-900">
-                      <iframe src={lesson.video_url} title={lesson.title} className="w-full h-full border-0" allowFullScreen />
-                    </div>
-                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 whitespace-pre-line">
-                      {lesson.notes_md}
-                    </div>
+                    {lesson.video_url?.startsWith("https://www.youtube.com/embed/") ? (
+                      <div className="aspect-video w-full rounded-lg overflow-hidden border border-slate-200 bg-slate-900">
+                        <iframe src={lesson.video_url} title={lesson.title} className="w-full h-full border-0" allowFullScreen />
+                      </div>
+                    ) : lesson.video_url && (
+                      <a href={lesson.video_url} target="_blank" rel="noopener noreferrer" className="btn btn-quiet">Open the video</a>
+                    )}
+                    <LessonNotes text={lesson.notes_md || ""} />
                     <div className="space-y-3 pt-2">
-                      <h5 className="font-bold text-sm text-slate-900">Checkpoint Quiz</h5>
+                      {(lesson.quiz || []).length > 0 && (
+                        <div className="flex items-baseline justify-between gap-3">
+                          <h5 className="font-bold text-sm text-slate-900">Quiz</h5>
+                          <span className="text-xs text-slate-500 tabular-nums">{Object.keys(quizAnswers).length} of {lesson.quiz.length} answered</span>
+                        </div>
+                      )}
                       {(lesson.quiz || []).map((q: any, qIdx: number) => (
-                        <div key={qIdx} className="p-3 rounded-lg border border-slate-200 space-y-1.5 text-xs">
-                          <div className="font-semibold text-slate-900">{q.q}</div>
+                        <fieldset key={`${lesson.id}-${qIdx}`} disabled={!!quizResult || submitting} className="p-3 rounded-lg border border-slate-200 space-y-1.5 text-xs">
+                          <legend className="float-left w-full font-semibold text-slate-900 mb-1.5">{q.q}</legend>
                           {(q.options || []).map((opt: string, oIdx: number) => (
-                            <label key={oIdx} className="flex items-center gap-2 cursor-pointer">
+                            <label key={oIdx} className="clear-both flex items-center gap-2 cursor-pointer">
                               <input
                                 type="radio"
-                                name={`q-${qIdx}`}
-                                checked={(quizAnswers[qIdx] ?? -1) === oIdx}
+                                name={`${lesson.id}-q-${qIdx}`}
+                                checked={quizAnswers[qIdx] === oIdx}
                                 onChange={() => setQuizAnswers((p) => ({ ...p, [qIdx]: oIdx }))}
                               />
                               <span>{opt}</span>
                             </label>
                           ))}
-                        </div>
+                          {quizResult && (
+                            <p className={`pt-1 font-semibold ${quizResult.results?.[qIdx] ? "text-[var(--status-verified-text)]" : "text-[var(--status-disputed-text)]"}`}>
+                              {quizResult.results?.[qIdx] ? "Correct." : "Not correct."} <span className="font-normal">{quizResult.reasons?.[qIdx]}</span>
+                            </p>
+                          )}
+                        </fieldset>
                       ))}
-                      {quizResult && <div className="text-xs font-semibold text-emerald-700">{quizResult}</div>}
-                      <button onClick={() => handleCompleteLesson(lesson)} className="px-4 py-2 rounded-lg bg-[var(--verve-primary)] text-white text-xs font-semibold hover:bg-[var(--verve-primary-hover)]">
-                        Submit Checkpoint & Complete Lesson
-                      </button>
+                      <div role="status" className="text-sm font-semibold">
+                        {quizError && <span className="text-[var(--status-disputed-text)]">{quizError}</span>}
+                        {quizResult && (
+                          <span className={quizResult.passed ? "text-[var(--status-verified-text)]" : "text-[var(--status-disputed-text)]"}>
+                            {quizResult.passed
+                              ? `Lesson complete. You scored ${Math.round(quizResult.quiz_score_pct)}%. Course progress: ${Math.round(quizResult.progress_pct)}%.`
+                              : `You scored ${Math.round(quizResult.quiz_score_pct)}%. You need ${Math.round(quizResult.pass_pct)}% to complete this lesson.`}
+                          </span>
+                        )}
+                      </div>
+                      {!quizResult ? (
+                        <button onClick={() => handleCompleteLesson(lesson)} disabled={submitting} className="btn btn-primary">
+                          {submitting ? "Checking..." : (lesson.quiz || []).length > 0 ? "Submit answers" : "Mark lesson complete"}
+                        </button>
+                      ) : quizResult.passed ? (
+                        activeLessonIdx < lessons.length - 1 && <button onClick={() => openLesson(activeLessonIdx + 1)} disabled={lessons[activeLessonIdx + 1].is_capstone && !nonCapstoneDone} className="btn btn-primary">Next lesson</button>
+                      ) : (
+                        <button onClick={() => openLesson(activeLessonIdx)} className="btn btn-primary">Try again</button>
+                      )}
                     </div>
                   </>
                 ) : (
@@ -250,7 +321,7 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
 
   return (
     <div className="space-y-6">
-      {statusMsg && <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">{statusMsg}</div>}
+      <Notice msg={msg} onClose={() => setMsg(null)} />
 
       {isTp ? (
         <div className="space-y-6">
@@ -281,74 +352,44 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
             {tpFormTab === "course" ? (
               <form onSubmit={handleCreateCourse} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <input value={crsTitle} onChange={(e) => setCrsTitle(e.target.value)} placeholder="Course Title (e.g., System Design Essentials)" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
-                  <input value={crsSkill} onChange={(e) => setCrsSkill(e.target.value)} placeholder="Target Skill (e.g., Python, SQL)" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
-                  <input type="number" step="0.5" value={crsHours} onChange={(e) => setCrsHours(parseFloat(e.target.value) || 4)} placeholder="Total Hours" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
-                  <input value={crsDesc} onChange={(e) => setCrsDesc(e.target.value)} placeholder="Course description & learning outcomes..." className="px-3 py-2 rounded-lg border border-slate-300 text-xs md:col-span-3" />
+                  <label className="text-sm font-semibold">Course title<input value={crsTitle} onChange={(e) => setCrsTitle(e.target.value)} required className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-normal" /></label>
+                  <label className="text-sm font-semibold">Skill it teaches<input value={crsSkill} onChange={(e) => setCrsSkill(e.target.value)} required placeholder="SQL" className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-normal" /></label>
+                  <label className="text-sm font-semibold">Hours<input required type="number" step="0.5" min="0.5" max="500" value={crsHours || ""} onChange={(e) => setCrsHours(parseFloat(e.target.value) || 0)} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-normal" /></label>
+                  <label className="text-sm font-semibold md:col-span-3">What students will learn<input value={crsDesc} onChange={(e) => setCrsDesc(e.target.value)}  className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-normal" /></label>
                 </div>
-
-                {/* Course Materials & Modules Builder */}
-                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                  <div className="font-bold text-xs text-slate-700">Course Materials & Lessons ({crsModules.length})</div>
-                  {crsModules.map((m, idx) => (
-                    <div key={idx} className="p-3 rounded-lg bg-white border border-slate-200 flex items-start justify-between gap-2 text-xs">
-                      <div>
-                        <div className="font-bold text-slate-900">{idx + 1}. {m.title}</div>
-                        <div className="text-indigo-700">Video: {m.video_url}</div>
-                        <div className="text-slate-600">Notes / Material: {m.notes_md}</div>
+                {crsModules.map((m, idx) => {
+                  const edit = (part: Partial<typeof m>) => setCrsModules((prev) => prev.map((x, i) => (i === idx ? { ...x, ...part } : x)));
+                  return (
+                    <fieldset key={idx} className="well space-y-3">
+                      <div className="flex justify-between gap-3">
+                        <legend className="font-bold text-sm">Lesson {idx + 1}</legend>
+                        {crsModules.length > 1 && <button type="button" onClick={() => setCrsModules((prev) => prev.filter((_, i) => i !== idx))} className="text-sm font-semibold text-indigo-600 hover:underline">Remove</button>}
                       </div>
-                      <button type="button" onClick={() => setCrsModules((prev) => prev.filter((_, i) => i !== idx))} className="text-rose-600 font-bold hover:underline">
-                        Remove
-                      </button>
-                    </div>
-                  ))}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1">
-                    <input value={modTitle} onChange={(e) => setModTitle(e.target.value)} placeholder="Module / Lesson Title" className="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
-                    <input value={modVideo} onChange={(e) => setModVideo(e.target.value)} placeholder="Video URL (YouTube / NPTEL link)" className="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
-                    <textarea rows={2} value={modNotes} onChange={(e) => setModNotes(e.target.value)} placeholder="Study Notes (Markdown) & Reference PDF/Docs links..." className="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white md:col-span-2" />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!modTitle.trim()) return;
-                      setCrsModules((prev) => [
-                        ...prev,
-                        {
-                          title: modTitle,
-                          video_url: modVideo || "https://www.youtube.com/embed/HXV3zeQKqGY",
-                          notes_md: modNotes || "Study notes & practice checklist.",
-                        },
-                      ]);
-                      setModTitle("");
-                      setModVideo("");
-                      setModNotes("");
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold"
-                  >
-                    + Add Course Material Module
-                  </button>
+                      <div className="grid md:grid-cols-2 gap-3">
+                        <label className="text-sm font-semibold">Title<input value={m.title} onChange={(e) => edit({ title: e.target.value })} required className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-normal" /></label>
+                        <label className="text-sm font-semibold">Video link<input value={m.video_url} onChange={(e) => edit({ video_url: e.target.value })} type="url" required={!m.notes_md.trim()} placeholder="https://www.youtube.com/watch?v=…" className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-normal" /></label>
+                        <label className="text-sm font-semibold md:col-span-2">Notes<textarea rows={3} value={m.notes_md} onChange={(e) => edit({ notes_md: e.target.value })} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-normal" /></label>
+                      </div>
+                    </fieldset>
+                  );
+                })}
+                <p className="text-sm text-[var(--verve-text-muted)]">Every course ends with a final project that faculty review.</p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => setCrsModules((prev) => [...prev, { title: "", video_url: "", notes_md: "" }])} className="btn btn-quiet">Add a lesson</button>
+                  <button type="submit" className="btn btn-primary">{role === "TP_OFFICER" ? "Send for approval" : "Publish course"}</button>
                 </div>
-
-                <button type="submit" className="px-5 py-2.5 rounded-xl bg-[var(--verve-primary)] text-white text-xs font-bold hover:bg-[var(--verve-primary-hover)]">
-                  Publish Full Course ({crsModules.length} Modules + Capstone)
-                </button>
               </form>
             ) : (
-              <form onSubmit={handleCreateWorkshop} className="space-y-3">
+              <form onSubmit={handleCreateWorkshop} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <input value={wsTitle} onChange={(e) => setWsTitle(e.target.value)} placeholder="Workshop Title" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
-                  <input value={wsSkill} onChange={(e) => setWsSkill(e.target.value)} placeholder="Target Skill (e.g., Docker)" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
-                  <input type="number" step="0.5" value={wsHours} onChange={(e) => setWsHours(parseFloat(e.target.value) || 2)} placeholder="Duration (hrs)" className="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
-                  <select value={wsMode} onChange={(e) => setWsMode(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold">
-                    <option value="Virtual">Virtual (Online Session)</option>
-                    <option value="In-Person">In-Person (Campus Venue)</option>
-                  </select>
-                  <input value={wsVenue} onChange={(e) => setWsVenue(e.target.value)} placeholder={wsMode === "Virtual" ? "Meet / Zoom URL" : "Seminar Hall / Lab Room"} className="px-3 py-2 rounded-lg border border-slate-300 text-xs md:col-span-2" />
-                  <input value={wsDesc} onChange={(e) => setWsDesc(e.target.value)} placeholder="Workshop agenda & prerequisites..." className="px-3 py-2 rounded-lg border border-slate-300 text-xs md:col-span-2" />
-                  <button type="submit" className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">
-                    Publish {wsMode} Workshop
-                  </button>
+                  <label className="text-sm font-semibold">Workshop title<input value={wsTitle} onChange={(e) => setWsTitle(e.target.value)} required className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-normal" /></label>
+                  <label className="text-sm font-semibold">Skill it teaches<input value={wsSkill} onChange={(e) => setWsSkill(e.target.value)} required placeholder="Docker" className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-normal" /></label>
+                  <label className="text-sm font-semibold">Hours<input required type="number" step="0.5" min="0.5" max="500" value={wsHours || ""} onChange={(e) => setWsHours(parseFloat(e.target.value) || 0)} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-normal" /></label>
+                  <label className="text-sm font-semibold">Where<select value={wsMode} onChange={(e) => setWsMode(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-normal"><option value="Virtual">Online</option><option value="In-Person">On campus</option></select></label>
+                  <label className="text-sm font-semibold md:col-span-2">{wsMode === "Virtual" ? "Meeting link" : "Room"}<input required value={wsVenue} onChange={(e) => setWsVenue(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-normal" /></label>
+                  <label className="text-sm font-semibold md:col-span-3">Date, time and what to bring<input value={wsDesc} onChange={(e) => setWsDesc(e.target.value)} required className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-normal" /></label>
                 </div>
+                <button type="submit" className="btn btn-primary">{role === "TP_OFFICER" ? "Send for approval" : "Publish workshop"}</button>
               </form>
             )}
           </div>
@@ -356,17 +397,18 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
             {courses.map((c) => (
               <div key={c.id} className="tile c6 space-y-2">
                 <div className="font-bold text-slate-900">{c.title}</div>
-                <div className="text-xs text-slate-500">Target: {c.target_skill} · {c.duration_hours} hrs · {c.source}</div>
-                <div className="flex items-center gap-2 pt-2">
-                  <select value={assignBranch} onChange={(e) => setAssignBranch(e.target.value)} className="px-2 py-1 rounded border text-xs">
+                <div className="text-xs text-slate-500">{c.target_skill}, {c.duration_hours} hours, {c.source}</div>
+                {c.approval_status && c.approval_status !== "APPROVED" ? <StatusPill status={c.approval_status} /> : <div className="flex items-center gap-2 pt-2">
+                  <select aria-label="Branch" value={assignBranch} onChange={(e) => setAssignBranch(e.target.value)} className="px-2 py-1 rounded border text-xs">
                     <option value="CSE">CSE</option>
                     <option value="IT">IT</option>
                     <option value="AI-ML">AI-ML</option>
+                    <option value="ECE">ECE</option>
                   </select>
                   <button onClick={() => handleAssignCohort(c.id)} className="px-3 py-1 rounded-lg bg-indigo-700 text-white text-xs font-semibold">
-                    Assign to Cohort
+                    Assign to this branch
                   </button>
-                </div>
+                </div>}
               </div>
             ))}
           </div>
@@ -376,18 +418,15 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
           <div className="tile flex flex-wrap items-center gap-3 justify-between">
             <h2 className="font-bold text-lg text-slate-900">Courses for your skill gaps</h2>
             <div className="flex flex-wrap gap-2">
-              <select value={skillFilter} onChange={(e) => setSkillFilter(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs">
-                <option value="ALL">All Skills</option>
-                <option value="SQL">SQL</option>
-                <option value="Docker">Docker</option>
-                <option value="FastAPI">FastAPI</option>
-                <option value="Aptitude">Aptitude</option>
+              <select aria-label="Skill" value={skillFilter} onChange={(e) => setSkillFilter(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs">
+                <option value="ALL">All skills</option>
+                {[...new Set(courses.map((c) => c.target_skill))].map((k) => <option key={k}>{k}</option>)}
               </select>
-              <select value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs">
-                <option value="ALL">All Sources</option>
+              <select aria-label="Source" value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs">
+                <option value="ALL">All sources</option>
                 <option value="NPTEL">NPTEL</option>
                 <option value="freeCodeCamp">freeCodeCamp</option>
-                <option value="Workshop">College Workshop</option>
+                <option value="Workshop">College workshop</option>
               </select>
             </div>
           </div>
@@ -402,7 +441,7 @@ export const CoursesPortal: React.FC<CoursesPortalProps> = ({ token, role }) => 
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="font-bold text-slate-900">{c.title}</div>
-                      <div className="text-xs text-slate-500">{c.source} · {c.duration_hours} hrs</div>
+                      <div className="text-xs text-slate-500">{c.source}, {c.duration_hours} hours</div>
                     </div>
                     {c.closes_skill_gap && (
                       <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold">

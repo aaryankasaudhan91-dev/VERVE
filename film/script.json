@@ -1,0 +1,13 @@
+[
+ {"id":"night","d":8.5,"say":["Placement season ki raat.","Hazaaron students, aur sabke haath mein ek resume."]},
+ {"id":"demon","d":9.5,"say":["Har resume chillata hai: Expert! Guru! 10 on 10!","Par check kisne kiya? Kisi ne nahi."]},
+ {"id":"kabir","d":9.5,"say":["Yeh hai Kabir. Final year, CSE. Usne sach mein kaam kiya hai.","Par VERVE mein bina check wali skill ki value hai zero."]},
+ {"id":"upload","d":9.5,"say":["Step 1: Kabir apna asli kaam upload karta hai.","Python ka project, SQL ki lab file. Sirf baatein nahi, proof."]},
+ {"id":"sensei","d":10.5,"say":["Step 2: Faculty har proof kholkar check karte hain.","Kya kaam sahi hai? Toh level milta hai, 1 se 5 tak, unke naam ke saath."]},
+ {"id":"gap","d":11.5,"say":["Step 3: Job ko chahiye Python, SQL aur FastAPI. Match: 65%.","FastAPI ka proof nahi hai, isliye uske points zero."]},
+ {"id":"train","d":10.5,"say":["VERVE 12 ghante ka study plan banata hai, sahi order mein.","Kabir seekhta hai, project banata hai, faculty phir check karte hain."]},
+ {"id":"agent","d":11.5,"say":["Step 4: Placement agent shortlist ka draft laata hai.","Par agent sirf draft karta hai. Final decision placement officer ka."]},
+ {"id":"battle","d":10.5,"say":["Ab jhoothe claims ke saamne khadi hai proof ki talwar!","Jo prove nahi ho sakta, woh tik nahi sakta."]},
+ {"id":"dawn","d":8.5,"say":["Interview hota hai. Recruiter offer deta hai.","Kabir ko job mili, uske kaam ki wajah se."]},
+ {"id":"end","d":6.5,"say":["VERVE. Jo prove kar sakte ho, usi se job pao."]}
+]

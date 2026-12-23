@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { verveApi as api } from "../api/client";
-import { Avatar, Meter, StatusPill } from "./ui";
+import { ConfirmButton, Message, Notice, Avatar, Meter, StatusPill } from "./ui";
 
 type AdminTab = "students" | "members" | "courses";
 
@@ -16,7 +16,16 @@ export const CollegeAdminPortal: React.FC<CollegeAdminPortalProps> = ({ token })
   const [roleFilter, setRoleFilter] = useState<string>("ALL");
   const [branchFilter, setBranchFilter] = useState<string>("ALL");
   const [searchTerm, setSearchTerm] = useState<string>("");
-  const [statusMsg, setStatusMsg] = useState<string>("");
+  const [msg, setMsg] = useState<Message>(null);
+  const act = async (work: () => Promise<string>) => {
+    try {
+      const text = await work();
+      await loadOverview();
+      setMsg({ ok: true, text });
+    } catch (err: any) {
+      setMsg({ ok: false, text: err.message });
+    }
+  };
 
   const loadOverview = async () => {
     try {
@@ -25,7 +34,7 @@ export const CollegeAdminPortal: React.FC<CollegeAdminPortalProps> = ({ token })
       setMembers(res.members || []);
       setCourses(res.courses || []);
     } catch (err: any) {
-      setStatusMsg(err.message || "Failed to load College Admin overview.");
+      setMsg({ ok: false, text: err.message });
     }
   };
 
@@ -53,17 +62,17 @@ export const CollegeAdminPortal: React.FC<CollegeAdminPortalProps> = ({ token })
     return members.filter((m) => m.role === roleFilter);
   }, [members, roleFilter]);
 
-  const handleValidateMember = async (membershipId: string, status: "ACTIVE" | "SUSPENDED") => {
-    await api.validateCollegeMember(token, membershipId, status);
-    setStatusMsg(`Member updated to ${status}.`);
-    await loadOverview();
-  };
+  const handleValidateMember = (m: any, status: "ACTIVE" | "SUSPENDED") =>
+    act(async () => {
+      await api.validateCollegeMember(token, m.membership_id, status);
+      return status === "ACTIVE" ? `${m.full_name} can sign in now.` : `${m.full_name} is suspended and signed out.`;
+    });
 
-  const handleControlCourse = async (courseId: string, action: "APPROVE" | "DISABLE" | "DELETE") => {
-    await api.controlCollegeCourse(token, courseId, action);
-    setStatusMsg(`Course / Workshop action completed: ${action}.`);
-    await loadOverview();
-  };
+  const handleControlCourse = (c: any, action: "APPROVE" | "DISABLE" | "DELETE") =>
+    act(async () => {
+      await api.controlCollegeCourse(token, c.id, action);
+      return `${c.title} is ${{ APPROVE: "published", DISABLE: "disabled", DELETE: "deleted" }[action]}.`;
+    });
 
   return (
     <div className="flex flex-col flex-1 min-h-[calc(100vh-56px)] spatial-workspace w-full max-w-7xl mx-auto px-3 sm:px-6 py-4 gap-4">
@@ -88,35 +97,30 @@ export const CollegeAdminPortal: React.FC<CollegeAdminPortalProps> = ({ token })
         </div>
       </div>
 
-      {statusMsg && (
-        <div className="px-4 py-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-sm flex items-center justify-between">
-          <span>{statusMsg}</span>
-          <button onClick={() => setStatusMsg("")} className="text-xs font-bold underline">Dismiss</button>
-        </div>
-      )}
+      <Notice msg={msg} onClose={() => setMsg(null)} />
 
       {/* 1. Monitor Students Progress */}
       {tab === "students" && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div className="spatial-card p-5">
-              <div className="text-xs font-semibold text-slate-500">Total Students</div>
+              <div className="text-xs font-semibold text-slate-500">Students</div>
               <div className="figure mt-4">{students.length}</div>
             </div>
             <div className="spatial-card p-5">
-              <div className="text-xs font-semibold text-slate-500">Verified Skills</div>
+              <div className="text-xs font-semibold text-slate-500">Proven skills</div>
               <div className="figure mt-4 text-emerald-700">
                 {students.reduce((acc, s) => acc + (s.verified_skills_count || 0), 0)}
               </div>
             </div>
             <div className="spatial-card p-5">
-              <div className="text-xs font-semibold text-slate-500">Course Enrollments</div>
+              <div className="text-xs font-semibold text-slate-500">Course sign-ups</div>
               <div className="figure mt-4">
                 {students.reduce((acc, s) => acc + (s.courses_enrolled || 0), 0)}
               </div>
             </div>
             <div className="spatial-card p-5">
-              <div className="text-xs font-semibold text-slate-500">Job Applications</div>
+              <div className="text-xs font-semibold text-slate-500">Job applications</div>
               <div className="figure mt-4">
                 {students.reduce((acc, s) => acc + (s.applications_count || 0), 0)}
               </div>
@@ -130,7 +134,7 @@ export const CollegeAdminPortal: React.FC<CollegeAdminPortalProps> = ({ token })
                 <input
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search student, roll no, or email..."
+                  placeholder="Search name, roll number or email" aria-label="Search students"
                   className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs w-56"
                 />
                 <select value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">
@@ -151,21 +155,21 @@ export const CollegeAdminPortal: React.FC<CollegeAdminPortalProps> = ({ token })
                       <Avatar name={s.full_name || "Student"} />
                       <div className="min-w-0">
                         <div className="font-bold text-sm text-slate-900 truncate">{s.full_name}</div>
-                        <div className="text-xs text-slate-500">{s.roll_number} · {s.branch} · Adm {s.admission_year}</div>
+                        <div className="text-xs text-slate-500">{s.roll_number} · {s.branch} · {s.admission_year}</div>
                       </div>
                     </div>
                     <StatusPill status={s.membership_status} />
                   </div>
                   <div className="space-y-1">
                     <div className="flex justify-between text-xs font-semibold text-slate-600">
-                      <span>Course Progress</span>
+                      <span>Course progress</span>
                       <span>{s.avg_course_progress_pct}%</span>
                     </div>
                     <Meter value={s.avg_course_progress_pct} label="Course progress" />
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-xs text-slate-700 pt-1">
                     <div>CGPA: <strong>{s.cgpa}</strong></div>
-                    <div>Proven Skills: <strong className="text-emerald-700">{s.verified_skills_count}</strong></div>
+                    <div>Proven skills: <strong className="text-emerald-700">{s.verified_skills_count}</strong></div>
                     <div>Courses: <strong>{s.courses_enrolled}</strong></div>
                     <div>Applied: <strong className="text-indigo-700">{s.applications_count}</strong></div>
                   </div>
@@ -204,7 +208,8 @@ export const CollegeAdminPortal: React.FC<CollegeAdminPortalProps> = ({ token })
           </div>
 
           <div className="space-y-2.5">
-            {filteredMembers.map((m) => (
+            {filteredMembers.length === 0 && <p className="text-sm text-slate-500">No accounts of this kind.</p>}
+            {[...filteredMembers].sort((a, b) => Number(a.status === "ACTIVE") - Number(b.status === "ACTIVE")).map((m) => (
               <div key={m.membership_id} className="p-4 rounded-xl border border-transparent bg-slate-50 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="font-bold text-sm text-slate-900">{m.full_name}</div>
@@ -213,14 +218,14 @@ export const CollegeAdminPortal: React.FC<CollegeAdminPortalProps> = ({ token })
                 <div className="flex items-center gap-3">
                   <StatusPill status={m.status} />
                   {m.status !== "ACTIVE" && (
-                    <button onClick={() => handleValidateMember(m.membership_id, "ACTIVE")} className="px-3 py-1.5 rounded-lg bg-[var(--verve-primary)] text-white text-xs font-bold">
+                    <button onClick={() => handleValidateMember(m, "ACTIVE")} className="px-3 py-1.5 rounded-lg bg-[var(--verve-primary)] text-white text-xs font-bold">
                       Approve
                     </button>
                   )}
-                  {m.status === "ACTIVE" && (
-                    <button onClick={() => handleValidateMember(m.membership_id, "SUSPENDED")} className="px-3 py-1.5 rounded-lg border border-rose-300 text-rose-700 text-xs font-bold">
+                  {m.status === "ACTIVE" && m.role !== "COLLEGE_ADMIN" && (
+                    <ConfirmButton ask="Suspend this account?" onConfirm={() => handleValidateMember(m, "SUSPENDED")} className="px-3 py-1.5 rounded-lg border border-rose-300 text-rose-700 text-xs font-bold">
                       Suspend
-                    </button>
+                    </ConfirmButton>
                   )}
                 </div>
               </div>
@@ -242,9 +247,7 @@ export const CollegeAdminPortal: React.FC<CollegeAdminPortalProps> = ({ token })
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-sm text-slate-900">{c.title}</span>
-                    <span className={`px-2 py-0.5 rounded-md text-xs font-semibold ${c.approval_status === "APPROVED" ? "bg-emerald-50 text-emerald-700" : c.approval_status === "DISABLED" ? "bg-slate-100 text-slate-600" : "bg-amber-50 text-amber-800"}`}>
-                      {c.approval_status || "APPROVED"}
-                    </span>
+                    <StatusPill status={c.approval_status || "APPROVED"} />
                   </div>
                   <div className="text-xs text-slate-500">
                     {c.format_type || "Course"} ({c.delivery_mode || "Virtual"}) · Skill: {c.target_skill} · {c.duration_hours} hrs · Enrolled: {c.enrollments_count}
@@ -253,19 +256,19 @@ export const CollegeAdminPortal: React.FC<CollegeAdminPortalProps> = ({ token })
                 </div>
                 <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
                   {c.approval_status !== "APPROVED" && (
-                    <button onClick={() => handleControlCourse(c.id, "APPROVE")} className="px-3 py-1 rounded-lg bg-[var(--verve-primary)] text-white text-xs font-bold">
-                      Approve & Publish
+                    <button onClick={() => handleControlCourse(c, "APPROVE")} className="px-3 py-1 rounded-lg bg-[var(--verve-primary)] text-white text-xs font-bold">
+                      Approve
                     </button>
                   )}
                   {c.approval_status !== "DISABLED" && (
-                    <button onClick={() => handleControlCourse(c.id, "DISABLE")} className="px-3 py-1 rounded-lg border border-amber-400 text-amber-800 text-xs font-bold">
+                    <button onClick={() => handleControlCourse(c, "DISABLE")} className="px-3 py-1 rounded-lg border border-amber-400 text-amber-800 text-xs font-bold">
                       Disable
                     </button>
                   )}
                   {c.college_id !== "" && (
-                    <button onClick={() => handleControlCourse(c.id, "DELETE")} className="px-3 py-1 rounded-lg border border-rose-300 text-rose-700 text-xs font-bold">
+                    <ConfirmButton ask="Delete for good?" onConfirm={() => handleControlCourse(c, "DELETE")} className="px-3 py-1 rounded-lg border border-rose-300 text-rose-700 text-xs font-bold">
                       Delete
-                    </button>
+                    </ConfirmButton>
                   )}
                 </div>
               </div>

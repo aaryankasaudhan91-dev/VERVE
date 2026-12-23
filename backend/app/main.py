@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import ast
 import json
 import os
 import re
 import secrets
+import statistics
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
@@ -19,7 +19,8 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Res
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from . import agent, config, db, engines, sandbox
+from . import agent, config, course_content, db, engines, practice, sandbox
+from .practice_content import APTITUDE, CONCEPTS, ROLES, TOPICS
 
 STORAGE_ROOT = config.BACKEND_ROOT / "storage"
 _RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
@@ -211,17 +212,23 @@ class AppealReq(BaseModel):
     reason: str = Field(min_length=5)
 
 
-class MockSubmitReq(BaseModel):
+class MockStartReq(BaseModel):
+    role: str
+
+
+class MockRunReq(BaseModel):
+    problem_id: str
     code: str
-    code2: str = ""
-    language: str = "python"
-    target_role: str = "Backend Engineer"
-    round1_answers: list[int] = Field(default_factory=list)
-    round3_answer: str = ""
-    text_only_mode: bool = False
+
+
+class MockSubmitReq(BaseModel):
+    answers: dict[str, Any] = Field(default_factory=dict)
+    code: dict[str, str] = Field(default_factory=dict)
+    interview: dict[str, str] = Field(default_factory=dict)
 
 
 GAP_PLAN_HOURS = 12.0
+LESSON_PASS_PCT = 60.0
 
 
 class HitlDecisionReq(BaseModel):
@@ -373,7 +380,7 @@ def verify_mfa(body: MfaVerifyReq, request: Request) -> dict[str, Any]:
     if not claims or not claims.get("mfa_pending"):
         raise HTTPException(status_code=401, detail="Invalid or expired MFA challenge.")
     # Accept any 6-digit numeric TOTP code in local dev mode (never bypasses password check)
-    if not body.otp_code.isdigit():
+    if not (body.otp_code.isdigit() and len(body.otp_code) == 6):
         raise HTTPException(status_code=400, detail="OTP code must be 6 digits.")
     with db.get_conn() as conn:
         token = _issue_session_token(conn, {**claims, "mfa_pending": False})
@@ -410,20 +417,24 @@ def register_college(body: RegisterCollegeReq) -> dict[str, Any]:
     domain_matches = body.official_email.lower().endswith("@" + body.domain.lower())
     status = "ACTIVE" if (domain_matches and body.aishe_code.upper().startswith(("C-", "U-"))) else "REVIEW_REQUIRED"
     with db.get_conn() as conn:
+        if conn.execute("SELECT 1 FROM users WHERE email = ?", (body.tp_email.strip().lower(),)).fetchone():
+            raise HTTPException(status_code=409, detail="An account with this admin email already exists.")
+        if conn.execute("SELECT 1 FROM colleges WHERE lower(domain) = ? OR aishe_code = ?", (body.domain.strip().lower(), body.aishe_code.strip().upper())).fetchone():
+            raise HTTPException(status_code=409, detail="A college with this email domain or AISHE code is already registered.")
         conn.execute(
             "INSERT INTO colleges (id, name, aishe_code, official_email, domain, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (college_id, body.name, body.aishe_code.upper(), body.official_email.lower(), body.domain.lower(), status, now),
+            (college_id, body.name.strip(), body.aishe_code.strip().upper(), body.official_email.strip().lower(), body.domain.strip().lower(), status, now),
         )
         conn.execute(
             "INSERT INTO users (id, email, full_name, password_hash, mfa_enabled) VALUES (?, ?, ?, ?, 1)",
-            (user_id, body.tp_email.lower(), body.tp_name, db.hash_password(body.password)),
+            (user_id, body.tp_email.strip().lower(), body.tp_name.strip(), db.hash_password(body.password)),
         )
         conn.execute(
             "INSERT INTO memberships (id, user_id, college_id, role, status) VALUES (?, ?, ?, 'COLLEGE_ADMIN', 'ACTIVE')",
             (mem_id, user_id, college_id),
         )
         db.append_ledger(conn, college_id, "COLLEGE_REGISTERED", user_id, {"aishe": body.aishe_code, "status": status})
-    return {"college_id": college_id, "status": status, "message": f"Institution registered with status {status}."}
+    return {"college_id": college_id, "status": status, "message": f"{body.name.strip()} is registered." if status == "ACTIVE" else f"{body.name.strip()} is registered. VERVE checks the details before it opens, because the email or AISHE code did not match."}
 
 
 @app.get("/api/public/colleges")
@@ -451,8 +462,7 @@ def register_student(body: RegisterStudentReq) -> dict[str, Any]:
             raise HTTPException(status_code=404, detail="Selected college was not found.")
 
         domain_ok = email.endswith("@" + college["domain"].lower())
-        invite_ok = body.onboarding_mode == "INVITE" and len(body.invite_code.strip()) >= 6
-        mem_status = "ACTIVE" if (domain_ok or invite_ok) else "PENDING_VERIFICATION"
+        mem_status = "ACTIVE" if domain_ok else "PENDING_VERIFICATION"
 
         user_id = f"user-{secrets.token_hex(4)}"
         mem_id = f"mem-{secrets.token_hex(4)}"
@@ -468,10 +478,10 @@ def register_student(body: RegisterStudentReq) -> dict[str, Any]:
         conn.execute(
             """
             INSERT INTO student_profiles
-            (id, college_id, user_id, roll_number, branch, batch_year, cgpa, active_backlogs, github_consent, leetcode_consent, is_minor, parental_consent_verified)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 0, 1, 1, ?, ?)
+            (id, college_id, user_id, roll_number, branch, batch_year, admission_year, cgpa, active_backlogs, github_consent, leetcode_consent, is_minor, parental_consent_verified)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 1, ?, ?)
             """,
-            (stu_id, college["id"], user_id, body.roll_number.strip(), body.branch.upper(), body.batch_year, body.cgpa, 1 if body.is_minor else 0, 1 if body.parental_consent else 0),
+            (stu_id, college["id"], user_id, body.roll_number.strip(), body.branch.upper(), body.batch_year, body.batch_year - 4, body.cgpa, 1 if body.is_minor else 0, 1 if body.parental_consent else 0),
         )
         conn.execute(
             "INSERT INTO consent_records (id, college_id, user_id, purpose, granted, parental_consent_verified, created_at) VALUES (?, ?, ?, 'READ_ONLY_SKILL_VERIFICATION', 1, ?, ?)",
@@ -506,9 +516,8 @@ def register_staff(body: RegisterStaffReq) -> dict[str, Any]:
         college = conn.execute("SELECT * FROM colleges WHERE id = ?", (body.college_id,)).fetchone()
         if not college:
             raise HTTPException(status_code=404, detail="Selected college was not found.")
-        domain_ok = email.endswith("@" + college["domain"].lower())
-        invite_ok = len(body.invite_code.strip()) >= 6
-        mem_status = "ACTIVE" if (domain_ok and invite_ok) else "PENDING_VERIFICATION"
+        # Staff can approve jobs and verify skills, so the college admin lets each one in
+        mem_status = "PENDING_VERIFICATION"
 
         user_id = f"user-{secrets.token_hex(4)}"
         mem_id = f"mem-{secrets.token_hex(4)}"
@@ -532,7 +541,7 @@ def register_staff(body: RegisterStaffReq) -> dict[str, Any]:
         "user_id": user_id,
         "role": body.role,
         "status": mem_status,
-        "message": f"{body.role} account created ({mem_status}).",
+        "message": f"Account created. A college admin at {college['name']} must approve it before you can sign in.",
     }
 
 
@@ -555,6 +564,10 @@ def register_recruiter(body: RegisterRecruiterReq) -> dict[str, Any]:
             "INSERT INTO memberships (id, user_id, college_id, role, status) VALUES (?, ?, ?, 'RECRUITER', 'PENDING_VERIFICATION')",
             (mem_id, user_id, college["id"]),
         )
+        conn.execute(
+            "INSERT INTO recruiter_profiles (user_id, college_id, email, company_name, updated_at) VALUES (?, ?, ?, ?, ?)",
+            (user_id, college["id"], email, body.company_name.strip(), datetime.now(timezone.utc).isoformat()),
+        )
         db.append_ledger(
             conn,
             college["id"],
@@ -572,9 +585,10 @@ def register_recruiter(body: RegisterRecruiterReq) -> dict[str, Any]:
 
 @app.post("/api/auth/forgot-password")
 def forgot_password(body: ForgotPasswordReq) -> dict[str, Any]:
+    # Same answer whether or not the account exists. VERVE sends no email yet, so it must not claim to.
     return {
-        "status": "SENT",
-        "message": f"If an account exists for {body.email.strip().lower()}, a password reset link has been queued.",
+        "status": "CONTACT_COLLEGE",
+        "message": "VERVE cannot send reset emails yet. Please ask your college admin to help you get back in.",
     }
 
 
@@ -612,6 +626,14 @@ def student_dashboard(claims: dict[str, Any] = Depends(_require_roles("STUDENT",
                 (college_id, student["id"]),
             ).fetchall()
         }
+
+        for table, key, columns in (
+            ("recruiter_interviews", "interview", "drive_id, round_name, scheduled_at"),
+            ("recruiter_offers", "offer", "drive_id, role_title, ctc_lpa"),
+        ):
+            for r in conn.execute(f"SELECT {columns} FROM {table} WHERE college_id = ? AND student_id = ? ORDER BY created_at", (college_id, student["id"])).fetchall():
+                if r["drive_id"] in app_rows:
+                    app_rows[r["drive_id"]][key] = dict(r)
 
         appeal_status = {
             r["drive_id"]: r["status"]
@@ -977,89 +999,94 @@ def submit_appeal(
     return {"appeal_id": appeal_id, "status": "PENDING"}
 
 
-@app.get("/api/student/mock-drive/questions")
-def get_mock_drive_questions(
-    role: str = "Backend Engineer",
-    claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
-) -> dict[str, Any]:
-    topics = ["Quantitative Aptitude", "Logical Reasoning", "OS & Concurrency", "DBMS & SQL", "Data Structures"]
-    aptitude = [
-        {
-            "id": i + 1,
-            "topic": topics[i % len(topics)],
-            "question": f"[{topics[i % len(topics)]}] Practice Question #{i + 1} for {role}",
-            "options": ["Option A", "Option B", "Option C", "Option D"],
-        }
-        for i in range(30)
-    ]
-    return {
-        "target_role": role,
-        "round1_aptitude": aptitude,
-        "round2_coding": [
-            {"id": "q1", "marks": 10, "title": "Thread-Safe Token Bucket Rate Limiter"},
-            {"id": "q2", "marks": 10, "title": "Deterministic LRU Cache Eviction"},
-        ],
-        "round3_interview": {
-            "prompt": f"Explain a production trade-off you would make as a {role} when balancing latency and consistency.",
-            "text_only_supported": True,
-        },
-    }
+def _own_student_id(conn: Any, claims: dict[str, Any]) -> str:
+    row = conn.execute("SELECT id FROM student_profiles WHERE college_id = ? AND user_id = ?", (claims["college_id"], claims["user_id"])).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="Student profile not found.")
+    return row["id"]
 
 
-@app.post("/api/student/mock-drive/submit")
-def submit_mock_drive(
-    body: MockSubmitReq,
-    claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
-) -> dict[str, Any]:
-    college_id = claims["college_id"]
-    if body.language.lower() == "python":
-        try:
-            sb1 = sandbox.run_sandboxed_python(body.code)
-            q1_score = round(min(10.0, sb1["round2_total"] / 10.0), 1)
-            q2_score = 0.0
-            if body.code2.strip():
-                sb2 = sandbox.run_sandboxed_python(body.code2)
-                q2_score = round(min(10.0, sb2["round2_total"] / 10.0), 1)
-        except sandbox.SandboxSecurityError as exc:
-            raise HTTPException(status_code=400, detail=f"Sandbox policy violation: {exc}") from exc
-        round2_total = round(q1_score + q2_score, 1)
-        signals = {"q1_out_of_10": q1_score, "q2_out_of_10": q2_score, **sb1["signals"]}
-    else:
-        lines = [ln for ln in body.code.splitlines() if ln.strip()]
-        round2_total = float(min(20, len(lines) * 2))
-        signals = {"q1_out_of_10": min(10.0, round2_total), "q2_out_of_10": 0.0}
+def _seconds_since(iso: str) -> float:
+    return (datetime.now(timezone.utc) - datetime.fromisoformat(iso)).total_seconds()
 
-    r1_correct = sum(1 for idx, ans in enumerate(body.round1_answers[:30]) if ans == (idx % 4))
-    r3_score = round(min(20.0, len(body.round3_answer.strip().split()) * 0.8), 1) if body.round3_answer.strip() else 0.0
-    weak_topics = []
-    if r1_correct < 20:
-        weak_topics.append("Quantitative & CS Fundamentals")
-    if round2_total < 14:
-        weak_topics.append("Concurrency & Coding Efficiency")
-    marks_lost = {
-        "round1_lost": 30 - r1_correct,
-        "round2_lost": round(20.0 - round2_total, 1),
-        "round3_lost": round(20.0 - r3_score, 1),
-    }
-    report = {
-        "target_role": body.target_role,
-        "round1_aptitude": {"score": r1_correct, "out_of": 30, "weak_topics": weak_topics},
-        "round2_coding": {"score": round2_total, "out_of": 20, "signals": signals},
-        "round3_interview": {"mode": "text_only" if body.text_only_mode else "voice_plus_text", "rubric_score": r3_score, "out_of": 20},
-        "marks_lost": marks_lost,
-    }
+
+def _open_mock_drive(conn: Any, claims: dict[str, Any], drive_id: str) -> tuple[str, Any, dict[str, Any]]:
+    student_id = _own_student_id(conn, claims)
+    row = conn.execute("SELECT * FROM mock_drives WHERE id = ? AND college_id = ? AND student_id = ?", (drive_id, claims["college_id"], student_id)).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="Mock drive not found.")
+    if row["submitted_at"]:
+        raise HTTPException(status_code=409, detail="This mock drive is already submitted.")
+    return student_id, row, json.loads(row["paper_json"])
+
+
+def _mock_for_client(row: Any) -> dict[str, Any]:
+    left = max(0, int(practice.MOCK_MINUTES * 60 - _seconds_since(row["started_at"])))
+    return {"drive_id": row["id"], "seconds_left": left, **practice.public_mock_drive(json.loads(row["paper_json"]))}
+
+
+@app.get("/api/student/mock-drive")
+def mock_drive_overview(claims: dict[str, Any] = Depends(_require_roles("STUDENT"))) -> dict[str, Any]:
     with db.get_conn() as conn:
-        student = conn.execute("SELECT id FROM student_profiles WHERE college_id = ? AND user_id = ?", (college_id, claims["user_id"])).fetchone()
-        if not student:
-            raise HTTPException(status_code=404, detail="Student profile not found in this tenant.")
-        attempt_id = f"mock-{secrets.token_hex(4)}"
-        now = datetime.now(timezone.utc).isoformat()
+        student_id = _own_student_id(conn, claims)
+        past = [
+            {"id": r["id"], "created_at": r["created_at"], "role": rep.get("target_role"), "total_pct": rep.get("total_pct")}
+            for r in conn.execute("SELECT id, created_at, report_json FROM mock_attempts WHERE college_id = ? AND student_id = ? ORDER BY created_at DESC LIMIT 10", (claims["college_id"], student_id)).fetchall()
+            for rep in [json.loads(r["report_json"])]
+        ]
+        row = conn.execute("SELECT * FROM mock_drives WHERE college_id = ? AND student_id = ? AND submitted_at = '' ORDER BY started_at DESC LIMIT 1", (claims["college_id"], student_id)).fetchone()
+        unfinished = _mock_for_client(row) if row and _seconds_since(row["started_at"]) < practice.MOCK_MINUTES * 60 else None
+    return {"roles": list(ROLES), "minutes": practice.MOCK_MINUTES, "attempts": past, "unfinished": unfinished}
+
+
+@app.post("/api/student/mock-drive/start")
+def start_mock_drive(body: MockStartReq, claims: dict[str, Any] = Depends(_require_roles("STUDENT"))) -> dict[str, Any]:
+    if body.role not in ROLES:
+        raise HTTPException(status_code=400, detail="Choose one of the listed roles.")
+    drive_id = f"md-{secrets.token_hex(6)}"
+    with db.get_conn() as conn:
         conn.execute(
-            "INSERT INTO mock_attempts (id, college_id, student_id, round1_aptitude, round2_coding, round3_interview, text_only_mode, submitted_code, report_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (attempt_id, college_id, student["id"], r1_correct, round2_total, r3_score, 1 if body.text_only_mode else 0, body.code, json.dumps(report), now),
+            "INSERT INTO mock_drives (id, college_id, student_id, paper_json, started_at) VALUES (?, ?, ?, ?, ?)",
+            (drive_id, claims["college_id"], _own_student_id(conn, claims), json.dumps(practice.build_mock_drive(body.role)), datetime.now(timezone.utc).isoformat()),
         )
-        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "MOCK_DRIVE_SUBMITTED", attempt_id, {"round2_score": round2_total}, claims.get("client_ip", ""))
-        db.append_ledger(conn, college_id, "MOCK_DRIVE_COMPLETED", claims["user_id"], {"attempt_id": attempt_id, "round2_score": round2_total})
+        return _mock_for_client(conn.execute("SELECT * FROM mock_drives WHERE id = ?", (drive_id,)).fetchone())
+
+
+@app.post("/api/student/mock-drive/{drive_id}/run")
+def run_mock_drive_code(drive_id: str, body: MockRunReq, claims: dict[str, Any] = Depends(_require_roles("STUDENT"))) -> dict[str, Any]:
+    with db.get_conn() as conn:
+        _, _, paper = _open_mock_drive(conn, claims, drive_id)
+    if body.problem_id not in paper["coding"]:
+        raise HTTPException(status_code=404, detail="That problem is not in this mock drive.")
+    try:
+        result = practice.check_code(practice.PROBLEM_BY_ID[body.problem_id], body.code)
+    except sandbox.SandboxSecurityError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    # During the drive only the example tests are shown, as in a real one
+    tests = [t for t in practice.student_view(result)["tests"] if not t["hidden"]]
+    return {"passed": sum(t["passed"] for t in tests), "total": len(tests), "tests": tests}
+
+
+@app.post("/api/student/mock-drive/{drive_id}/submit")
+def submit_mock_drive(drive_id: str, body: MockSubmitReq, claims: dict[str, Any] = Depends(_require_roles("STUDENT"))) -> dict[str, Any]:
+    college_id = claims["college_id"]
+    with db.get_conn() as conn:
+        student_id, row, paper = _open_mock_drive(conn, claims, drive_id)
+    report = practice.grade_mock_drive(paper, body.answers, body.code, body.interview)
+    taken = _seconds_since(row["started_at"])
+    report.update(minutes_taken=max(1, round(taken / 60)), late=taken > practice.MOCK_MINUTES * 60 + 60)
+    now = datetime.now(timezone.utc).isoformat()
+    with db.get_conn() as conn:
+        # Only the first of two quick clicks may save an attempt
+        if not conn.execute("UPDATE mock_drives SET submitted_at = ? WHERE id = ? AND submitted_at = ''", (now, drive_id)).rowcount:
+            raise HTTPException(status_code=409, detail="This mock drive is already submitted.")
+        attempt_id = f"mock-{secrets.token_hex(4)}"
+        conn.execute(
+            "INSERT INTO mock_attempts (id, college_id, student_id, round1_aptitude, round2_coding, round3_interview, text_only_mode, submitted_code, report_json, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)",
+            (attempt_id, college_id, student_id, report["aptitude"]["score"], report["coding"]["score"], report["interview"]["score"], json.dumps(body.code), json.dumps(report), now),
+        )
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "MOCK_DRIVE_SUBMITTED", attempt_id, {"total_pct": report["total_pct"]}, claims.get("client_ip", ""))
+        db.append_ledger(conn, college_id, "MOCK_DRIVE_COMPLETED", claims["user_id"], {"attempt_id": attempt_id, "total_pct": report["total_pct"]})
     return {"attempt_id": attempt_id, "report": report}
 
 
@@ -1143,12 +1170,15 @@ def request_student_erasure(
             (college_id, claims["user_id"]),
         ).fetchone()
         if profile:
+            for f in conn.execute("SELECT storage_key FROM evidence_files WHERE college_id = ? AND student_id = ?", (college_id, profile["id"])).fetchall():
+                (STORAGE_ROOT / f["storage_key"]).unlink(missing_ok=True)
+            conn.execute("DELETE FROM mock_drives WHERE college_id = ? AND student_id = ?", (college_id, profile["id"]))
             conn.execute("DELETE FROM evidence_files WHERE college_id = ? AND student_id = ?", (college_id, profile["id"]))
             conn.execute("DELETE FROM mock_attempts WHERE college_id = ? AND student_id = ?", (college_id, profile["id"]))
             conn.execute("DELETE FROM eligibility_appeals WHERE college_id = ? AND student_id = ?", (college_id, profile["id"]))
             conn.execute("DELETE FROM skill_verifications WHERE college_id = ? AND student_id = ?", (college_id, profile["id"]))
             conn.execute(
-                "UPDATE student_profiles SET github_handle = '', leetcode_handle = '', github_consent = 0, leetcode_consent = 0 WHERE id = ? AND college_id = ?",
+                "UPDATE student_profiles SET github_handle = '', leetcode_handle = '', github_consent = 0, leetcode_consent = 0, recruiter_visible = 0, contact_email = '', linkedin_url = '', projects_json = '[]', marksheet_summary = '', marksheet_filename = '', marksheet_file_b64 = '' WHERE id = ? AND college_id = ?",
                 (profile["id"], college_id),
             )
         conn.execute(
@@ -1250,7 +1280,7 @@ def tp_dashboard(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "
     college_id = claims["college_id"]
     with db.get_conn() as conn:
         hitls = [{**dict(r), "people": json.loads(r["payload_json"] or "{}").get("people", [])} for r in conn.execute("SELECT * FROM hitl_approvals WHERE college_id = ? ORDER BY created_at DESC", (college_id,)).fetchall()]
-        drives = [dict(r) for r in conn.execute("SELECT id, company_name, role_title, slot_date, status, requirements_json FROM placement_drives WHERE college_id = ?", (college_id,)).fetchall()]
+        drives = [dict(r) for r in conn.execute("SELECT id, company_name, role_title, slot_date, status, requirements_json, rules_json FROM placement_drives WHERE college_id = ? ORDER BY slot_date", (college_id,)).fetchall()]
         students = [dict(r) for r in conn.execute("SELECT id, branch FROM student_profiles WHERE college_id = ?", (college_id,)).fetchall()]
         skills = [dict(r) for r in conn.execute("SELECT student_id, skill, status FROM skill_verifications WHERE college_id = ?", (college_id,)).fetchall()]
         stages: dict[str, dict[str, int]] = {}
@@ -1302,7 +1332,7 @@ def tp_dashboard(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "
                 })
 
     fairness = engines.compute_fairness_audit([])
-    clean_drives = [{**{k: v for k, v in d.items() if k != "requirements_json"}, "stages": stages.get(d["id"], {"total": 0})} for d in drives]
+    clean_drives = [{**{k: v for k, v in d.items() if k not in ("requirements_json", "rules_json")}, "rules": json.loads(d["rules_json"] or "{}"), "stages": stages.get(d["id"], {"total": 0})} for d in drives]
 
     return {
         "college_id": college_id,
@@ -1383,21 +1413,39 @@ def run_placement_agent(claims: dict[str, Any] = Depends(_require_roles("TP_OFFI
         return agent.run(conn, claims["college_id"], claims["user_id"])
 
 
+def _placement_figures(conn: Any, college_id: str) -> list[dict[str, Any]]:
+    """Students, placed students and offered salaries for each branch, counted from real offers."""
+    placed = {r["student_id"] for r in conn.execute("SELECT student_id FROM drive_applications WHERE college_id = ? AND status = 'OFFERED'", (college_id,)).fetchall()}
+    pay: dict[str, float] = {}
+    for r in conn.execute("SELECT student_id, ctc_lpa FROM recruiter_offers WHERE college_id = ? AND ctc_lpa > 0", (college_id,)).fetchall():
+        pay[r["student_id"]] = max(pay.get(r["student_id"], 0.0), r["ctc_lpa"])
+    branches: dict[str, dict[str, Any]] = {}
+    for r in conn.execute("SELECT id, branch FROM student_profiles WHERE college_id = ? ORDER BY branch", (college_id,)).fetchall():
+        b = branches.setdefault(r["branch"], {"branch": r["branch"], "students": 0, "placed": 0, "pay": []})
+        b["students"] += 1
+        if r["id"] in placed:
+            b["placed"] += 1
+            if r["id"] in pay:
+                b["pay"].append(pay[r["id"]])
+    return list(branches.values())
+
+
 @app.get("/api/tp/naac-export")
 def naac_export(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN"))) -> dict[str, Any]:
     college_id = claims["college_id"]
     with db.get_conn() as conn:
-        total_students = conn.execute("SELECT COUNT(*) FROM student_profiles WHERE college_id = ?", (college_id,)).fetchone()[0]
+        figures = _placement_figures(conn, college_id)
         db.append_ledger(conn, college_id, "NAAC_NIRF_EXPORTED", claims["user_id"], {"format": "JSON/CSV_BUNDLE"})
+    total, placed = sum(f["students"] for f in figures), sum(f["placed"] for f in figures)
+    pay = [p for f in figures for p in f["pay"]]
     return {
         "college_id": college_id,
         "report_type": "NAAC_NIRF_ACCREDITATION_SUMMARY",
         "exported_at": datetime.now(timezone.utc).isoformat(),
-        "total_graduating": total_students,
-        "placed_students": 0,
-        "placement_rate_pct": 0.0,
-        "median_ctc_lpa": 0.0,
-        "higher_studies_count": 0,
+        "total_graduating": total,
+        "placed_students": placed,
+        "placement_rate_pct": round(100.0 * placed / total, 1) if total else 0.0,
+        "median_ctc_lpa": statistics.median(pay) if pay else None,
     }
 
 
@@ -1405,11 +1453,11 @@ def naac_export(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "C
 def naac_export_csv(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN"))) -> Response:
     college_id = claims["college_id"]
     with db.get_conn() as conn:
-        rows = conn.execute("SELECT branch, COUNT(*) AS cnt FROM student_profiles WHERE college_id = ? GROUP BY branch", (college_id,)).fetchall()
+        rows = _placement_figures(conn, college_id)
         db.append_ledger(conn, college_id, "NAAC_NIRF_CSV_EXPORTED", claims["user_id"], {"branches": len(rows)})
-    lines = ["branch,total_graduating,placed_students,higher_studies,median_ctc_lpa"]
+    lines = ["branch,students,placed_students,median_ctc_lpa"]
     for r in rows:
-        lines.append(f"{r['branch']},{r['cnt']},0,0,0.0")
+        lines.append(f"{r['branch']},{r['students']},{r['placed']},{statistics.median(r['pay']) if r['pay'] else ''}")
     return Response(
         content="\n".join(lines),
         media_type="text/csv",
@@ -1551,7 +1599,7 @@ def get_tp_calendar(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER"
 def tp_mock_drive_reports(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN"))) -> dict[str, Any]:
     college_id = claims["college_id"]
     with db.get_conn() as conn:
-        rows = [dict(r) for r in conn.execute("SELECT id, student_id, json_extract(report_json, '$.target_role') AS target_role, round1_aptitude AS round1_score, round2_coding AS round2_score, round3_interview AS round3_score, round1_aptitude + round2_coding + round3_interview AS total_score, created_at FROM mock_attempts WHERE college_id = ? ORDER BY created_at DESC LIMIT 100", (college_id,)).fetchall()]
+        rows = [dict(r) for r in conn.execute("SELECT ma.id, ma.student_id, u.full_name AS student_name, sp.roll_number, json_extract(ma.report_json, '$.target_role') AS target_role, json_extract(ma.report_json, '$.total_pct') AS total_pct, ma.round1_aptitude AS round1_score, ma.round2_coding AS round2_score, ma.round3_interview AS round3_score, ma.created_at FROM mock_attempts ma JOIN student_profiles sp ON sp.id = ma.student_id JOIN users u ON u.id = sp.user_id WHERE ma.college_id = ? ORDER BY ma.created_at DESC LIMIT 100", (college_id,)).fetchall()]
     return {"reports": rows}
 
 
@@ -1620,19 +1668,21 @@ def update_student_profile_details(
     marksheet_summary = str(body.get("marksheet_summary", "")).strip()
     marksheet_filename = str(body.get("marksheet_filename", "")).strip()
     marksheet_file_b64 = str(body.get("marksheet_file_b64", "")).strip()
-    admission_year = body.get("admission_year")
+    if not isinstance(projects, list):
+        raise HTTPException(status_code=400, detail="Projects must be a list.")
+    for label, url in [("LinkedIn", linkedin_url)] + [("Project", str(p.get("repo_url") or "")) for p in projects]:
+        if url and not _is_web_link(url):
+            raise HTTPException(status_code=400, detail=f"{label} link must start with https://")
 
     with db.get_conn() as conn:
-        stu = conn.execute("SELECT id, admission_year, batch_year FROM student_profiles WHERE user_id = ? AND college_id = ?", (claims["user_id"], college_id)).fetchone()
+        # Admission year decides which jobs a student can see, so only the college may change it
+        stu = conn.execute("SELECT id, admission_year FROM student_profiles WHERE user_id = ? AND college_id = ?", (claims["user_id"], college_id)).fetchone()
         if not stu:
             raise HTTPException(status_code=404, detail="Student profile not found.")
-        adm_yr = int(admission_year) if admission_year else int(dict(stu).get("admission_year") or 2022)
-        batch_yr = adm_yr + 4 if admission_year else int(stu["batch_year"])
         conn.execute(
             """
             UPDATE student_profiles
             SET contact_email = ?, github_handle = ?, linkedin_url = ?, projects_json = ?,
-                admission_year = ?, batch_year = ?,
                 marksheet_summary = ?, marksheet_filename = CASE WHEN ? != '' THEN ? ELSE marksheet_filename END,
                 marksheet_file_b64 = CASE WHEN ? != '' THEN ? ELSE marksheet_file_b64 END
             WHERE id = ? AND college_id = ?
@@ -1642,8 +1692,6 @@ def update_student_profile_details(
                 github_handle,
                 linkedin_url,
                 json.dumps(projects),
-                adm_yr,
-                batch_yr,
                 marksheet_summary,
                 marksheet_filename,
                 marksheet_filename,
@@ -1653,8 +1701,30 @@ def update_student_profile_details(
                 college_id,
             ),
         )
-        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "STUDENT_PROFILE_UPDATED", stu["id"], {"projects_count": len(projects), "admission_year": adm_yr}, claims.get("client_ip", ""))
-    return {"status": "UPDATED", "student_id": stu["id"], "admission_year": adm_yr}
+        db.append_audit_log(conn, college_id, claims["user_id"], claims["role"], "STUDENT_PROFILE_UPDATED", stu["id"], {"projects_count": len(projects)}, claims.get("client_ip", ""))
+    return {"status": "UPDATED", "student_id": stu["id"], "admission_year": stu["admission_year"]}
+
+
+def _visible_drives(conn: Any, claims: dict[str, Any]) -> list[dict[str, Any]]:
+    """Recruiters work with their own company's jobs; the college sees all of them."""
+    drives = [dict(r) for r in conn.execute("SELECT * FROM placement_drives WHERE college_id = ? ORDER BY slot_date ASC", (claims["college_id"],)).fetchall()]
+    if claims["role"] != "RECRUITER":
+        return drives
+    row = conn.execute("SELECT company_name FROM recruiter_profiles WHERE user_id = ?", (claims["user_id"],)).fetchone()
+    company = (row["company_name"] if row else "").strip().lower()
+    return [d for d in drives if d["created_by"] == claims["user_id"] or (company and d["company_name"].strip().lower() == company)]
+
+
+def _require_drive_and_student(conn: Any, claims: dict[str, Any], drive_id: str, student_id: str | None = None) -> dict[str, Any]:
+    drive = next((d for d in _visible_drives(conn, claims) if d["id"] == drive_id), None)
+    if not drive:
+        raise HTTPException(status_code=404, detail="Job not found for your company.")
+    if student_id is not None:
+        if drive["status"] != "PUBLISHED":
+            raise HTTPException(status_code=409, detail="The placement officer has not approved this job yet.")
+        if not conn.execute("SELECT 1 FROM student_profiles WHERE id = ? AND college_id = ?", (student_id, claims["college_id"])).fetchone():
+            raise HTTPException(status_code=404, detail="Student not found.")
+    return drive
 
 
 @app.get("/api/recruiter/candidates")
@@ -1689,7 +1759,7 @@ def recruiter_candidates(
         reqs = json.loads(drive_rows["requirements_json"]) if drive_rows else []
         drive_reqs = {
             r["id"]: json.loads(r["requirements_json"] or "[]")
-            for r in conn.execute("SELECT id, requirements_json FROM placement_drives WHERE college_id = ?", (college_id,)).fetchall()
+            for r in _visible_drives(conn, claims)
         }
         cards = []
         for s in students:
@@ -1703,6 +1773,7 @@ def recruiter_candidates(
                     "SELECT da.drive_id, da.status, da.created_at, pd.role_title, pd.company_name FROM drive_applications da JOIN placement_drives pd ON pd.id = da.drive_id WHERE da.college_id = ? AND da.student_id = ?",
                     (college_id, s["id"]),
                 ).fetchall()
+                if a["drive_id"] in drive_reqs
             ]
             smap = engines.build_skill_map([
                 r for r in rows if not verified_only or r["status"] in ("VERIFIED", "ASSESSED")
@@ -1761,7 +1832,9 @@ def update_recruiter_profile(
     linkedin_url = str(body.get("linkedin_url", "")).strip()
     now = datetime.now(timezone.utc).isoformat()
     with db.get_conn() as conn:
-        exists = conn.execute("SELECT user_id FROM recruiter_profiles WHERE user_id = ?", (claims["user_id"],)).fetchone()
+        exists = conn.execute("SELECT user_id, company_name FROM recruiter_profiles WHERE user_id = ?", (claims["user_id"],)).fetchone()
+        if claims["role"] == "RECRUITER" and exists and exists["company_name"]:
+            company_name = exists["company_name"]  # decides which jobs they see, so it stays as the college approved it
         if exists:
             conn.execute(
                 "UPDATE recruiter_profiles SET email = ?, company_name = ?, designation = ?, linkedin_url = ?, updated_at = ? WHERE user_id = ?",
@@ -1780,11 +1853,19 @@ def update_recruiter_profile(
 def list_recruiter_drives(claims: dict[str, Any] = Depends(_require_roles("RECRUITER", "TP_OFFICER", "COLLEGE_ADMIN"))) -> dict[str, Any]:
     college_id = claims["college_id"]
     with db.get_conn() as conn:
-        drives = [dict(r) for r in conn.execute("SELECT * FROM placement_drives WHERE college_id = ? ORDER BY slot_date ASC", (college_id,)).fetchall()]
-        interviews = [dict(r) for r in conn.execute("SELECT * FROM recruiter_interviews WHERE college_id = ? ORDER BY created_at DESC", (college_id,)).fetchall()]
-        offers = [dict(r) for r in conn.execute("SELECT * FROM recruiter_offers WHERE college_id = ? ORDER BY created_at DESC", (college_id,)).fetchall()]
-        apps = [dict(r) for r in conn.execute("SELECT * FROM drive_applications WHERE college_id = ?", (college_id,)).fetchall()]
-    return {"college_id": college_id, "drives": drives, "interviews": interviews, "offers": offers, "applications": apps}
+        drives = _visible_drives(conn, claims)
+        ids = {d["id"] for d in drives}
+
+        def rows(table: str, order: str) -> list[dict[str, Any]]:
+            return [dict(r) for r in conn.execute(f"SELECT * FROM {table} WHERE college_id = ? ORDER BY {order}", (college_id,)).fetchall() if r["drive_id"] in ids]
+
+        return {
+            "college_id": college_id,
+            "drives": drives,
+            "interviews": rows("recruiter_interviews", "scheduled_at"),
+            "offers": rows("recruiter_offers", "created_at DESC"),
+            "applications": rows("drive_applications", "created_at"),
+        }
 
 
 @app.post("/api/recruiter/drives/{drive_id}/stage")
@@ -1800,6 +1881,7 @@ def update_drive_candidate_stage(
         raise HTTPException(status_code=400, detail="Invalid stage.")
     now = datetime.now(timezone.utc).isoformat()
     with db.get_conn() as conn:
+        _require_drive_and_student(conn, claims, drive_id, student_id)
         existing = conn.execute("SELECT id FROM drive_applications WHERE college_id = ? AND drive_id = ? AND student_id = ?", (college_id, drive_id, student_id)).fetchone()
         if existing:
             conn.execute("UPDATE drive_applications SET status = ? WHERE id = ?", (stage, existing["id"]))
@@ -1819,12 +1901,16 @@ def create_recruiter_role(
 ) -> dict[str, Any]:
     college_id = claims["college_id"]
     drive_id = f"drv-{secrets.token_hex(4)}"
-    company_name = str(body.get("company_name", "Partner Corp")).strip()
-    role_title = str(body.get("role_title", "Software Engineer")).strip()
-    slot_date = str(body.get("slot_date", "2026-11-15")).strip()
+    company_name = str(body.get("company_name", "")).strip()
+    role_title = str(body.get("role_title", "")).strip()
+    slot_date = str(body.get("slot_date", "")).strip()
+    if not company_name or not role_title:
+        raise HTTPException(status_code=400, detail="Company and job title are required.")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", slot_date):
+        raise HTTPException(status_code=400, detail="Choose a date for the drive.")
     min_cgpa = float(body.get("min_cgpa", 7.0))
     max_backlogs = int(body.get("max_backlogs", 0))
-    allowed_branches = [str(b).upper() for b in body.get("allowed_branches", ["CSE", "IT", "ECE"])]
+    allowed_branches = [str(b).upper() for b in body.get("allowed_branches", ["CSE", "IT", "AI-ML", "ECE"])]
     required_skills = body.get("required_skills", [])
     description = str(body.get("description", "")).strip()
     ctc_lpa = float(body.get("ctc_lpa", 0.0))
@@ -1838,9 +1924,12 @@ def create_recruiter_role(
     }
     initial_status = "PENDING_TP_APPROVAL" if claims["role"] == "RECRUITER" else "PUBLISHED"
     with db.get_conn() as conn:
+        if claims["role"] == "RECRUITER":
+            prof = conn.execute("SELECT company_name FROM recruiter_profiles WHERE user_id = ?", (claims["user_id"],)).fetchone()
+            company_name = (prof["company_name"] if prof else "") or company_name
         conn.execute(
-            "INSERT INTO placement_drives (id, college_id, company_name, role_title, slot_date, rules_json, requirements_json, status, description, ctc_lpa, work_mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (drive_id, college_id, company_name, role_title, slot_date, json.dumps(rules), json.dumps(required_skills), initial_status, description, ctc_lpa, work_mode),
+            "INSERT INTO placement_drives (id, college_id, company_name, role_title, slot_date, rules_json, requirements_json, status, description, ctc_lpa, work_mode, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (drive_id, college_id, company_name, role_title, slot_date, json.dumps(rules), json.dumps(required_skills), initial_status, description, ctc_lpa, work_mode, claims["user_id"]),
         )
         db.append_ledger(conn, college_id, "RECRUITER_ROLE_CREATED", claims["user_id"], {"drive_id": drive_id, "role_title": role_title, "status": initial_status})
     return {"id": drive_id, "company_name": company_name, "role_title": role_title, "status": initial_status}
@@ -1878,11 +1967,18 @@ def schedule_recruiter_interview(
     drive_id = str(body.get("drive_id", "")).strip()
     student_id = str(body.get("student_id", "")).strip()
     round_name = str(body.get("round_name", "Technical Round 1")).strip()
-    scheduled_at = str(body.get("scheduled_at", "2026-11-20T10:00:00Z")).strip()
+    scheduled_at = str(body.get("scheduled_at", "")).strip()
+    try:
+        datetime.fromisoformat(scheduled_at)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Choose a date and time for the interview.") from exc
     rubric_feedback = str(body.get("rubric_feedback", "")).strip()
     iid = f"int-{secrets.token_hex(4)}"
     now = datetime.now(timezone.utc).isoformat()
     with db.get_conn() as conn:
+        _require_drive_and_student(conn, claims, drive_id, student_id)
+        # Setting a new time for the same round replaces the old one
+        conn.execute("DELETE FROM recruiter_interviews WHERE college_id = ? AND drive_id = ? AND student_id = ? AND round_name = ?", (college_id, drive_id, student_id, round_name))
         conn.execute(
             "INSERT INTO recruiter_interviews (id, college_id, drive_id, student_id, round_name, scheduled_at, rubric_feedback, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'SCHEDULED', ?)",
             (iid, college_id, drive_id, student_id, round_name, scheduled_at, rubric_feedback, now),
@@ -1900,10 +1996,15 @@ def issue_recruiter_offer(
     drive_id = str(body.get("drive_id", "")).strip()
     student_id = str(body.get("student_id", "")).strip()
     role_title = str(body.get("role_title", "Software Engineer")).strip()
-    ctc_lpa = float(body.get("ctc_lpa", 12.0))
+    ctc_lpa = float(body.get("ctc_lpa") or 0)
+    if ctc_lpa <= 0:
+        raise HTTPException(status_code=400, detail="Enter the yearly pay for this offer.")
     oid = f"off-{secrets.token_hex(4)}"
     now = datetime.now(timezone.utc).isoformat()
     with db.get_conn() as conn:
+        _require_drive_and_student(conn, claims, drive_id, student_id)
+        if conn.execute("SELECT 1 FROM recruiter_offers WHERE college_id = ? AND drive_id = ? AND student_id = ?", (college_id, drive_id, student_id)).fetchone():
+            raise HTTPException(status_code=409, detail="This student already has an offer for this job.")
         conn.execute(
             "INSERT INTO recruiter_offers (id, college_id, drive_id, student_id, role_title, ctc_lpa, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'ISSUED', ?)",
             (oid, college_id, drive_id, student_id, role_title, ctc_lpa, now),
@@ -2016,8 +2117,8 @@ def submit_evaluator_review(
             raise HTTPException(status_code=409, detail="Cannot verify a skill with no evidence attached. Request more evidence instead.")
         conf = 0.95 if body.decision == "VERIFIED" else 0.55
         conn.execute(
-            "UPDATE skill_verifications SET status = ?, level = ?, confidence = ?, evaluator_name = ?, updated_at = ? WHERE id = ? AND college_id = ?",
-            (body.decision, body.level, conf, claims["full_name"], now, verification_id, college_id),
+            "UPDATE skill_verifications SET status = ?, level = ?, confidence = ?, evaluator_name = ?, reviewer_feedback = ?, updated_at = ? WHERE id = ? AND college_id = ?",
+            (body.decision, body.level, conf, claims["full_name"], body.feedback.strip(), now, verification_id, college_id),
         )
         if row["source_course_id"] and body.decision == "VERIFIED":
             conn.execute(
@@ -2244,6 +2345,7 @@ def submit_drive_retro(
     fid = f"ret-{secrets.token_hex(4)}"
     now = datetime.now(timezone.utc).isoformat()
     with db.get_conn() as conn:
+        _require_drive_and_student(conn, claims, drive_id)
         conn.execute(
             "INSERT INTO drive_retro_feedback (id, college_id, drive_id, application_id, recruiter_id, rubric_tags_json, outcome, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (fid, college_id, drive_id, app_id, claims["user_id"], json.dumps(tags), outcome, now),
@@ -2269,22 +2371,19 @@ def get_drive_retro_summary(
     return {"drive_id": drive_id, "total_feedback": len(rows), "top_bottlenecks": top_bottlenecks, "tp_action_card": action_card, "badge": "Post-Drive Retro"}
 
 
-@app.post("/api/student/mock-drive/bilingual-coach")
-def bilingual_interview_coach(
-    body: dict[str, Any],
-    claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
-) -> dict[str, Any]:
-    lang = str(body.get("practice_language", "Hinglish")).strip()
-    explanation = str(body.get("explanation", "")).strip()
-    return {
-        "practice_language": lang,
-        "track_a_technical_logic_score": 8.5,
-        "track_b_interview_english_coaching": {
-            "what_you_explained": explanation or "Database indexing speeds up lookups.",
-            "how_to_phrase_in_interview": "B-Tree indexing reduces lookup complexity from O(N) full-table scans to O(log N) balanced tree traversals.",
-        },
-        "boundary": "Practice and coaching only; never used to penalize accents.",
-    }
+@app.get("/api/student/coach/topics")
+def interview_coach_topics(claims: dict[str, Any] = Depends(_require_roles("STUDENT"))) -> dict[str, Any]:
+    return {"topics": [{"id": cid, "title": c["title"], "question": c["question"]} for cid, c in CONCEPTS.items()]}
+
+
+@app.post("/api/student/coach")
+def interview_coach(body: dict[str, Any], claims: dict[str, Any] = Depends(_require_roles("STUDENT"))) -> dict[str, Any]:
+    topic, answer = str(body.get("topic", "")), str(body.get("answer", "")).strip()
+    if topic not in CONCEPTS:
+        raise HTTPException(status_code=400, detail="Choose a question first.")
+    if len(answer.split()) < 5:
+        raise HTTPException(status_code=400, detail="Write at least one full sentence, in any language.")
+    return practice.check_answer(topic, answer)
 
 
 @app.post("/api/student/grievances")
@@ -2362,7 +2461,8 @@ def get_course_detail(course_id: str, claims: dict[str, Any] = Depends(_require_
             raise HTTPException(status_code=404, detail="Course not found.")
         lessons = [dict(r) for r in conn.execute("SELECT * FROM course_lessons WHERE course_id = ? ORDER BY lesson_order ASC", (course_id,)).fetchall()]
         for l in lessons:
-            l["quiz"] = json.loads(l.get("quiz_json") or "[]")
+            # The answer key stays on the server; students see it only after they pass
+            l["quiz"] = [{"q": q["q"], "options": q["options"]} for q in json.loads(l.pop("quiz_json") or "[]")]
         stu = conn.execute("SELECT id FROM student_profiles WHERE user_id = ? AND college_id = ?", (claims["user_id"], college_id)).fetchone()
         enr = None
         if stu:
@@ -2426,8 +2526,13 @@ def complete_course_lesson(
         if not lesson:
             raise HTTPException(status_code=404, detail="Lesson not found.")
         quiz = json.loads(lesson["quiz_json"] or "[]")
-        correct = sum(1 for idx, q in enumerate(quiz) if idx < len(answers) and answers[idx] == q["answer"])
-        quiz_score_pct = round(100.0 * correct / max(1, len(quiz)), 1) if quiz else 100.0
+        if not isinstance(answers, list) or len(answers) != len(quiz) or any(
+            type(a) is not int or not 0 <= a < len(q["options"]) for a, q in zip(answers, quiz)
+        ):
+            raise HTTPException(status_code=400, detail="Answer every question before you submit.")
+        results = [a == q["answer"] for a, q in zip(answers, quiz)]
+        quiz_score_pct = round(100.0 * sum(results) / len(quiz), 1) if quiz else 100.0
+        passed = quiz_score_pct >= LESSON_PASS_PCT
 
         enr = conn.execute("SELECT * FROM course_enrollments WHERE college_id = ? AND course_id = ? AND student_id = ?", (college_id, course_id, stu["id"])).fetchone()
         if not enr:
@@ -2440,7 +2545,7 @@ def complete_course_lesson(
         else:
             eid = enr["id"]
             completed = json.loads(enr["completed_lessons_json"] or "[]")
-        if lesson_id not in completed:
+        if passed and lesson_id not in completed:
             completed.append(lesson_id)
         total_lessons = max(1, conn.execute("SELECT COUNT(*) FROM course_lessons WHERE course_id = ?", (course_id,)).fetchone()[0])
         progress_pct = round(min(100.0, 100.0 * len(completed) / total_lessons), 1)
@@ -2448,7 +2553,16 @@ def complete_course_lesson(
             "UPDATE course_enrollments SET completed_lessons_json = ?, progress_pct = ?, course_completed = ? WHERE id = ?",
             (json.dumps(completed), progress_pct, 1 if progress_pct >= 100.0 else 0, eid),
         )
-    return {"lesson_id": lesson_id, "quiz_score_pct": quiz_score_pct, "progress_pct": progress_pct, "completed_lessons": completed}
+    return {
+        "lesson_id": lesson_id,
+        "quiz_score_pct": quiz_score_pct,
+        "passed": passed,
+        "pass_pct": LESSON_PASS_PCT,
+        "results": results,
+        "reasons": [q.get("rationale", "") for q in quiz] if passed else [],
+        "progress_pct": progress_pct,
+        "completed_lessons": completed,
+    }
 
 
 @app.post("/api/courses/{course_id}/capstone")
@@ -2493,6 +2607,17 @@ def submit_course_capstone(
     return {"id": cid_sub, "skill_id": sv_id, "status": "EVIDENCE_SUBMITTED", "target_skill": course["target_skill"]}
 
 
+def _lesson_video(url: str) -> str:
+    """Turn any YouTube link into one that plays inside the page. Other https links are kept as links."""
+    url = url.strip()
+    found = re.search(r"(?:youtu\.be/|youtube(?:-nocookie)?\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|live/))([\w-]{11})", url)
+    if found:
+        return f"https://www.youtube.com/embed/{found.group(1)}"
+    if url and not url.startswith("https://"):
+        raise HTTPException(status_code=400, detail="Video links must start with https://")
+    return url
+
+
 @app.post("/api/tp/courses")
 def create_tp_course(
     body: dict[str, Any],
@@ -2508,7 +2633,18 @@ def create_tp_course(
     delivery_mode = str(body.get("delivery_mode", "Virtual")).strip()
     venue_or_link = str(body.get("venue_or_link", "")).strip()
     description = str(body.get("description", "College-specific skill workshop.")).strip()
-    lessons = body.get("lessons", [])
+    lessons = [
+        {"title": str(ls.get("title", "")).strip(), "video_url": _lesson_video(str(ls.get("video_url", ""))), "notes_md": str(ls.get("notes_md", "")).strip()}
+        for ls in body.get("lessons", [])
+    ]
+    if not title or not target_skill:
+        raise HTTPException(status_code=400, detail="Give the course a title and the skill it teaches.")
+    if not 0 < duration_hours <= 500:
+        raise HTTPException(status_code=400, detail="Enter how many hours it takes.")
+    if format_type == "Course" and not lessons:
+        raise HTTPException(status_code=400, detail="Add at least one lesson.")
+    if any(not ls["title"] or not (ls["video_url"] or ls["notes_md"]) for ls in lessons):
+        raise HTTPException(status_code=400, detail="Every lesson needs a title, and a video link or notes.")
     source_label = f"College {format_type} ({delivery_mode})" if format_type == "Workshop" else "College Course"
     approval_status = "PENDING_ADMIN_APPROVAL" if claims["role"] == "TP_OFFICER" else "APPROVED"
     now = datetime.now(timezone.utc).isoformat()
@@ -2518,24 +2654,21 @@ def create_tp_course(
             (cid, college_id, title, target_skill, target_level, duration_hours, source_label, format_type, delivery_mode, venue_or_link, approval_status, description, now),
         )
         for idx, ls in enumerate(lessons, start=1):
-            vurl = str(ls.get("video_url", "https://www.youtube.com/embed/HXV3zeQKqGY")).strip() or "https://www.youtube.com/embed/HXV3zeQKqGY"
-            if "watch?v=" in vurl:
-                vurl = vurl.replace("watch?v=", "embed/")
             conn.execute(
                 "INSERT INTO course_lessons (id, course_id, lesson_order, title, is_capstone, video_url, notes_md, quiz_json) VALUES (?, ?, ?, ?, 0, ?, ?, ?)",
                 (
                     f"{cid}-l{idx}",
                     cid,
                     idx,
-                    str(ls.get("title", f"Module {idx}")).strip(),
-                    vurl,
-                    str(ls.get("notes_md", "")).strip(),
-                    json.dumps([{"q": f"Key concept check for {ls.get('title', 'Module')}?", "options": ["Verified implementation", "Skip validation"], "answer": 0, "rationale": "Hands-on verification ensures readiness."}]),
+                    ls["title"],
+                    ls["video_url"],
+                    ls["notes_md"],
+                    "[]",
                 ),
             )
         conn.execute(
-            "INSERT INTO course_lessons (id, course_id, lesson_order, title, is_capstone, video_url, notes_md, quiz_json) VALUES (?, ?, ?, ?, 1, 'https://www.youtube.com/embed/HXV3zeQKqGY', ?, '[]')",
-            (f"{cid}-cap", cid, len(lessons) + 1, f"{format_type} Capstone: {target_skill}", f"### {title} ({delivery_mode})\n\n{venue_or_link}\n\n{description}"),
+            "INSERT INTO course_lessons (id, course_id, lesson_order, title, is_capstone, video_url, notes_md, quiz_json) VALUES (?, ?, ?, ?, 1, '', ?, '[]')",
+            (f"{cid}-cap", cid, len(lessons) + 1, f"Final project: {target_skill}", f"### {title} ({delivery_mode})\n\n{venue_or_link}\n\n{description}"),
         )
     return {"id": cid, "title": title, "target_skill": target_skill, "source": source_label, "format_type": format_type, "delivery_mode": delivery_mode, "approval_status": approval_status, "lessons_count": len(lessons) + 1}
 
@@ -2685,153 +2818,52 @@ def _gemini_generate_json(prompt_text: str) -> dict[str, Any] | None:
         return None
 
 
+@app.get("/api/student/practice/options")
+def practice_options(claims: dict[str, Any] = Depends(_require_roles("STUDENT"))) -> dict[str, Any]:
+    return {"topics": TOPICS}
+
+
 @app.post("/api/student/practice/generate")
 def generate_practice_questions(
     body: dict[str, Any],
     claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
 ) -> dict[str, Any]:
-    language = str(body.get("language", "Python")).strip()
-    topic = str(body.get("topic", "DSA & Algorithms")).strip()
-    count = min(5, max(1, int(body.get("count", 3))))
-
-    prompt = (
-        f"Generate {count} coding interview practice questions in {language} on topic '{topic}'. "
-        "Return JSON with key 'questions', an array of objects with: "
-        "'id', 'title', 'prompt', 'difficulty', 'starter_code', 'expected_edge_cases' (array of 3 strings)."
-    )
-    ai_res = _gemini_generate_json(prompt)
-    if ai_res and isinstance(ai_res.get("questions"), list) and ai_res["questions"]:
-        return {"source": "gemini-api", "language": language, "topic": topic, "questions": ai_res["questions"][:count]}
-
-    # Deterministic structured fallback when GEMINI_API_KEY is not set
-    starter_map = {
-        "Python": "def solve(nums):\n    # TODO: Handle empty & duplicate edge cases\n    pass\n",
-        "JavaScript": "function solve(nums) {\n  // TODO: Handle empty & edge cases\n}\n",
-        "Java": "class Solution {\n    public int solve(int[] nums) {\n        return 0;\n    }\n}\n",
-        "C++": "#include <vector>\nusing namespace std;\nint solve(vector<int>& nums) {\n    return 0;\n}\n",
-        "SQL": "-- Write an indexed, sargable SELECT query\nSELECT * FROM orders WHERE created_at >= '2026-01-01';\n",
-    }
-    starter = starter_map.get(language, starter_map["Python"])
-    bank = [
-        {
-            "id": f"pq-{language.lower()}-1",
-            "title": f"{topic}: Sliding Window & Boundary Check ({language})",
-            "difficulty": "Medium",
-            "prompt": f"Given an array/stream of integers in {language}, find the longest contiguous subarray whose sum <= K without quadratic brute force.",
-            "starter_code": starter,
-            "expected_edge_cases": ["Empty input array []", "All elements greater than K", "Negative numbers if applicable / single element"],
-        },
-        {
-            "id": f"pq-{language.lower()}-2",
-            "title": f"{topic}: Frequency Map & O(1) Lookup ({language})",
-            "difficulty": "Easy-Medium",
-            "prompt": f"Implement a deterministic function in {language} to detect the first non-repeating element while preserving order and guarding null/empty inputs.",
-            "starter_code": starter,
-            "expected_edge_cases": ["Empty input", "All elements duplicated", "Single element input"],
-        },
-        {
-            "id": f"pq-{language.lower()}-3",
-            "title": f"{topic}: Safe State & Error Guarding ({language})",
-            "difficulty": "Medium-Hard",
-            "prompt": f"Validate and transform hierarchical records in {language} safely without mutating caller state or causing off-by-one slicing bugs.",
-            "starter_code": starter,
-            "expected_edge_cases": ["Index out of bounds at len-1", "Duplicate keys", "Zero or negative boundary values"],
-        },
-    ]
-    return {"source": "socratic-engine", "language": language, "topic": topic, "questions": bank[:count]}
+    language, topic = str(body.get("language", "")).strip(), str(body.get("topic", "")).strip()
+    questions = [practice.public_problem(p) for p in practice.PROBLEMS if p["language"] == language and p["topic"] == topic]
+    if not questions:
+        raise HTTPException(status_code=400, detail="Choose a language and topic from the list.")
+    return {"language": language, "topic": topic, "questions": questions}
 
 
 @app.post("/api/student/practice/evaluate")
-def evaluate_practice_socratic(
+def evaluate_practice(
     body: dict[str, Any],
     claims: dict[str, Any] = Depends(_require_roles("STUDENT")),
 ) -> dict[str, Any]:
-    language = str(body.get("language", "Python")).strip()
-    question_prompt = str(body.get("question_prompt", "")).strip()
-    code = str(body.get("code", "")).strip()
-    error_text = str(body.get("error_text", "")).strip()
-    expected_behavior = str(body.get("expected_behavior", "")).strip()
-
-    if not code:
-        raise HTTPException(status_code=400, detail="Please enter your code attempt before requesting feedback.")
-
-    # Sandbox security check
-    if language.lower() == "python":
-        try:
-            sandbox.run_sandboxed_python(code)
-        except sandbox.SandboxSecurityError as exc:
-            raise HTTPException(status_code=400, detail=f"Sandbox policy violation: {exc}") from exc
-
-    prompt = (
-        "You are a Socratic coding mentor helping a student improve their mental model (NOT just giving away the answer). "
-        f"Language: {language}\nQuestion: {question_prompt}\n"
-        f"Student Code:\n{code}\n"
-        f"Error / Observed Output: {error_text or 'None provided'}\n"
-        f"What Student Expected: {expected_behavior or 'Not specified'}\n\n"
-        "Return strict JSON with keys:\n"
-        "- 'is_correct': boolean\n"
-        "- 'what_went_wrong': string (clear explanation of the logical or syntax bug and mental-model gap)\n"
-        "- 'what_to_correct': string (conceptual explanation of what needs to change and WHY, without pasting a full blind copy-paste solution)\n"
-        "- 'guiding_questions': array of 2-3 Socratic questions prompting the student to spot and fix the bug\n"
-        "- 'edge_cases_and_tests': array of 3 concrete edge-case inputs the student should trace and run\n"
-    )
-    ai_res = _gemini_generate_json(prompt)
-    if ai_res and "what_went_wrong" in ai_res:
-        return {"source": "gemini-api", **ai_res}
-
-    # Intelligent deterministic Socratic analysis fallback
-    issues: list[str] = []
-    corrections: list[str] = []
-    questions: list[str] = []
-    lowered = code.lower()
-
-    if language.lower() == "python":
-        try:
-            ast.parse(code)
-        except SyntaxError as exc:
-            issues.append(f"SyntaxError at line {exc.lineno}: {exc.msg}. Your code failed to parse before execution.")
-            corrections.append("Check indentation, missing colons (`:`), or unclosed brackets near the reported line.")
-            questions.append(f"Look closely at line {exc.lineno} — what delimiter or indentation block did Python expect here?")
-
-    if "pass" in lowered or "return 0" in lowered or "todo" in lowered:
-        issues.append("The solution still contains a placeholder (`pass` / `return 0` / `TODO`) and does not process the input.")
-        corrections.append("Replace the stub with an explicit base-case guard followed by your core traversal/loop logic.")
-        questions.append("Before writing the loop, what should your function return immediately if the input is empty?")
-
-    if "range(len(" in lowered and "+ 1" in lowered:
-        issues.append("Potential off-by-one / IndexError (`len(...)` accessed with `+ 1` without shrinking the loop bound).")
-        corrections.append("When comparing `arr[i]` and `arr[i + 1]`, stop the loop at `len(arr) - 1` so `i + 1` stays in bounds.")
-        questions.append("If `arr` has length 3, what happens on the final iteration when `i = 2` and your code reads `arr[i + 1]`?")
-
-    if error_text and ("index" in error_text.lower() or "out of range" in error_text.lower() or "null" in error_text.lower() or "none" in error_text.lower()):
-        issues.append(f"Runtime trace indicates a boundary/null failure: {error_text}")
-        corrections.append("Add an explicit early-return check at the top of your function for empty or null inputs.")
-        questions.append("Which line assumes the collection is non-empty before accessing index 0 or `.length`?")
-
-    is_correct = len(issues) == 0 and len(code.splitlines()) >= 3
-    if not issues:
-        issues.append("No syntax or obvious stub bug detected, but double-check state reset and edge cases.")
-        corrections.append("Trace your invariant step-by-step on empty, single-element, and duplicate-heavy inputs to verify correctness.")
-        questions.extend([
-            "What happens if all elements in the input are identical or negative?",
-            "Does your time/space complexity hold under N = 100,000 inputs?",
-        ])
-
-    return {
-        "source": "socratic-engine",
-        "is_correct": is_correct,
-        "what_went_wrong": " ".join(issues),
-        "what_to_correct": " ".join(corrections),
-        "guiding_questions": questions[:3],
-        "edge_cases_and_tests": [
-            "Empty input (`[]` or `\"\"`) — ensure early return without crash",
-            "Single-element input (`[42]`) — verify loop boundaries execute safely",
-            "Worst-case duplicate / unsorted input — verify time complexity & output order",
-        ],
-    }
+    problem = practice.PROBLEM_BY_ID.get(str(body.get("question_id", "")))
+    code = str(body.get("code", ""))
+    if not problem:
+        raise HTTPException(status_code=404, detail="Question not found.")
+    try:
+        result = practice.student_view(practice.check_code(problem, code))
+    except sandbox.SandboxSecurityError as exc:
+        return {"is_correct": False, "passed": 0, "total": 0, "tests": [], "error": str(exc), "hints": []}
+    correct = result["passed"] == result["total"]
+    out = {**result, "is_correct": correct, "error": "", "hints": [] if correct else problem["hints"], "solution": problem["solution"] if correct else ""}
+    if not correct:
+        failing = next(t for t in result["tests"] if not t["passed"])
+        ai = _gemini_generate_json(
+            "You are a coding mentor. The student's code fails a test. Do not give the solution or corrected code. "
+            f"Question: {problem['prompt']}\nCode:\n{code}\nFailing test: {json.dumps(failing)}\n"
+            "Return JSON with key 'hints': an array of 2 short guiding questions in plain English about this code."
+        )
+        if ai and isinstance(ai.get("hints"), list) and ai["hints"]:
+            out["hints"] = [str(h) for h in ai["hints"][:3]]
+    return out
 
 
 # --- VERVE ExamGuard: Anti-Cheating & Proctored Assessment System ---
+EXAM_GRACE_SECONDS = 30
 STRIKE_EVENT_TYPES = {
     "TAB_HIDDEN",
     "WINDOW_BLUR",
@@ -2841,7 +2873,6 @@ STRIKE_EVENT_TYPES = {
     "NAVIGATION_ATTEMPT",
     "NO_FACE_DETECTED",
     "MULTIPLE_FACES_DETECTED",
-    "LOOKING_AWAY",
     "CAMERA_DISCONNECTED",
 }
 
@@ -2899,13 +2930,13 @@ def _finalize_exam_attempt(
 
     if strikes >= 3 or multi_face or final_status == "AUTO_SUBMITTED_VIOLATION_LIMIT":
         risk_level = "HIGH_PRIORITY_MANUAL_REVIEW"
-        summary = f"High Priority — Requires Manual TPO Review ({strikes} strikes, status: {final_status})."
+        summary = f"{strikes} warnings. The placement officer should review this attempt."
     elif strikes >= 1:
         risk_level = "ELEVATED_RISK_WARNING"
-        summary = f"Elevated Risk (Warning Issued) — {strikes} integrity warning(s) recorded."
+        summary = f"{strikes} warning{'s' if strikes > 1 else ''} recorded."
     else:
         risk_level = "CLEAN_LOW_RISK"
-        summary = "Clean / Low Risk — Zero violations detected during attempt."
+        summary = "No warnings."
 
     existing_rep = conn.execute("SELECT id FROM integrity_reports WHERE attempt_id = ?", (attempt_row["id"],)).fetchone()
     if not existing_rep:
@@ -2923,6 +2954,8 @@ def _finalize_exam_attempt(
 
     skill_synced = False
     if assessment and assessment["mode"] == "SECURE" and score_pct >= 70.0 and final_status in ("COMPLETED", "VOLUNTARY_EXIT"):
+        # A retake updates the earlier result instead of adding the skill twice
+        conn.execute("DELETE FROM skill_verifications WHERE college_id = ? AND student_id = ? AND skill = ? AND evidence_tier = 'MCQ_ASSESSED'", (college_id, attempt_row["student_id"], assessment["target_skill"]))
         sv_id = f"sk-{secrets.token_hex(4)}"
         conn.execute(
             """
@@ -2951,6 +2984,29 @@ def _finalize_exam_attempt(
     }
 
 
+def _secure_attempt_used(conn: Any, assessment: Any, student_id: str) -> bool:
+    """A placement test counts once, unless the officer allows another attempt."""
+    if assessment["mode"] != "SECURE":
+        return False
+    last = conn.execute(
+        "SELECT ir.review_status FROM integrity_reports ir JOIN exam_attempts ea ON ea.id = ir.attempt_id WHERE ir.assessment_id = ? AND ir.student_id = ? ORDER BY ir.created_at DESC LIMIT 1",
+        (assessment["id"], student_id),
+    ).fetchone()
+    return bool(last) and last["review_status"] != "RETAKE_ALLOWED"
+
+
+def _exam_seconds_left(assessment: Any, started_at: str) -> int:
+    return int(assessment["duration_minutes"] * 60 - _seconds_since(started_at))
+
+
+@app.get("/api/tp/question-bank")
+def tp_question_bank(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER", "COLLEGE_ADMIN", "SUPER_ADMIN"))) -> dict[str, Any]:
+    names = {"crs-sql-tuning": "SQL", "crs-docker-backend": "Docker", "crs-fastapi-prod": "FastAPI"}
+    bank = {name: [q for _, _, quiz in course_content.LESSONS[cid] for q in quiz] for cid, name in names.items()}
+    bank.update({topic: qs for topic, qs in APTITUDE.items()})
+    return {"bank": {name: [{"prompt": q, "options": o, "correct_index": a, "explanation": why} for q, o, a, why in qs] for name, qs in bank.items()}}
+
+
 @app.get("/api/examguard/assessments")
 def list_examguard_assessments(claims: dict[str, Any] = Depends(_require_auth)) -> dict[str, Any]:
     college_id = claims["college_id"]
@@ -2962,7 +3018,9 @@ def list_examguard_assessments(claims: dict[str, Any] = Depends(_require_auth)) 
                 (college_id,),
             ).fetchall()
         ]
+        stu = conn.execute("SELECT id FROM student_profiles WHERE user_id = ? AND college_id = ?", (claims["user_id"], college_id)).fetchone()
         for r in rows:
+            r["locked"] = bool(stu) and _secure_attempt_used(conn, r, stu["id"])
             r["question_count"] = conn.execute("SELECT COUNT(*) FROM exam_questions WHERE assessment_id = ?", (r["id"],)).fetchone()[0]
     return {"assessments": rows}
 
@@ -2974,7 +3032,9 @@ def create_examguard_assessment(
 ) -> dict[str, Any]:
     college_id = claims["college_id"]
     aid = f"exm-{secrets.token_hex(4)}"
-    title = str(body.get("title", "Custom ExamGuard Assessment")).strip()
+    title = str(body.get("title", "")).strip()
+    if not title:
+        raise HTTPException(status_code=400, detail="Give the test a title.")
     mode = str(body.get("mode", "PRACTICE")).upper()
     if mode not in ("PRACTICE", "SECURE"):
         raise HTTPException(status_code=400, detail="Mode must be PRACTICE or SECURE.")
@@ -2982,32 +3042,31 @@ def create_examguard_assessment(
     duration_minutes = max(5, min(180, int(body.get("duration_minutes", 15))))
     require_webcam = 1 if body.get("require_webcam_consent") else 0
     difficulty = str(body.get("difficulty", "Medium")).strip()
-    questions = body.get("questions", [])
+    questions = body.get("questions") or []
+    if not questions:
+        raise HTTPException(status_code=400, detail="Add at least one question.")
+    for n, q in enumerate(questions, 1):
+        options = [str(o).strip() for o in q.get("options") or []]
+        if not str(q.get("prompt") or "").strip() or len(options) < 2 or not all(options) or len(set(options)) != len(options):
+            raise HTTPException(status_code=400, detail=f"Question {n} needs its text and at least two different answers.")
+        if type(q.get("correct_index")) is not int or not 0 <= q["correct_index"] < len(options):
+            raise HTTPException(status_code=400, detail=f"Mark the right answer for question {n}.")
     now = datetime.now(timezone.utc).isoformat()
     with db.get_conn() as conn:
         conn.execute(
             "INSERT INTO exam_assessments (id, college_id, title, mode, target_skill, drive_id, duration_minutes, require_webcam_consent, difficulty, created_by, created_at) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)",
             (aid, college_id, title, mode, target_skill, duration_minutes, require_webcam, difficulty, claims["user_id"], now),
         )
-        if not questions:
-            questions = [
-                {
-                    "prompt": f"Which practice ensures reliable {target_skill} code under ExamGuard rules?",
-                    "options": ["Automated tests & boundary checks", "Ignoring errors", "Hardcoding secrets", "Skipping review"],
-                    "correct_index": 0,
-                    "explanation": "Automated tests and boundary validation catch defects deterministically.",
-                }
-            ]
-        for idx, q in enumerate(questions):
+        for q in questions:
             conn.execute(
                 "INSERT INTO exam_questions (id, assessment_id, prompt, options_json, correct_index, explanation, difficulty) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (
                     f"eq-{secrets.token_hex(4)}",
                     aid,
-                    str(q.get("prompt", f"Question {idx + 1}")),
-                    json.dumps(q.get("options", ["Option A", "Option B"])),
-                    int(q.get("correct_index", 0)),
-                    str(q.get("explanation", "Verified rubric answer.")),
+                    str(q["prompt"]).strip(),
+                    json.dumps([str(o).strip() for o in q["options"]]),
+                    q["correct_index"],
+                    str(q.get("explanation") or "").strip(),
                     difficulty,
                 ),
             )
@@ -3036,7 +3095,28 @@ def start_examguard_attempt(
         stu = conn.execute("SELECT id FROM student_profiles WHERE user_id = ? AND college_id = ?", (claims["user_id"], college_id)).fetchone()
         if not stu:
             raise HTTPException(status_code=404, detail="Student profile not found.")
-        q_rows = [dict(r) for r in conn.execute("SELECT * FROM exam_questions WHERE assessment_id = ?", (assessment_id,)).fetchall()]
+        running = conn.execute(
+            "SELECT * FROM exam_attempts WHERE assessment_id = ? AND student_id = ? AND status = 'IN_PROGRESS' ORDER BY started_at DESC LIMIT 1",
+            (assessment_id, stu["id"]),
+        ).fetchone()
+        if running:
+            left = _exam_seconds_left(assessment, running["started_at"])
+            if left > 0:
+                # A refresh or crash continues the same attempt with the time that is left
+                rows = {r["id"]: dict(r) for r in conn.execute("SELECT * FROM exam_questions WHERE assessment_id = ?", (assessment_id,)).fetchall()}
+                return {
+                    "attempt_id": running["id"], "assessment": dict(assessment), "status": "IN_PROGRESS", "strike_count": running["strike_count"],
+                    "seconds_left": left, "answers": json.loads(running["answers_json"]), "marked_review": json.loads(running["marked_review_json"]),
+                    "questions": [
+                        {"id": o["question_id"], "prompt": rows[o["question_id"]]["prompt"], "options": [json.loads(rows[o["question_id"]]["options_json"])[i] for i in o["option_map"]], "difficulty": rows[o["question_id"]]["difficulty"]}
+                        for o in json.loads(running["question_order_json"])
+                    ],
+                }
+            _finalize_exam_attempt(conn, college_id, claims["user_id"], claims["role"], running, "COMPLETED")
+        locked = _secure_attempt_used(conn, assessment, stu["id"])
+        q_rows = [] if locked else [dict(r) for r in conn.execute("SELECT * FROM exam_questions WHERE assessment_id = ?", (assessment_id,)).fetchall()]
+        if not locked and not q_rows:
+            raise HTTPException(status_code=409, detail="This test has no questions yet.")
         random.shuffle(q_rows)
         order_meta = []
         client_questions = []
@@ -3052,16 +3132,22 @@ def start_examguard_attempt(
                 "difficulty": q["difficulty"],
             })
         att_id = f"att-{secrets.token_hex(4)}"
-        conn.execute(
-            """
-            INSERT INTO exam_attempts
-            (id, college_id, assessment_id, student_id, status, consent_acknowledged, webcam_opted_in, question_order_json, answers_json, marked_review_json, strike_count, started_at)
-            VALUES (?, ?, ?, ?, 'IN_PROGRESS', 1, ?, ?, '{}', '[]', 0, ?)
-            """,
-            (att_id, college_id, assessment_id, stu["id"], 1 if body.get("webcam_opted_in") else 0, json.dumps(order_meta), now),
-        )
+        if not locked:
+            conn.execute(
+                """
+                INSERT INTO exam_attempts
+                (id, college_id, assessment_id, student_id, status, consent_acknowledged, webcam_opted_in, question_order_json, answers_json, marked_review_json, strike_count, started_at)
+                VALUES (?, ?, ?, ?, 'IN_PROGRESS', 1, ?, ?, '{}', '[]', 0, ?)
+                """,
+                (att_id, college_id, assessment_id, stu["id"], 1 if body.get("webcam_opted_in") else 0, json.dumps(order_meta), now),
+            )
+    if locked:  # raised here so that closing an expired attempt above is saved first
+        raise HTTPException(status_code=409, detail="You have already taken this test. Ask your placement officer if you need another attempt.")
     return {
         "attempt_id": att_id,
+        "seconds_left": assessment["duration_minutes"] * 60,
+        "answers": {},
+        "marked_review": [],
         "assessment": dict(assessment),
         "questions": client_questions,
         "status": "IN_PROGRESS",
@@ -3083,6 +3169,8 @@ def save_examguard_progress(
             raise HTTPException(status_code=404, detail="Attempt not found.")
         if att["status"] != "IN_PROGRESS":
             raise HTTPException(status_code=409, detail="Attempt already finalized.")
+        if _exam_seconds_left(conn.execute("SELECT * FROM exam_assessments WHERE id = ?", (att["assessment_id"],)).fetchone(), att["started_at"]) < -EXAM_GRACE_SECONDS:
+            raise HTTPException(status_code=409, detail="Time is up for this test.")
         answers = body.get("answers", {})
         marked = body.get("marked_review", [])
         conn.execute(
@@ -3149,7 +3237,9 @@ def submit_examguard_attempt(
             raise HTTPException(status_code=404, detail="Attempt not found.")
         if att["status"] != "IN_PROGRESS":
             raise HTTPException(status_code=409, detail="Attempt already finalized.")
-        if "answers" in body:
+        # Answers sent after time is up are ignored; the last autosave counts
+        left = _exam_seconds_left(conn.execute("SELECT * FROM exam_assessments WHERE id = ?", (att["assessment_id"],)).fetchone(), att["started_at"])
+        if "answers" in body and left >= -EXAM_GRACE_SECONDS:
             conn.execute("UPDATE exam_attempts SET answers_json = ? WHERE id = ?", (json.dumps(body["answers"]), attempt_id))
             att = conn.execute("SELECT * FROM exam_attempts WHERE id = ?", (attempt_id,)).fetchone()
         return _finalize_exam_attempt(conn, college_id, claims["user_id"], claims["role"], att, requested_status)
@@ -3195,7 +3285,7 @@ def review_tp_examguard_report(
 ) -> dict[str, Any]:
     college_id = claims["college_id"]
     review_status = str(body.get("review_status", "REVIEWED_CLEARED")).upper()
-    if review_status not in ("PENDING_REVIEW", "REVIEWED_CLEARED", "REVIEWED_FLAGGED"):
+    if review_status not in ("PENDING_REVIEW", "REVIEWED_CLEARED", "REVIEWED_FLAGGED", "RETAKE_ALLOWED"):
         raise HTTPException(status_code=400, detail="Invalid review_status.")
     notes = str(body.get("reviewer_notes", "")).strip()
     with db.get_conn() as conn:

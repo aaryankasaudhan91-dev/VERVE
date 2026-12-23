@@ -21,7 +21,9 @@ async function request<T>(path: string, options: RequestInit = {}, token?: strin
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const res = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  const res = await fetch(`${API_BASE_URL}${path}`, { ...options, headers }).catch(() => {
+    throw new Error("Cannot reach the VERVE server. Check that it is running, then try again.");
+  });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && token) {
@@ -29,7 +31,9 @@ async function request<T>(path: string, options: RequestInit = {}, token?: strin
       localStorage.removeItem("verve_user");
       window.dispatchEvent(new CustomEvent("verve-session-expired"));
     }
-    throw new Error(data.detail || `Request failed (${res.status})`);
+    // Validation errors arrive as a list with one entry per field
+    const detail = Array.isArray(data.detail) ? data.detail.map((d: any) => `${String(d.loc?.slice(-1)[0] ?? "").replace(/_/g, " ")}: ${d.msg}`).join(". ") : data.detail;
+    throw new Error(detail || `Request failed (${res.status})`);
   }
   return data as T;
 }
@@ -134,7 +138,7 @@ export const verveApi = {
     ),
   downloadFile: async (token: string, path: string): Promise<Blob> => {
     const res = await fetch(`${API_BASE_URL}${path}`, { headers: { Authorization: `Bearer ${token}` } });
-    if (!res.ok) throw new Error("Could not open the evidence file. Refresh the queue and try again.");
+    if (!res.ok) throw new Error("Could not download the file. Refresh the page and try again.");
     return res.blob();
   },
   submitAppeal: (token: string, driveId: string, reason: string) =>
@@ -147,7 +151,6 @@ export const verveApi = {
       contact_email: string;
       github_handle: string;
       linkedin_url: string;
-      admission_year?: number;
       projects: Array<{ title: string; tech_stack: string; repo_url: string; description: string }>;
       marksheet_summary: string;
       marksheet_filename?: string;
@@ -156,10 +159,17 @@ export const verveApi = {
   ) => request<any>("/api/student/profile", { method: "PUT", body: JSON.stringify(payload) }, token),
   importConnectors: (token: string, github_handle: string, leetcode_handle: string) =>
     request<any>("/api/student/connectors/import", { method: "POST", body: JSON.stringify({ github_handle, leetcode_handle }) }, token),
-  getMockDriveQuestions: (token: string, role = "Backend Engineer") =>
-    request<any>(`/api/student/mock-drive/questions?role=${encodeURIComponent(role)}`, {}, token),
-  submitMockDrive: (token: string, code: string, text_only_mode: boolean) =>
-    request<any>("/api/student/mock-drive/submit", { method: "POST", body: JSON.stringify({ code, text_only_mode }) }, token),
+  mockDrive: (token: string) => request<any>("/api/student/mock-drive", {}, token),
+  startMockDrive: (token: string, role: string) =>
+    request<any>("/api/student/mock-drive/start", { method: "POST", body: JSON.stringify({ role }) }, token),
+  runMockCode: (token: string, driveId: string, problem_id: string, code: string) =>
+    request<any>(`/api/student/mock-drive/${driveId}/run`, { method: "POST", body: JSON.stringify({ problem_id, code }) }, token),
+  submitMockDrive: (token: string, driveId: string, payload: { answers: Record<string, number>; code: Record<string, string>; interview: Record<string, string> }) =>
+    request<any>(`/api/student/mock-drive/${driveId}/submit`, { method: "POST", body: JSON.stringify(payload) }, token),
+  mockAttempt: (token: string, attemptId: string) => request<any>(`/api/student/attempts/${attemptId}`, {}, token),
+  coachTopics: (token: string) => request<any>("/api/student/coach/topics", {}, token),
+  coachAnswer: (token: string, topic: string, answer: string) =>
+    request<any>("/api/student/coach", { method: "POST", body: JSON.stringify({ topic, answer }) }, token),
   updatePrivacyConsent: (token: string, github_consent: boolean, leetcode_consent: boolean, recruiter_visible = true) =>
     request<any>("/api/student/privacy/consent", { method: "POST", body: JSON.stringify({ github_consent, leetcode_consent, recruiter_visible }) }, token),
   exportVerifiableCredential: (token: string) => request<any>("/api/student/credentials/vc", {}, token),
@@ -235,16 +245,16 @@ export const verveApi = {
       lessons?: Array<{ title: string; video_url: string; notes_md: string }>;
     }
   ) => request<any>("/api/tp/courses", { method: "POST", body: JSON.stringify(payload) }, token),
-  generatePracticeQuestions: (token: string, language: string, topic: string, count = 3) =>
-    request<any>("/api/student/practice/generate", { method: "POST", body: JSON.stringify({ language, topic, count }) }, token),
-  evaluatePracticeSocratic: (
-    token: string,
-    payload: { language: string; question_prompt: string; code: string; error_text?: string; expected_behavior?: string }
-  ) => request<any>("/api/student/practice/evaluate", { method: "POST", body: JSON.stringify(payload) }, token),
+  practiceOptions: (token: string) => request<{ topics: Record<string, string[]> }>("/api/student/practice/options", {}, token),
+  practiceQuestions: (token: string, language: string, topic: string) =>
+    request<any>("/api/student/practice/generate", { method: "POST", body: JSON.stringify({ language, topic }) }, token),
+  checkPractice: (token: string, question_id: string, code: string) =>
+    request<any>("/api/student/practice/evaluate", { method: "POST", body: JSON.stringify({ question_id, code }) }, token),
+  questionBank: (token: string) => request<any>("/api/tp/question-bank", {}, token),
   listExamGuardAssessments: (token: string) => request<any>("/api/examguard/assessments", {}, token),
   createExamGuardAssessment: (
     token: string,
-    payload: { title: string; mode: "PRACTICE" | "SECURE"; target_skill: string; duration_minutes: number; require_webcam_consent: boolean; difficulty: string }
+    payload: { title: string; mode: "PRACTICE" | "SECURE"; target_skill: string; duration_minutes: number; require_webcam_consent: boolean; difficulty: string; questions: any[] }
   ) => request<any>("/api/examguard/assessments", { method: "POST", body: JSON.stringify(payload) }, token),
   startExamGuardAttempt: (token: string, assessmentId: string, consent_acknowledged: boolean, webcam_opted_in: boolean) =>
     request<any>(`/api/examguard/assessments/${assessmentId}/start`, { method: "POST", body: JSON.stringify({ consent_acknowledged, webcam_opted_in }) }, token),
@@ -255,7 +265,7 @@ export const verveApi = {
   submitExamGuardAttempt: (token: string, attemptId: string, answers: Record<string, number>, exit_type: "COMPLETED" | "VOLUNTARY_EXIT" = "COMPLETED") =>
     request<any>(`/api/examguard/attempts/${attemptId}/submit`, { method: "POST", body: JSON.stringify({ answers, exit_type }) }, token),
   listTpExamGuardReports: (token: string) => request<any>("/api/tp/examguard/reports", {}, token),
-  reviewTpExamGuardReport: (token: string, reportId: string, review_status: "REVIEWED_CLEARED" | "REVIEWED_FLAGGED", reviewer_notes: string) =>
+  reviewTpExamGuardReport: (token: string, reportId: string, review_status: "REVIEWED_CLEARED" | "REVIEWED_FLAGGED" | "RETAKE_ALLOWED", reviewer_notes: string) =>
     request<any>(`/api/tp/examguard/reports/${reportId}/review`, { method: "POST", body: JSON.stringify({ review_status, reviewer_notes }) }, token),
   collegeAdminOverview: (token: string) => request<any>("/api/college-admin/overview", {}, token),
   validateCollegeMember: (token: string, membershipId: string, status: "ACTIVE" | "SUSPENDED") =>

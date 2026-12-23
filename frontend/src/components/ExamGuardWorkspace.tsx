@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { verveApi as api } from "../api/client";
+import { Message, Notice, StatusPill } from "./ui";
 
 interface ExamGuardWorkspaceProps {
   token: string;
@@ -48,6 +49,9 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
   const [showEndConfirm, setShowEndConfirm] = useState(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [resultReport, setResultReport] = useState<any | null>(null);
+  const [msg, setMsg] = useState<Message>(null);
+  const [saveError, setSaveError] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [webcamStatus, setWebcamStatus] = useState<string>("Off");
 
   const streamRef = useRef<MediaStream | null>(null);
@@ -56,6 +60,8 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
   attemptRef.current = attempt;
   const answersRef = useRef<Record<string, number>>({});
   answersRef.current = answers;
+  const endsAtRef = useRef<number>(0);
+  const finishedRef = useRef(false);
   const lastViolationAtRef = useRef<number>(0);
   const triggerViolationRef = useRef<((eventType: string, reasonText: string) => void) | null>(null);
 
@@ -64,25 +70,25 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
     return () => onExamActiveChange?.(false);
   }, [attempt, resultReport, onExamActiveChange]);
 
+  const loadList = () => api.listExamGuardAssessments(token).then((res) => setAssessments(res.assessments || [])).catch((e) => setMsg({ ok: false, text: e.message }));
+
   useEffect(() => {
-    api.listExamGuardAssessments(token).then((res) => setAssessments(res.assessments || [])).catch(() => {});
+    loadList();
     return () => {
       streamRef.current?.getTracks().forEach((t) => t.stop());
     };
   }, [token]);
 
-  // Countdown timer
+  // Countdown against the clock, so a sleeping laptop does not gain time
   useEffect(() => {
     if (!attempt || resultReport) return;
     const timer = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          handleSubmit("COMPLETED");
-          return 0;
-        }
-        return prev - 1;
-      });
+      const left = Math.max(0, Math.round((endsAtRef.current - Date.now()) / 1000));
+      setSecondsLeft(left);
+      if (left === 0) {
+        clearInterval(timer);
+        submitRef.current("COMPLETED");
+      }
     }, 1000);
     return () => clearInterval(timer);
   }, [attempt, resultReport]);
@@ -91,7 +97,9 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
   useEffect(() => {
     if (!attempt || resultReport) return;
     const handle = setTimeout(() => {
-      api.saveExamGuardProgress(token, attempt.attempt_id, answers, markedReview).catch(() => {});
+      api.saveExamGuardProgress(token, attempt.attempt_id, answers, markedReview)
+        .then(() => setSaveError(false))
+        .catch(() => setSaveError(true));
     }, 550);
     return () => clearTimeout(handle);
   }, [answers, markedReview, attempt, resultReport, token]);
@@ -101,7 +109,7 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
     if (!attempt || resultReport) return;
 
     const triggerViolation = async (eventType: string, reasonText: string) => {
-      if (!attemptRef.current) return;
+      if (!attemptRef.current || finishedRef.current) return;
       const nowMs = Date.now();
       if (nowMs - lastViolationAtRef.current < 1500) return;
       lastViolationAtRef.current = nowMs;
@@ -109,7 +117,9 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
       try {
         const res = await api.logExamGuardEvent(token, attemptRef.current.attempt_id, eventType, { reason: reasonText });
         setStrikes(res.strike_count ?? 0);
+        if (finishedRef.current) return;
         if (res.auto_submitted) {
+          finishedRef.current = true;
           setWarningModal(null);
           setResultReport(res);
           streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -125,31 +135,31 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
     triggerViolationRef.current = triggerViolation;
 
     const onVisibility = () => {
-      if (document.hidden) triggerViolation("TAB_HIDDEN", "You left the test tab (`visibilitychange`). Overall warning count increased by 1.");
+      if (document.hidden) triggerViolation("TAB_HIDDEN", "You left the test tab.");
     };
     const onBlur = () => {
-      triggerViolation("WINDOW_BLUR", "You switched away from the test window. Overall warning count increased by 1.");
+      triggerViolation("WINDOW_BLUR", "You switched to another window.");
     };
     const onFullscreen = () => {
       if (!document.fullscreenElement) {
-        triggerViolation("FULLSCREEN_EXIT", "Exited enforced fullscreen mode. Overall warning count increased by 1.");
+        triggerViolation("FULLSCREEN_EXIT", "You left fullscreen.");
       }
     };
     const onClipboard = (e: ClipboardEvent) => {
       e.preventDefault();
-      triggerViolation("CLIPBOARD_BLOCKED", `Clipboard action (${e.type}) is blocked during the test. Overall warning count increased by 1.`);
+      triggerViolation("CLIPBOARD_BLOCKED", "Copy, cut and paste are not allowed during the test.");
     };
     const onContext = (e: MouseEvent) => {
       e.preventDefault();
-      triggerViolation("CONTEXT_MENU_BLOCKED", "Right-click context menu is blocked during the test. Overall warning count increased by 1.");
+      triggerViolation("CONTEXT_MENU_BLOCKED", "Right-click is not allowed during the test.");
     };
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      triggerViolation("NAVIGATION_ATTEMPT", "Attempted to navigate away or close the ongoing test.");
+      triggerViolation("NAVIGATION_ATTEMPT", "You tried to close or leave the page.");
       e.preventDefault();
       e.returnValue = "";
     };
     const onNavAttempt = () => {
-      triggerViolation("NAVIGATION_ATTEMPT", "Navigation away from an ongoing test is blocked. Use 'End Test' to exit cleanly.");
+      triggerViolation("NAVIGATION_ATTEMPT", "You tried to open another page. Use End test if you want to stop.");
     };
 
     document.addEventListener("visibilitychange", onVisibility);
@@ -188,7 +198,6 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
     canvas.width = 32;
     canvas.height = 24;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    let baselineCenter: Uint8ClampedArray | null = null;
     let awayStreak = 0;
 
     const detector = "FaceDetector" in window ? new (window as any).FaceDetector({ fastMode: true, maxDetectedFaces: 3 }) : null;
@@ -197,7 +206,7 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
       if (!attemptRef.current || !streamRef.current) return;
       const track = streamRef.current.getVideoTracks()[0];
       if (!track || track.readyState === "ended") {
-        triggerViolationRef.current?.("CAMERA_DISCONNECTED", "Camera disconnected during exam. Overall warning count increased by 1.");
+        triggerViolationRef.current?.("CAMERA_DISCONNECTED", "Your camera was disconnected.");
         return;
       }
       const v = videoRef.current;
@@ -208,24 +217,14 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
           const faces = await detector.detect(v);
           if (faces.length > 1) {
             awayStreak = 0;
-            triggerViolationRef.current?.("MULTIPLE_FACES_DETECTED", "Multiple faces detected in camera frame. Overall warning count increased by 1.");
+            triggerViolationRef.current?.("MULTIPLE_FACES_DETECTED", "More than one person is in the camera view.");
             return;
           }
           if (faces.length === 0) {
             awayStreak += 1;
             if (awayStreak >= 2) {
               awayStreak = 0;
-              triggerViolationRef.current?.("NO_FACE_DETECTED", "Moved away from camera frame (no face detected). Overall warning count increased by 1.");
-            }
-            return;
-          }
-          const box = faces[0].boundingBox;
-          const faceCenterX = (box.x + box.width / 2) / Math.max(1, v.videoWidth);
-          if (faceCenterX < 0.28 || faceCenterX > 0.72) {
-            awayStreak += 1;
-            if (awayStreak >= 2) {
-              awayStreak = 0;
-              triggerViolationRef.current?.("LOOKING_AWAY", "Looking away (turned left/right) detected — keep your face centered on the screen. Overall warning count increased by 1.");
+              triggerViolationRef.current?.("NO_FACE_DETECTED", "You are not in the camera view.");
             }
             return;
           }
@@ -238,91 +237,89 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
 
       if (!ctx) return;
       ctx.drawImage(v, 0, 0, 32, 24);
-      const center = ctx.getImageData(8, 5, 16, 14).data;
-      if (!baselineCenter) {
-        baselineCenter = new Uint8ClampedArray(center);
-        return;
-      }
-      let diffSum = 0;
-      let leftDiffSum = 0;
-      let rightDiffSum = 0;
-      let lumaSum = 0;
-      const pxCount = center.length / 4;
-      for (let i = 0; i < center.length; i += 4) {
-        const pxIdx = i / 4;
-        const colX = pxIdx % 16;
-        const luma = (center[i] + center[i + 1] + center[i + 2]) / 3;
-        lumaSum += luma;
-        const pxDiff = (Math.abs(center[i] - baselineCenter[i]) + Math.abs(center[i + 1] - baselineCenter[i + 1]) + Math.abs(center[i + 2] - baselineCenter[i + 2])) / (3 * 255);
-        diffSum += pxDiff;
-        if (colX < 8) leftDiffSum += pxDiff;
-        else rightDiffSum += pxDiff;
-      }
-      const avgLuma = lumaSum / pxCount;
-      const centerDiff = diffSum / pxCount;
-      const halfCount = pxCount / 2;
-      const lrAsymmetry = Math.abs(leftDiffSum / halfCount - rightDiffSum / halfCount);
-      if (avgLuma < 12 || centerDiff > 0.22) {
-        awayStreak += 1;
-        if (awayStreak >= 2) {
-          awayStreak = 0;
-          triggerViolationRef.current?.("NO_FACE_DETECTED", "You moved away from the camera frame or covered the camera. Overall warning count increased by 1.");
-        }
-      } else if (lrAsymmetry > 0.13) {
-        awayStreak += 1;
-        if (awayStreak >= 2) {
-          awayStreak = 0;
-          triggerViolationRef.current?.("LOOKING_AWAY", "Looking away (left/right head turn) detected. Please keep facing the screen. Overall warning count increased by 1.");
-        }
-      } else {
+      // Without face detection in the browser, only a covered or dark camera is checked.
+      // Guessing from movement or light would give honest students warnings.
+      const px = ctx.getImageData(0, 0, 32, 24).data;
+      let light = 0;
+      for (let i = 0; i < px.length; i += 4) light += (px[i] + px[i + 1] + px[i + 2]) / 3;
+      awayStreak = light / (px.length / 4) < 12 ? awayStreak + 1 : 0;
+      if (awayStreak >= 3) {
         awayStreak = 0;
+        triggerViolationRef.current?.("NO_FACE_DETECTED", "Your camera is covered or the picture is dark.");
       }
     }, 1200);
 
     return () => clearInterval(iv);
   }, [attempt, resultReport, webcamStatus]);
 
-  const handleStartExam = async () => {
-    if (!consentTarget || !agreedNotice) return;
-    if (document.documentElement.requestFullscreen) {
-      await document.documentElement.requestFullscreen().catch(() => {});
-    }
-    if (webcamOptIn && navigator.mediaDevices?.getUserMedia) {
-      try {
-        const s = await navigator.mediaDevices.getUserMedia({ video: true });
-        streamRef.current = s;
-        setWebcamStatus("Active (Client-Side Only)");
-      } catch {
-        setWebcamStatus("Unavailable (Accessible Fallback)");
-      }
-    } else {
-      setWebcamStatus(webcamOptIn ? "Unavailable (Accessible Fallback)" : "Not Enabled");
-    }
+  const stopCamera = () => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+  };
 
-    const res = await api.startExamGuardAttempt(token, consentTarget.id, true, webcamOptIn);
-    setAttempt(res);
-    setQuestions(res.questions || []);
-    setCurrentIdx(0);
-    setAnswers({});
-    setMarkedReview([]);
-    setStrikes(0);
-    setSecondsLeft((res.assessment?.duration_minutes || 15) * 60);
-    setResultReport(null);
-    setConsentTarget(null);
-    setAgreedNotice(false);
+  const handleStartExam = async () => {
+    if (!consentTarget || !agreedNotice || busy) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen().catch(() => {});
+      if (webcamOptIn && navigator.mediaDevices?.getUserMedia) {
+        try {
+          streamRef.current = await navigator.mediaDevices.getUserMedia({ video: true });
+          setWebcamStatus("on");
+        } catch {
+          setWebcamStatus("not available");
+        }
+      } else {
+        setWebcamStatus("off");
+      }
+      const res = await api.startExamGuardAttempt(token, consentTarget.id, true, Boolean(streamRef.current));
+      finishedRef.current = false;
+      endsAtRef.current = Date.now() + res.seconds_left * 1000;
+      setSecondsLeft(res.seconds_left);
+      setQuestions(res.questions || []);
+      setCurrentIdx(0);
+      setAnswers(res.answers || {});
+      setMarkedReview(res.marked_review || []);
+      setStrikes(res.strike_count || 0);
+      setResultReport(null);
+      setSaveError(false);
+      setAttempt(res);
+    } catch (e: any) {
+      stopCamera();
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      setMsg({ ok: false, text: e.message });
+      loadList();
+    } finally {
+      setConsentTarget(null);
+      setAgreedNotice(false);
+      setBusy(false);
+    }
   };
 
   const handleSubmit = async (exitType: "COMPLETED" | "VOLUNTARY_EXIT") => {
-    if (!attemptRef.current) return;
-    const res = await api.submitExamGuardAttempt(token, attemptRef.current.attempt_id, answersRef.current, exitType);
-    setResultReport(res);
-    setShowEndConfirm(false);
-    setShowSubmitConfirm(false);
-    setWarningModal(null);
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    if (res.skill_synced && onSkillUpdated) onSkillUpdated();
+    if (!attemptRef.current || finishedRef.current) return;
+    finishedRef.current = true;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const res = await api.submitExamGuardAttempt(token, attemptRef.current.attempt_id, answersRef.current, exitType);
+      setResultReport(res);
+      setWarningModal(null);
+      stopCamera();
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      if (res.skill_synced && onSkillUpdated) onSkillUpdated();
+    } catch (e: any) {
+      finishedRef.current = false;
+      setMsg({ ok: false, text: `Your test was not submitted. ${e.message}` });
+    } finally {
+      setShowEndConfirm(false);
+      setShowSubmitConfirm(false);
+      setBusy(false);
+    }
   };
+  const submitRef = useRef(handleSubmit);
+  submitRef.current = handleSubmit;
 
   const formatTime = (sec: number) => {
     const m = Math.floor(sec / 60);
@@ -335,43 +332,42 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
       <div className="spatial-card p-6 max-w-3xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
           <div>
-            <h3 className="text-xl font-bold text-slate-900">ExamGuard Assessment Report</h3>
-            <p className="text-xs text-slate-500">Status: {resultReport.status}</p>
+            <h3 className="text-xl font-bold text-slate-900">Your result</h3>
+            <p className="text-sm text-slate-500">{resultReport.risk_summary}</p>
           </div>
-          <span className={`px-3 py-1 rounded-md text-xs font-semibold ${resultReport.risk_level === "CLEAN_LOW_RISK" ? "bg-emerald-50 text-emerald-700" : resultReport.risk_level === "ELEVATED_RISK_WARNING" ? "bg-amber-50 text-amber-800" : "bg-rose-50 text-rose-800"}`}>
-            {resultReport.risk_summary}
-          </span>
+          <StatusPill status={resultReport.status} />
         </div>
 
         <div className="grid grid-cols-3 gap-4">
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
             <div className="text-xs font-semibold text-slate-500">Score</div>
             <div className="text-2xl font-bold text-emerald-700">{resultReport.score_pct}%</div>
+            <div className="text-xs text-slate-500">{resultReport.correct_count} of {resultReport.total_questions} right</div>
           </div>
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <div className="text-xs font-semibold text-slate-500">Strikes Logged</div>
+            <div className="text-xs font-semibold text-slate-500">Warnings</div>
             <div className="text-2xl font-bold text-slate-900">{resultReport.strike_count} / 3</div>
           </div>
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <div className="text-xs font-semibold text-slate-500">Skill Graph Sync</div>
-            <div className="text-sm font-bold text-indigo-700 mt-1">{resultReport.skill_synced ? "Verified & Synced" : "Practice / Pending"}</div>
+            <div className="text-xs font-semibold text-slate-500">Added to your skills</div>
+            <div className="text-sm font-bold text-indigo-700 mt-1">{resultReport.skill_synced ? "Yes, as an assessed skill" : resultReport.explanations?.length ? "No, this was practice" : "No, 70% is needed"}</div>
           </div>
         </div>
 
         {(resultReport.explanations || []).length > 0 && (
           <div className="space-y-2 pt-2">
-            <h4 className="font-bold text-sm text-slate-900">Immediate Practice Explanations</h4>
+            <h4 className="font-bold text-sm text-slate-900">Answers explained</h4>
             {resultReport.explanations.map((ex: any, i: number) => (
               <div key={i} className="p-3 rounded-xl border border-transparent bg-slate-50 text-xs space-y-1">
-                <div className="font-bold text-slate-900">{ex.prompt} — {ex.is_correct ? "✓ Correct" : `✗ Correct: ${ex.correct_option}`}</div>
+                <div className="font-bold text-slate-900">{ex.prompt} {ex.is_correct ? "You got this right." : `Right answer: ${ex.correct_option}.`}</div>
                 <div className="text-slate-600">{ex.explanation}</div>
               </div>
             ))}
           </div>
         )}
 
-        <button onClick={() => { setAttempt(null); setResultReport(null); }} className="px-4 py-2 rounded-xl bg-[var(--verve-primary)] text-white text-sm font-semibold">
-          Back to ExamGuard Hub
+        <button onClick={() => { setAttempt(null); setResultReport(null); loadList(); }} className="px-4 py-2 rounded-xl bg-[var(--verve-primary)] text-white text-sm font-semibold">
+          Back to tests
         </button>
       </div>
     );
@@ -382,16 +378,17 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
     const isMarked = q && markedReview.includes(q.id);
     return (
       <div className="space-y-4 select-none">
+        <Notice msg={msg} onClose={() => setMsg(null)} />
         {/* Top ExamGuard Status Bar */}
         <div className="spatial-card p-4 flex flex-wrap items-center justify-between gap-3 bg-white">
           <div className="flex items-center gap-3">
             <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
-              ExamGuard Active · {attempt.assessment?.mode}
+              {attempt.assessment?.title}
             </span>
             <span className={`px-2.5 py-1 rounded-md text-xs font-semibold ${strikes === 0 ? "bg-slate-100 text-slate-700" : "bg-rose-100 text-rose-800"}`}>
-              Strikes: {strikes} / 3
+              Warnings: {strikes} of 3
             </span>
-            <span className="text-xs text-slate-500">Webcam: {webcamStatus}</span>
+            <span className="text-xs text-slate-500">Camera {webcamStatus}{saveError ? ". Answers are not saving, check your connection" : ""}</span>
             {streamRef.current && (
               <video ref={videoRef} autoPlay playsInline muted className="w-16 h-10 rounded-lg object-cover border border-emerald-300 bg-slate-900" />
             )}
@@ -401,10 +398,10 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
               {formatTime(secondsLeft)}
             </span>
             <button onClick={() => setShowEndConfirm(true)} className="px-3 py-1.5 rounded-lg border border-rose-300 text-rose-700 text-xs font-bold hover:bg-rose-50">
-              End Test
+              End test
             </button>
             <button onClick={() => setShowSubmitConfirm(true)} className="px-3.5 py-1.5 rounded-lg bg-[var(--verve-primary)] text-white text-xs font-bold hover:bg-[var(--verve-primary-hover)]">
-              Submit Test
+              Submit test
             </button>
           </div>
         </div>
@@ -412,7 +409,7 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Question Palette */}
           <div className="lg:col-span-3 spatial-card p-4 space-y-3">
-            <div className="text-xs font-bold text-slate-500">Question Palette</div>
+            <div className="text-xs font-bold text-slate-500">Questions</div>
             <div className="grid grid-cols-5 gap-2">
               {questions.map((item, idx) => {
                 const answered = answers[item.id] !== undefined;
@@ -449,7 +446,7 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
                   }
                   className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${isMarked ? "bg-amber-100 border-amber-400 text-amber-900" : "border-slate-200 text-slate-600"}`}
                 >
-                  {isMarked ? "Marked for review" : "Mark for Review"}
+                  {isMarked ? "Marked for review" : "Mark for review"}
                 </button>
               </div>
               <h3 className="text-base font-bold text-slate-900">{q.prompt}</h3>
@@ -484,14 +481,14 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
         </div>
 
         {/* Blocking Strike 1 / Strike 2 Warning Modal */}
-        {warningModal && (
+        {warningModal && !resultReport && (
           <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border-2 border-rose-500">
               <div className="text-xs font-bold text-rose-600">Warning {warningModal.strike} of 3</div>
               <h3 className="text-lg font-bold text-slate-900">You left the test</h3>
               <p className="text-sm text-slate-700">{warningModal.reason}</p>
               <div className="p-3 rounded-xl bg-rose-50 text-rose-900 text-xs font-bold">
-                {3 - warningModal.strike} {3 - warningModal.strike === 1 ? "chance remaining" : "chances remaining"} before automatic test termination & submission.
+                {3 - warningModal.strike === 1 ? "One more warning submits the test for you." : "The third warning submits the test for you."}
               </div>
               <button
                 onClick={async () => {
@@ -512,11 +509,11 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
         {showEndConfirm && (
           <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
-              <h3 className="text-lg font-bold text-slate-900">End Test Early?</h3>
-              <p className="text-sm text-slate-600">Leaving now will submit your current saved progress and cleanly close this attempt.</p>
+              <h3 className="text-lg font-bold text-slate-900">End the test early?</h3>
+              <p className="text-sm text-slate-600">Your answers so far will be submitted and the test will close.</p>
               <div className="flex justify-end gap-2">
-                <button onClick={() => setShowEndConfirm(false)} className="px-4 py-2 rounded-lg border text-xs font-semibold">Resume Test</button>
-                <button onClick={() => handleSubmit("VOLUNTARY_EXIT")} className="px-4 py-2 rounded-lg bg-rose-600 text-white text-xs font-semibold">Confirm End Test</button>
+                <button onClick={() => setShowEndConfirm(false)} className="px-4 py-2 rounded-lg border text-xs font-semibold">Keep going</button>
+                <button onClick={() => handleSubmit("VOLUNTARY_EXIT")} className="px-4 py-2 rounded-lg bg-rose-600 text-white text-xs font-semibold">End test</button>
               </div>
             </div>
           </div>
@@ -526,11 +523,11 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
         {showSubmitConfirm && (
           <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
-              <h3 className="text-lg font-bold text-slate-900">Submit Assessment?</h3>
+              <h3 className="text-lg font-bold text-slate-900">Submit your test?</h3>
               <p className="text-sm text-slate-600">You have answered {Object.keys(answers).length} of {questions.length} questions.</p>
               <div className="flex justify-end gap-2">
                 <button onClick={() => setShowSubmitConfirm(false)} className="px-4 py-2 rounded-lg border text-xs font-semibold">Cancel</button>
-                <button onClick={() => handleSubmit("COMPLETED")} className="px-4 py-2 rounded-lg bg-[var(--verve-primary)] text-white text-xs font-semibold">Final Submit</button>
+                <button onClick={() => handleSubmit("COMPLETED")} className="px-4 py-2 rounded-lg bg-[var(--verve-primary)] text-white text-xs font-semibold">Submit</button>
               </div>
             </div>
           </div>
@@ -541,6 +538,7 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
 
   return (
     <div className="space-y-4">
+      <Notice msg={msg} onClose={() => setMsg(null)} />
       <div className="spatial-card p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-bold text-slate-900">Tests</h3>
@@ -556,16 +554,17 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
                 <span className={`px-2.5 py-0.5 rounded-md text-xs font-semibold ${a.mode === "SECURE" ? "bg-indigo-50 text-indigo-700 border border-indigo-200" : "bg-emerald-50 text-emerald-700 border border-emerald-200"}`}>
                   {a.mode === "SECURE" ? "Placement test" : "Practice"}
                 </span>
-                <span className="text-xs text-slate-500">{a.duration_minutes} mins · {a.question_count} Qs</span>
+                <span className="text-xs text-slate-500">{a.duration_minutes} min, {a.question_count} questions</span>
               </div>
               <h4 className="font-bold text-base text-slate-900">{a.title}</h4>
-              <p className="text-xs text-slate-600">Target Skill: {a.target_skill} · Difficulty: {a.difficulty}</p>
+              <p className="text-xs text-slate-600">Skill: {a.target_skill}. Difficulty: {a.difficulty.toLowerCase()}.</p>
             </div>
             <button
-              onClick={() => { setConsentTarget(a); setAgreedNotice(false); setWebcamOptIn(true); }}
-              className="px-4 py-2 rounded-xl bg-[var(--verve-primary)] text-white text-xs font-bold hover:bg-[var(--verve-primary-hover)]"
+              onClick={() => { setConsentTarget(a); setAgreedNotice(false); setWebcamOptIn(false); }}
+              disabled={a.locked || a.question_count === 0}
+              className="disabled:opacity-50 px-4 py-2 rounded-xl bg-[var(--verve-primary)] text-white text-xs font-bold hover:bg-[var(--verve-primary-hover)]"
             >
-              Start
+              {a.locked ? "Already taken" : "Start"}
             </button>
           </div>
         ))}
@@ -578,29 +577,30 @@ export const ExamGuardWorkspace: React.FC<ExamGuardWorkspaceProps> = ({ token, o
             <div className="text-xs font-bold text-emerald-700">Before you start</div>
             <h3 className="text-lg font-bold text-slate-900">{consentTarget.title}</h3>
             <ul className="list-disc pl-5 text-xs text-slate-700 space-y-1.5">
-              <li><strong>Tab, Window & Fullscreen Lock:</strong> Switching tabs, blurring the window (Alt+Tab), exiting fullscreen, copy/cut/paste, and right-click are monitored.</li>
-              <li><strong>Strict 3-Strike Warning Limit:</strong> Strikes 1 & 2 show a blocking warning modal. On Strike 3, the test automatically submits and locks.</li>
-              <li><strong>Honest Scope Disclosure:</strong> Browser telemetry checks focus & fullscreen state only—it does not guarantee 100% prevention, stores zero video streams, and never uses emotion recognition or eye tracking.</li>
+              <li>Stay on this page in fullscreen. Switching tab or window, copying, pasting and right-clicking each give a warning.</li>
+              <li>The third warning submits your test. A placement officer reviews what happened, and a person makes the decision.</li>
+              {consentTarget.mode === "SECURE" && <li>This placement test counts once. Score 70% or more to add {consentTarget.target_skill} to your skills.</li>}
+              <li>If the page closes, open the test again to continue with the time that is left.</li>
             </ul>
 
             <label className="flex items-start gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 cursor-pointer">
               <input type="checkbox" checked={webcamOptIn} onChange={(e) => setWebcamOptIn(e.target.checked)} className="mt-0.5" />
-              <span>Enable Webcam Presence Monitoring (detects leaving the camera frame locally in browser; falls back cleanly if hardware is unavailable).</span>
+              <span>Use my camera to check that I am present. This is optional. The video stays in this browser and is never saved or sent.</span>
             </label>
 
             <label className="flex items-start gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
               <input type="checkbox" checked={agreedNotice} onChange={(e) => setAgreedNotice(e.target.checked)} className="mt-0.5" />
-              <span>I understand the 3-strike monitoring rules and consent to begin this assessment.</span>
+              <span>I understand these rules and agree to start.</span>
             </label>
 
             <div className="flex justify-end gap-2 pt-2">
               <button onClick={() => setConsentTarget(null)} className="px-4 py-2 rounded-lg border text-xs font-semibold">Cancel</button>
               <button
-                disabled={!agreedNotice}
+                disabled={!agreedNotice || busy}
                 onClick={handleStartExam}
                 className="px-4 py-2 rounded-xl bg-[var(--verve-primary)] text-white text-xs font-bold disabled:opacity-40"
               >
-                Agree & Enter Fullscreen to Start
+                {busy ? "Starting…" : "Start in fullscreen"}
               </button>
             </div>
           </div>

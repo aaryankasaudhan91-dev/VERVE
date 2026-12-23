@@ -2,9 +2,11 @@ import React, { useEffect, useState } from "react";
 import { verveApi as api } from "../api/client";
 import { CoursesPortal } from "./CoursesPortal";
 import { ExamGuardWorkspace } from "./ExamGuardWorkspace";
-import { Avatar, Figures, Meter, SkillLevel, StatusPill, evidenceLabel, isProven, statusLabel } from "./ui";
+import { MockDrive } from "./MockDrive";
+import { Practice } from "./Practice";
+import { Avatar, ConfirmButton, Figures, Message, Meter, Notice, SkillLevel, StatusPill, evidenceLabel, isProven, saveBlob, statusLabel, day } from "./ui";
 
-export type StudentSubRoute = "dashboard" | "skills" | "practice" | "examguard" | "courses" | "drives" | "privacy" | "profile";
+export type StudentSubRoute = "dashboard" | "skills" | "practice" | "mock" | "examguard" | "courses" | "drives" | "privacy" | "profile";
 
 interface StudentPortalProps {
   token: string;
@@ -15,12 +17,24 @@ interface StudentPortalProps {
 
 export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, onSelectTab, onExamActiveChange }) => {
   const [dash, setDash] = useState<any | null>(null);
-  const [statusMsg, setStatusMsg] = useState<string>("");
+  const [msg, setMsg] = useState<Message>(null);
+  const ok = (text: string) => setMsg({ ok: true, text });
+  const fail = (err: any) => setMsg({ ok: false, text: err?.message || "Something went wrong. Please try again." });
+  /** Run an action and always tell the student how it went. */
+  const act = async (work: () => Promise<string | void>) => {
+    try {
+      const text = await work();
+      if (text) ok(text);
+    } catch (err) {
+      fail(err);
+    }
+  };
 
   // Connector & manual proof state
-  const [ghHandle, setGhHandle] = useState("aarav-dev");
-  const [lcHandle, setLcHandle] = useState("aarav_lc");
-  const [manualSkill, setManualSkill] = useState("Docker");
+  const [ghHandle, setGhHandle] = useState("");
+  const [lcHandle, setLcHandle] = useState("");
+  const [manualSkill, setManualSkill] = useState("");
+  const [manualLevel, setManualLevel] = useState(3);
   const [manualTier, setManualTier] = useState("LAB_SUBMISSION");
   const [manualSummary, setManualSummary] = useState("");
   const [manualUrl, setManualUrl] = useState("");
@@ -28,27 +42,10 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
   const [manualBusy, setManualBusy] = useState(false);
   const [appealReasons, setAppealReasons] = useState<Record<string, string>>({});
 
-  // Gemini Socratic Coding Practice state
-  const [practiceLang, setPracticeLang] = useState("Python");
-  const [practiceTopic, setPracticeTopic] = useState("DSA & Algorithms");
-  const [practiceQuestions, setPracticeQuestions] = useState<any[]>([]);
-  const [activeQIdx, setActiveQIdx] = useState(0);
-  const [codeAttempt, setCodeAttempt] = useState("def solve(nums):\n    pass\n");
-  const [errorTrace, setErrorTrace] = useState("");
-  const [expectedOutput, setExpectedOutput] = useState("");
-  const [socraticFeedback, setSocraticFeedback] = useState<any | null>(null);
-  const [generatingQuestions, setGeneratingQuestions] = useState(false);
-  const [evaluatingPractice, setEvaluatingPractice] = useState(false);
-
-  // Bilingual Coach + Mock Drive
-  const [bilingualLang, setBilingualLang] = useState("Hinglish");
-  const [bilingualInput, setBilingualInput] = useState("");
-  const [bilingualRes, setBilingualRes] = useState<any | null>(null);
-
   // Privacy & Transfer
   const [recruiterVisible, setRecruiterVisible] = useState(true);
-  const [transferCollege, setTransferCollege] = useState("college-ltce-demo");
-  const [vcOutput, setVcOutput] = useState<any | null>(null);
+  const [transferCollege, setTransferCollege] = useState("");
+  const [colleges, setColleges] = useState<Array<{ id: string; name: string }>>([]);
 
   // Editable Student Profile (Projects, GitHub, LinkedIn, Email, Marksheet)
   const [contactEmail, setContactEmail] = useState("");
@@ -62,7 +59,6 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
   const [marksheetSummary, setMarksheetSummary] = useState("");
   const [marksheetFilename, setMarksheetFilename] = useState("");
   const [marksheetB64, setMarksheetB64] = useState("");
-  const [admissionYear, setAdmissionYear] = useState<number>(2022);
 
   const loadDash = async () => {
     try {
@@ -71,70 +67,38 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
       setRecruiterVisible(Boolean(res.student?.recruiter_visible ?? 1));
       setContactEmail(res.student?.contact_email || res.student?.email || "");
       setProfileGithub(res.student?.github_handle || "");
+      setGhHandle(res.student?.github_handle || "");
+      setLcHandle(res.student?.leetcode_handle || "");
       setLinkedinUrl(res.student?.linkedin_url || "");
-      setAdmissionYear(Number(res.student?.admission_year || 2022));
       setProjectsList(Array.isArray(res.student?.projects) ? res.student.projects : []);
       setMarksheetSummary(res.student?.marksheet_summary || "");
       setMarksheetFilename(res.student?.marksheet_filename || "");
     } catch (err: any) {
-      setStatusMsg(err.message || "Failed to load student dashboard.");
+      fail(err);
     }
   };
 
   useEffect(() => {
     loadDash();
+    api.listColleges().then((r) => setColleges(r.colleges || [])).catch(() => {});
   }, [token]);
 
-  const handleGenerateQuestions = async () => {
-    setGeneratingQuestions(true);
-    setStatusMsg("");
-    try {
-      const res = await api.generatePracticeQuestions(token, practiceLang, practiceTopic, 3);
-      setPracticeQuestions(res.questions || []);
-      setActiveQIdx(0);
-      if (res.questions?.[0]?.starter_code) {
-        setCodeAttempt(res.questions[0].starter_code);
-      }
-      setSocraticFeedback(null);
-      setStatusMsg(`Generated ${res.questions?.length || 0} ${practiceLang} practice questions (${res.source}).`);
-    } catch (err: any) {
-      setStatusMsg(err?.message?.includes("fetch") ? "Backend server (port 8000) is offline. Start FastAPI backend to generate AI questions." : (err.message || "Failed to generate practice questions."));
-    } finally {
-      setGeneratingQuestions(false);
-    }
-  };
+  useEffect(() => setMsg(null), [activeTab]);
 
-  const handleEvaluatePractice = async () => {
-    const q = practiceQuestions[activeQIdx];
-    setEvaluatingPractice(true);
-    try {
-      const res = await api.evaluatePracticeSocratic(token, {
-        language: practiceLang,
-        question_prompt: q?.prompt || practiceTopic,
-        code: codeAttempt,
-        error_text: errorTrace,
-        expected_behavior: expectedOutput,
-      });
-      setSocraticFeedback(res);
-    } catch (err: any) {
-      setStatusMsg(err.message || "Evaluation error.");
-    } finally {
-      setEvaluatingPractice(false);
-    }
-  };
-
-  const handleImportConnectors = async (e: React.FormEvent) => {
+  const handleImportConnectors = (e: React.FormEvent) => {
     e.preventDefault();
-    await api.importConnectors(token, ghHandle, lcHandle);
-    setStatusMsg("Profile handles saved. Submit a project link as evidence to get a skill verified.");
-    await loadDash();
+    act(async () => {
+      await api.importConnectors(token, ghHandle, lcHandle);
+      await loadDash();
+      return "Profiles saved. To get a skill checked, send a project link as evidence.";
+    });
   };
 
   const handleManualUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     const form = e.currentTarget as HTMLFormElement;
     if (!manualUrl.trim() && !manualFile) {
-      setStatusMsg("Attach a file or paste a link. Skills cannot be reviewed without proof.");
+      setMsg({ ok: false, text: "Attach a file or paste a link. Skills cannot be reviewed without proof." });
       return;
     }
     setManualBusy(true);
@@ -149,66 +113,56 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
         });
         fileId = (await api.uploadEvidence(token, manualFile.name, manualFile.type, dataUrl.split(",")[1] || "")).file_id;
       }
-      await api.submitStudentSkill(token, manualSkill, 3.5, manualTier, manualSummary, manualUrl.trim(), fileId);
+      await api.submitStudentSkill(token, manualSkill.trim(), manualLevel, manualTier, manualSummary, manualUrl.trim(), fileId);
       setManualSummary("");
       setManualUrl("");
       setManualFile(null);
       form.reset();
-      setStatusMsg(`Submitted ${manualSkill} evidence for faculty review.`);
+      setManualSkill("");
       await loadDash();
+      ok(`${manualSkill} was sent to faculty for review.`);
     } catch (err: any) {
-      setStatusMsg(err.message || "Could not submit evidence.");
+      fail(err);
     } finally {
       setManualBusy(false);
     }
   };
 
-  const handleDownloadPdfResume = async () => {
-    const resp = await fetch("http://127.0.0.1:8000/api/student/resume/pdf", {
-      headers: { Authorization: `Bearer ${token}` },
+  const handleDownloadPdfResume = () => act(async () => saveBlob(await api.downloadFile(token, "/api/student/resume/pdf"), "verve-resume.pdf"));
+
+  const handleExportVc = () =>
+    act(async () => {
+      const vc = await api.exportVerifiableCredential(token);
+      saveBlob(new Blob([JSON.stringify(vc, null, 2)], { type: "application/json" }), "verve-credential.json");
+      return "Credential downloaded. It follows the Open Badges 3.0 format, so other apps can read it.";
     });
-    const blob = await resp.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "verve_verified_resume.pdf";
-    a.click();
-    URL.revokeObjectURL(url);
-  };
 
-  const handleExportVc = async () => {
-    const vc = await api.exportVerifiableCredential(token);
-    setVcOutput(vc);
-    setStatusMsg("Generated Open Badges 3.0 / W3C Verifiable Credential.");
-  };
-
-  const handleApplyDrive = async (driveId: string) => {
-    try {
+  const handleApplyDrive = (driveId: string) =>
+    act(async () => {
       await api.applyToDrive(token, driveId);
-      setStatusMsg("Application sent.");
       await loadDash();
-    } catch (err: any) {
-      setStatusMsg(err.message || "Could not submit the application.");
-    }
-  };
+      return "Application sent.";
+    });
 
-  const handleAppeal = async (driveId: string) => {
-    try {
+  const handleAppeal = (driveId: string) =>
+    act(async () => {
       await api.submitAppeal(token, driveId, (appealReasons[driveId] || "").trim());
       setAppealReasons((prev) => ({ ...prev, [driveId]: "" }));
-      setStatusMsg("Review request sent to your T&P office.");
       await loadDash();
-    } catch (err: any) {
-      setStatusMsg(err.message || "Could not send the review request.");
-    }
-  };
+      return "Review request sent to your placement office.";
+    });
 
-  const handleToggleConsent = async () => {
-    const next = !recruiterVisible;
-    await api.updatePrivacyConsent(token, true, true, next);
-    setRecruiterVisible(next);
-    setStatusMsg(`Recruiter visibility updated to ${next ? "VISIBLE" : "HIDDEN"}.`);
-  };
+  const handleConsent = (change: { github?: boolean; leetcode?: boolean; recruiter?: boolean }) =>
+    act(async () => {
+      await api.updatePrivacyConsent(
+        token,
+        change.github ?? Boolean(dash.student.github_consent),
+        change.leetcode ?? Boolean(dash.student.leetcode_consent),
+        change.recruiter ?? recruiterVisible
+      );
+      await loadDash();
+      return "Your choice is saved.";
+    });
 
   const student = dash?.student || {};
   const skills: any[] = dash?.skills || [];
@@ -223,14 +177,9 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
 
   return (
     <div className="space-y-5">
-      {statusMsg && (
-        <div className="px-4 py-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-sm flex items-center justify-between">
-          <span>{statusMsg}</span>
-          <button onClick={() => setStatusMsg("")} className="text-xs font-bold underline">Dismiss</button>
-        </div>
-      )}
+      <Notice msg={msg} onClose={() => setMsg(null)} />
 
-      {activeTab === "dashboard" && !dash && !statusMsg && <p className="tile text-sm text-[var(--verve-text-muted)]">Loading your dashboard…</p>}
+      {activeTab === "dashboard" && !dash && !msg && <p className="tile text-sm text-[var(--verve-text-muted)]">Loading your dashboard…</p>}
       {activeTab === "dashboard" && dash && (
         <div className="bento">
           <section className="tile flex flex-wrap items-center justify-between gap-4">
@@ -256,13 +205,6 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
             { label: "Applied", value: drives.filter((d) => d.application).length, note: "applications" }
           ]} />
 
-          {vcOutput && (
-            <section className="tile text-xs overflow-x-auto">
-              <h2 className="font-bold text-sm mb-2">Open Badges 3.0 credential</h2>
-              <pre>{JSON.stringify(vcOutput, null, 2)}</pre>
-            </section>
-          )}
-
           <section className={`tile space-y-4 ${nextDrive ? "c8" : ""}`}>
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-bold text-xl">Your skills and their evidence</h2>
@@ -278,6 +220,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
                   </div>
                   <SkillLevel level={sk.level} proven={isProven(sk)} />
                   <p className="text-sm leading-relaxed">{sk.evidence_summary}</p>
+                  {sk.reviewer_feedback && <p className="text-sm"><span className="font-semibold">Faculty said:</span> {sk.reviewer_feedback}</p>}
                   <p className="text-xs text-[var(--verve-text-muted)]">
                     {evidenceLabel(sk.evidence_tier)}, level {sk.level}{sk.evaluator_name ? `, checked by ${sk.evaluator_name}` : ""}{sk.expires_at ? `, valid until ${new Date(sk.expires_at).toLocaleDateString("en-IN", { month: "short", year: "numeric" })}` : ""}
                   </p>
@@ -348,7 +291,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
                   {drives.length === 0 && <tr><td colSpan={3} className="text-[var(--verve-text-muted)]">No jobs are open to you yet.</td></tr>}
                   {drives.map((d) => (
                     <tr key={d.id}>
-                      <td><span className="block font-bold">{d.role_title}</span><span className="text-[var(--verve-text-muted)]">{d.company_name}, {d.slot_date}</span></td>
+                      <td><span className="block font-bold">{d.role_title}</span><span className="text-[var(--verve-text-muted)]">{d.company_name}, {day(d.slot_date)}</span></td>
                       <td>{d.application ? statusLabel(d.application.status) : d.eligibility?.eligible ? "You can apply" : "Not eligible yet"}</td>
                       <td className="num">{Math.round(d.match?.verified_match_pct ?? 0)}%</td>
                     </tr>
@@ -366,13 +309,21 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
             <h3 className="font-bold text-lg text-slate-900">Add evidence for a skill</h3>
             <p className="text-sm text-slate-500">Projects, labs, coursework and competitions all count.</p>
             <div className="space-y-3">
-              <input value={manualSkill} onChange={(e) => setManualSkill(e.target.value)} placeholder="Skill Name (e.g., SQL, Docker)" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-              <select value={manualTier} onChange={(e) => setManualTier(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+              <label className="block text-sm font-semibold">Skill
+                <input required value={manualSkill} onChange={(e) => setManualSkill(e.target.value)} placeholder="SQL, Docker…" list="known-skills" className="mt-1 font-normal w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </label>
+              <datalist id="known-skills">{[...new Set(drives.flatMap((d) => (d.requirements || []).map((r: any) => r.skill)))].map((k) => <option key={k} value={k} />)}</datalist>
+              <label className="block text-sm font-semibold">Level you think you are at. Faculty decide the final one.
+                <select value={manualLevel} onChange={(e) => setManualLevel(Number(e.target.value))} className="mt-1 font-normal w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                  <option value={1}>1, just started</option><option value={2}>2, can follow a tutorial</option><option value={3}>3, can build something alone</option><option value={4}>4, used it in a full project</option><option value={5}>5, can teach it</option>
+                </select>
+              </label>
+              <select aria-label="Kind of evidence" value={manualTier} onChange={(e) => setManualTier(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
                 <option value="LAB_SUBMISSION">Lab Submission</option>
                 <option value="COMPETITION_CERTIFICATE">Competition / Hackathon Certificate</option>
                 <option value="GITHUB_COMMITS">Project Walkthrough</option>
               </select>
-              <textarea required minLength={3} rows={2} value={manualSummary} onChange={(e) => setManualSummary(e.target.value)} placeholder="What did you build, and what does it prove?" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              <textarea required minLength={3} rows={2} aria-label="What the evidence shows" value={manualSummary} onChange={(e) => setManualSummary(e.target.value)} placeholder="What did you build, and what does it prove?" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
               <input type="url" value={manualUrl} onChange={(e) => setManualUrl(e.target.value)} placeholder="Link to proof (https://github.com/...)" aria-label="Link to proof" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
               <input type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" aria-label="Evidence file" onChange={(e) => setManualFile(e.target.files?.[0] || null)} className="w-full text-sm text-slate-600" />
               <p className="text-xs text-slate-500">A link or a file (PDF, image or text, up to 2 MB) is required.</p>
@@ -386,203 +337,19 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
             <h3 className="font-bold text-lg text-slate-900">Your coding profiles</h3>
             <p className="text-sm text-slate-500">Saved to your profile so reviewers and recruiters can find your work.</p>
             <div className="space-y-3">
-              <input value={ghHandle} onChange={(e) => setGhHandle(e.target.value)} placeholder="GitHub Handle" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-              <input value={lcHandle} onChange={(e) => setLcHandle(e.target.value)} placeholder="LeetCode Handle" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              <input value={ghHandle} onChange={(e) => setGhHandle(e.target.value)} aria-label="GitHub username" placeholder="GitHub username" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              <input value={lcHandle} onChange={(e) => setLcHandle(e.target.value)} aria-label="LeetCode username" placeholder="LeetCode username" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
             </div>
             <button type="submit" className="px-4 py-2 rounded-xl bg-[var(--verve-primary)] text-white text-sm font-semibold hover:bg-[var(--verve-primary-hover)]">
-              Save handles
+              Save profiles
             </button>
           </form>
         </div>
       )}
 
-      {activeTab === "practice" && (
-        <div className="space-y-5">
-          {/* Gemini Socratic Coding Coach */}
-          <div className="spatial-card p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-              <div>
-                <h3 className="font-bold text-xl text-slate-900">Coding practice</h3>
-                <p className="text-sm text-slate-500">Pick a language and topic. You get hints and questions about your code, not the answer.</p>
-              </div>
-              
-            </div>
+      {activeTab === "practice" && <Practice token={token} />}
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <select value={practiceLang} onChange={(e) => setPracticeLang(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold">
-                <option value="Python">Python</option>
-                <option value="JavaScript">JavaScript</option>
-                <option value="Java">Java</option>
-                <option value="C++">C++</option>
-                <option value="SQL">SQL</option>
-              </select>
-              <select value={practiceTopic} onChange={(e) => setPracticeTopic(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold">
-                <option value="DSA & Algorithms">DSA & Algorithms</option>
-                <option value="Backend APIs">Backend APIs</option>
-                <option value="SQL Indexing">SQL Indexing & Joins</option>
-                <option value="Arrays & Sliding Window">Arrays & Sliding Window</option>
-              </select>
-              <button
-                disabled={generatingQuestions}
-                onClick={handleGenerateQuestions}
-                className="px-4 py-2 rounded-xl bg-[var(--verve-primary)] text-white text-sm font-semibold hover:bg-[var(--verve-primary-hover)] disabled:opacity-60"
-              >
-                {generatingQuestions ? "Writing questions..." : "Get questions"}
-              </button>
-            </div>
-
-            {generatingQuestions && (
-              <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4">
-                <div className="tile max-w-sm w-full !p-8 text-center space-y-4" role="status">
-                  <div className="w-10 h-10 mx-auto rounded-full border-4 border-slate-200 border-t-indigo-600 animate-spin" />
-                  <h4 className="text-lg font-bold">Writing your {practiceLang} questions</h4>
-                  <p className="text-sm text-slate-500">This usually takes a few seconds.</p>
-                </div>
-              </div>
-            )}
-
-            {practiceQuestions.length > 0 && (
-              <div className="space-y-4 pt-2">
-                <div className="flex flex-wrap gap-2">
-                  {practiceQuestions.map((q, idx) => (
-                    <button
-                      key={q.id || idx}
-                      onClick={() => {
-                        setActiveQIdx(idx);
-                        if (q.starter_code) setCodeAttempt(q.starter_code);
-                        setSocraticFeedback(null);
-                      }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${activeQIdx === idx ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200"}`}
-                    >
-                      Q{idx + 1}: {q.title}
-                    </button>
-                  ))}
-                </div>
-
-                {practiceQuestions[activeQIdx] && (
-                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                    <div className="font-bold text-sm text-slate-900">{practiceQuestions[activeQIdx].title}</div>
-                    <p className="text-sm text-slate-700">{practiceQuestions[activeQIdx].prompt}</p>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="block text-xs font-bold text-slate-500">Your Code Attempt ({practiceLang})</label>
-                    <textarea
-                      rows={8}
-                      value={codeAttempt}
-                      onChange={(e) => setCodeAttempt(e.target.value)}
-                      className="w-full p-3 rounded-xl border border-slate-300 font-mono text-xs bg-slate-950 text-emerald-200"
-                    />
-                  </div>
-                  <div className="space-y-3">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-500 mb-1">Exact Error / Observed Output</label>
-                      <textarea
-                        rows={3}
-                        value={errorTrace}
-                        onChange={(e) => setErrorTrace(e.target.value)}
-                        placeholder="Paste traceback or wrong output (e.g., IndexError: list index out of range)..."
-                        className="w-full p-2.5 rounded-xl border border-slate-300 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-500 mb-1">What Did You Expect & Why?</label>
-                      <input
-                        value={expectedOutput}
-                        onChange={(e) => setExpectedOutput(e.target.value)}
-                        placeholder="e.g., Expected sliding window to return 4..."
-                        className="w-full p-2.5 rounded-xl border border-slate-300 text-xs"
-                      />
-                    </div>
-                    <button onClick={handleEvaluatePractice} className="w-full px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800">
-                      Check my code
-                    </button>
-                  </div>
-                </div>
-
-                {socraticFeedback && (
-                  <div className="p-5 rounded-2xl border border-indigo-200 bg-indigo-50/70 space-y-3 text-sm">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-indigo-950">
-                        {socraticFeedback.is_correct ? "The logic holds. Now try the edge cases." : "Not quite yet"}
-                      </span>
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-white text-indigo-700 border border-indigo-200">
-                        Source: {socraticFeedback.source}
-                      </span>
-                    </div>
-                    <div>
-                      <strong className="text-rose-800">What went wrong:</strong>{" "}
-                      <span className="text-slate-800">{socraticFeedback.what_went_wrong}</span>
-                    </div>
-                    <div>
-                      <strong className="text-emerald-700">What to correct:</strong>{" "}
-                      <span className="text-slate-800">{socraticFeedback.what_to_correct}</span>
-                    </div>
-                    <div>
-                      <strong className="text-indigo-700">Think about:</strong>
-                      <ul className="list-disc pl-5 mt-1 space-y-1 text-slate-800">
-                        {(socraticFeedback.guiding_questions || []).map((gq: string, i: number) => (
-                          <li key={i}>{gq}</li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div>
-                      <strong className="text-slate-900">Try these tests:</strong>
-                      <ul className="list-disc pl-5 mt-1 space-y-1 text-xs text-slate-700">
-                        {(socraticFeedback.edge_cases_and_tests || []).map((ec: string, i: number) => (
-                          <li key={i}>{ec}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Bilingual Concept-to-Interview Coach */}
-          <div className="spatial-card p-6 space-y-3">
-            <h3 className="font-bold text-lg text-slate-900">Say it in your language, then in English</h3>
-            <div className="flex flex-wrap gap-3">
-              <select value={bilingualLang} onChange={(e) => setBilingualLang(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 text-sm">
-                <option value="Hinglish">Hinglish</option>
-                <option value="Hindi">Hindi</option>
-                <option value="Marathi">Marathi</option>
-                <option value="English">English</option>
-              </select>
-              <input
-                value={bilingualInput}
-                onChange={(e) => setBilingualInput(e.target.value)}
-                placeholder="Explain your technical concept in your preferred language..."
-                className="flex-1 min-w-[240px] px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <button
-                onClick={async () => {
-                  const res = await fetch("http://127.0.0.1:8000/api/student/mock-drive/bilingual-coach", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-                    body: JSON.stringify({ practice_language: bilingualLang, explanation: bilingualInput }),
-                  }).then((r) => r.json());
-                  setBilingualRes(res);
-                }}
-                className="px-4 py-2 rounded-xl bg-[var(--verve-primary)] text-white text-sm font-semibold"
-              >
-                Help me phrase it
-              </button>
-            </div>
-            {bilingualRes && (
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs space-y-1">
-                <div><strong>Technical logic:</strong> {bilingualRes.track_a_technical_logic_score}/10</div>
-                <div><strong>How to say it in the interview:</strong> {bilingualRes.track_b_interview_english_coaching?.how_to_phrase_in_interview}</div>
-              </div>
-            )}
-          </div>
-
-          <ExamGuardWorkspace token={token} onSkillUpdated={loadDash} onExamActiveChange={onExamActiveChange} />
-        </div>
-      )}
+      {activeTab === "mock" && <MockDrive token={token} />}
 
       {activeTab === "examguard" && <ExamGuardWorkspace token={token} onSkillUpdated={loadDash} onExamActiveChange={onExamActiveChange} />}
 
@@ -597,6 +364,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
             </div>
             <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">{drives.length} open</span>
           </div>
+          {dash && drives.length === 0 && <p className="tile text-sm text-[var(--verve-text-muted)]">No jobs are open to your branch and year right now.</p>}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {drives.map((d) => (
               <div key={d.id} className="spatial-card p-5 space-y-3 flex flex-col justify-between">
@@ -605,7 +373,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
                     <div>
                       <div className="font-bold text-base text-slate-900">{d.role_title}, {d.company_name}</div>
                       <div className="text-xs text-slate-500">
-                        {d.slot_date} · {d.work_mode || "Hybrid"} {d.ctc_lpa ? `· ${d.ctc_lpa} LPA` : ""}
+                        {day(d.slot_date)}, {(d.work_mode || "Hybrid").toLowerCase()}{d.ctc_lpa ? `, ${d.ctc_lpa} LPA` : ""}
                       </div>
                     </div>
                     <span className={`px-2.5 py-0.5 rounded-md text-xs font-semibold ${d.eligibility?.eligible ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
@@ -626,7 +394,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
                     <div className="space-y-1.5 py-1">
                       <div className="flex justify-between text-sm">
                         <span>Match <strong>{d.match?.verified_match_pct ?? 0}%</strong></span>
-                        <span className="text-slate-500">{d.match?.evidence_completeness_pct ?? 0}% of skills proven</span>
+                        <span className="text-slate-500">{Math.round(d.match?.evidence_completeness_pct ?? 0)}% of skills proven</span>
                       </div>
                       <Meter value={d.match?.verified_match_pct ?? 0} label="Match" />
                     </div>
@@ -661,13 +429,19 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
                     </div>
                   )}
                 </div>
+                {d.application?.interview && (
+                  <p className="well text-sm"><span className="font-bold">{d.application.interview.round_name}:</span> {new Date(d.application.interview.scheduled_at).toLocaleString("en-IN", { dateStyle: "full", timeStyle: "short" })}</p>
+                )}
+                {d.application?.offer && (
+                  <p className="well text-sm"><span className="font-bold">You have an offer:</span> {d.application.offer.role_title}, {d.application.offer.ctc_lpa} LPA</p>
+                )}
                 <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                   <button
                     disabled={Boolean(d.application) || (!d.eligibility?.eligible && d.appeal_status !== "APPROVED")}
                     onClick={() => handleApplyDrive(d.id)}
                     className="px-4 py-2 rounded-xl bg-[var(--verve-primary)] text-white text-xs font-bold hover:bg-[var(--verve-primary-hover)] disabled:opacity-50"
                   >
-                    {d.application ? `Applied: ${statusLabel(d.application.status).toLowerCase()}` : "Apply"}
+                    {!d.application ? "Apply" : d.application.status === "APPLIED" ? "Applied" : `Your status: ${statusLabel(d.application.status).toLowerCase()}`}
                   </button>
                   {d.application && <span className="text-xs font-semibold text-emerald-700">Profile shared with recruiter</span>}
                 </div>
@@ -677,30 +451,67 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
         </div>
       )}
 
-      {activeTab === "privacy" && (
-        <div className="spatial-card p-6 max-w-2xl space-y-4">
-          <h3 className="font-bold text-lg text-slate-900">Your privacy</h3>
-          <div className="p-4 rounded-xl border border-slate-200 flex items-center justify-between">
-            <div>
-              <div className="font-semibold text-sm text-slate-900">Recruiters can see me</div>
-              <div className="text-xs text-slate-500">Turn this off to hide your profile from recruiter search</div>
+      {activeTab === "privacy" && !dash && <p className="tile text-sm text-[var(--verve-text-muted)]">Loading your choices…</p>}
+      {activeTab === "privacy" && dash && (
+        <div className="grid lg:grid-cols-2 gap-4 items-start">
+          <section className="tile space-y-2">
+            <h2 className="font-bold text-xl">What you share</h2>
+            {([
+              ["Recruiters can see me", "Turn this off to hide your profile from recruiter search.", recruiterVisible, (v: boolean) => handleConsent({ recruiter: v })],
+              ["Keep my GitHub username", "Turning this off also removes the saved username.", Boolean(student.github_consent), (v: boolean) => handleConsent({ github: v })],
+              ["Keep my LeetCode username", "Turning this off also removes the saved username.", Boolean(student.leetcode_consent), (v: boolean) => handleConsent({ leetcode: v })],
+            ] as Array<[string, string, boolean, (v: boolean) => void]>).map(([label, help, on, set]) => (
+              <label key={label} className="flex items-center justify-between gap-4 py-3 border-t border-[var(--verve-border)] cursor-pointer">
+                <span><span className="block font-semibold text-sm">{label}</span><span className="block text-sm text-[var(--verve-text-muted)]">{help}</span></span>
+                <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} className="w-5 h-5 shrink-0" />
+              </label>
+            ))}
+          </section>
+          <section className="tile space-y-5">
+            <h2 className="font-bold text-xl">Your data</h2>
+            <div className="space-y-2">
+              <p className="text-sm">Download everything VERVE holds about you.</p>
+              <button
+                onClick={() => act(async () => saveBlob(new Blob([JSON.stringify(await api.exportPrivacyData(token), null, 2)], { type: "application/json" }), "my-verve-data.json"))}
+                className="btn btn-quiet"
+              >
+                Download my data
+              </button>
             </div>
-            <button onClick={handleToggleConsent} className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${recruiterVisible ? "bg-[var(--verve-primary)] text-white" : "bg-slate-200 text-slate-700"}`}>
-              {recruiterVisible ? "Visible" : "Hidden"}
-            </button>
-          </div>
-          <div className="p-4 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
-            <input value={transferCollege} onChange={(e) => setTransferCollege(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs flex-1" />
-            <button
-              onClick={async () => {
-                await api.requestTransfer(token, transferCollege);
-                setStatusMsg(`Consented record transfer initiated to ${transferCollege}.`);
+            <form
+              className="space-y-2 pt-4 border-t border-[var(--verve-border)]"
+              onSubmit={(e) => {
+                e.preventDefault();
+                act(async () => {
+                  const res = await api.requestTransfer(token, transferCollege);
+                  return `Your consent to move to ${res.target_college_name} is recorded. The two colleges complete the move.`;
+                });
               }}
-              className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold"
             >
-              Transfer Records
-            </button>
-          </div>
+              <label className="block text-sm">Moving to another college? Record your consent to send your records there.
+                <select required value={transferCollege} onChange={(e) => setTransferCollege(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                  <option value="">Choose a college</option>
+                  {colleges.filter((c) => c.id !== student.college_id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </label>
+              <button type="submit" disabled={!transferCollege} className="btn btn-quiet disabled:opacity-50">Record my consent</button>
+            </form>
+            <div className="space-y-2 pt-4 border-t border-[var(--verve-border)]">
+              <p className="text-sm">Erase your account. Your skills, files and profile are deleted and you are signed out. This cannot be undone. The audit record keeps an entry without your name.</p>
+              <ConfirmButton
+                ask="Erase everything? Click again"
+                onConfirm={() => act(async () => {
+                  await api.requestErasure(token);
+                  localStorage.removeItem("verve_token");
+                  localStorage.removeItem("verve_user");
+                  window.location.reload();
+                })}
+                className="btn btn-quiet !text-[var(--status-disputed-text)]"
+              >
+                Erase my account
+              </ConfirmButton>
+            </div>
+          </section>
         </div>
       )}
 
@@ -712,50 +523,46 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
               <h3 className="font-bold text-xl text-slate-900">{student.full_name}</h3>
               <p className="text-sm text-slate-600">{contactEmail || student.email}</p>
               <p className="text-sm text-emerald-700 font-semibold">
-                {student.college_name ? `${student.college_name} · ` : ""}{student.branch} · CGPA {student.cgpa} · Adm {student.admission_year || admissionYear} (Batch {student.batch_year})
+                {student.college_name ? `${student.college_name} · ` : ""}{student.branch} · CGPA {student.cgpa} · {student.admission_year} to {student.batch_year}
               </p>
             </div>
           </div>
 
           <form
-            onSubmit={async (e) => {
+            onSubmit={(e) => {
               e.preventDefault();
+              act(async () => {
               await api.updateStudentProfile(token, {
                 contact_email: contactEmail,
                 github_handle: profileGithub,
                 linkedin_url: linkedinUrl,
-                admission_year: admissionYear,
                 projects: projectsList,
                 marksheet_summary: marksheetSummary,
                 marksheet_filename: marksheetFilename,
                 marksheet_file_b64: marksheetB64,
               });
-              setStatusMsg("Profile saved! Your Admission Year, portfolio & marksheet are updated.");
               await loadDash();
+              return "Profile saved.";
+              });
             }}
             className="spatial-card p-6 space-y-5"
           >
-            <h4 className="font-bold text-lg text-slate-900">Profile details</h4>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">College Admission Year</label>
-                <select value={admissionYear} onChange={(e) => setAdmissionYear(parseInt(e.target.value, 10))} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold">
-                  {[2021, 2022, 2023, 2024, 2025, 2026].map((yr) => (
-                    <option key={yr} value={yr}>{yr} (Batch {yr + 4})</option>
-                  ))}
-                </select>
-              </div>
+            <div>
+              <h4 className="font-bold text-lg text-slate-900">Profile details</h4>
+              <p className="text-sm text-slate-500">Your branch, CGPA and years come from your college. Ask the placement office if they are wrong.</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Email Address</label>
                 <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">GitHub Profile / Handle</label>
-                <input value={profileGithub} onChange={(e) => setProfileGithub(e.target.value)} placeholder="https://github.com/username" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                <label className="block text-xs font-bold text-slate-600 mb-1">GitHub username</label>
+                <input value={profileGithub} onChange={(e) => setProfileGithub(e.target.value)} placeholder="username" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">LinkedIn URL</label>
-                <input value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} placeholder="https://linkedin.com/in/username" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                <input type="url" value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} placeholder="https://linkedin.com/in/username" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
               </div>
             </div>
 
@@ -787,7 +594,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
               <button
                 type="button"
                 onClick={() => {
-                  if (!projTitle.trim()) return;
+                  if (!projTitle.trim()) return setMsg({ ok: false, text: "Give the project a title first." });
                   setProjectsList((prev) => [...prev, { title: projTitle, tech_stack: projTech, repo_url: projUrl, description: projDesc }]);
                   setProjTitle("");
                   setProjTech("");
@@ -796,7 +603,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
                 }}
                 className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold"
               >
-                + Add Project
+                Add project
               </button>
             </div>
 
@@ -816,6 +623,11 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (!file) return;
+                    if (file.size > 2 * 1024 * 1024) {
+                      e.target.value = "";
+                      setMsg({ ok: false, text: "The marksheet must be 2 MB or smaller." });
+                      return;
+                    }
                     setMarksheetFilename(file.name);
                     const reader = new FileReader();
                     reader.onload = () => {
@@ -826,7 +638,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ token, activeTab, 
                   }}
                   className="text-xs"
                 />
-                {marksheetFilename && <span className="text-xs font-semibold text-emerald-700">Uploaded: {marksheetFilename}</span>}
+                {marksheetFilename && <span className="text-xs font-semibold text-emerald-700">{marksheetB64 ? "Ready to save" : "Saved"}: {marksheetFilename}</span>}
               </div>
             </div>
 

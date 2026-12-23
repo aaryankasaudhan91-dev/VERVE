@@ -11,11 +11,11 @@ import secrets
 import sqlite3
 import time
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
-from . import config, engines
+from . import config, course_content, engines
 
 PRIVILEGED_ROLES = {"SUPER_ADMIN", "COLLEGE_ADMIN", "TP_OFFICER"}
 
@@ -73,6 +73,13 @@ def decode_token(token: str) -> dict[str, Any] | None:
         return payload
     except Exception:
         return None
+
+
+DEMO_DRIVE_DATES = (("drv-backend-2026", "2026-11-18", 21), ("drv-data-2026", "2026-11-25", 28))
+
+
+def _days_ahead(days: int) -> str:
+    return (datetime.now(timezone.utc) + timedelta(days=days)).date().isoformat()
 
 
 def init_db(db_path: Path | None = None) -> None:
@@ -383,6 +390,14 @@ def init_db(db_path: Path | None = None) -> None:
                 report_json TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS mock_drives (
+                id TEXT PRIMARY KEY,
+                college_id TEXT NOT NULL REFERENCES colleges(id),
+                student_id TEXT NOT NULL REFERENCES student_profiles(id),
+                paper_json TEXT NOT NULL,
+                started_at TEXT NOT NULL,
+                submitted_at TEXT NOT NULL DEFAULT ''
+            );
             CREATE TABLE IF NOT EXISTS sessions (
                 jti TEXT PRIMARY KEY,
                 user_id TEXT NOT NULL REFERENCES users(id),
@@ -444,10 +459,22 @@ def init_db(db_path: Path | None = None) -> None:
             ("skill_verifications", "source_course_id"),
             ("hitl_approvals", "appeal_id"),
             ("hitl_approvals", "payload_json"),
+            ("skill_verifications", "reviewer_feedback"),
+            ("placement_drives", "created_by"),
         ):
             existing = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
             if column not in existing:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
+        # The two demo jobs had fixed dates that are now in the past
+        for drive_id, old, days in DEMO_DRIVE_DATES:
+            conn.execute("UPDATE placement_drives SET slot_date = ? WHERE id = ? AND slot_date = ? AND slot_date < date('now')", (_days_ahead(days), drive_id, old))
+        # Built-in lessons once shipped with placeholder questions; swap in the real ones
+        for r in conn.execute("SELECT id, course_id, lesson_order FROM course_lessons WHERE quiz_json LIKE '%Q1: Primary purpose of%'").fetchall():
+            if r["course_id"] in course_content.LESSONS:
+                conn.execute(
+                    "UPDATE course_lessons SET title = ?, notes_md = ?, quiz_json = ? WHERE id = ?",
+                    (*course_content.lesson_fields(r["course_id"], r["lesson_order"]), r["id"]),
+                )
 
 
 def append_ledger(
@@ -560,9 +587,9 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
             ("user-ltce-2", "pooja.shah@ltce.edu.in", "Pooja Shah", p_hash, 0),
             ("user-ltce-3", "neha.kadam@ltce.edu.in", "Neha Kadam", p_hash, 0),
             ("user-ltce-4", "siddharth.nair@ltce.edu.in", "Siddharth Nair", p_hash, 0),
-            ("user-tp-rajesh", "rajesh.rao@nitdemo.ac.in", "Demo T&P Officer", p_hash, 1),
+            ("user-tp-rajesh", "rajesh.rao@nitdemo.ac.in", "Rajesh Rao", p_hash, 1),
             ("user-admin-nit", "admin@nitdemo.ac.in", "Demo College Admin", p_hash, 1),
-            ("user-eval-priya", "priya.nair@nitdemo.ac.in", "Demo Faculty Evaluator", p_hash, 0),
+            ("user-eval-priya", "priya.nair@nitdemo.ac.in", "Prof. Priya Nair", p_hash, 0),
             ("user-recruiter-acme", "hiring@acmecloud.example", "Demo Recruiter", p_hash, 0),
             ("user-superadmin", "governance@verve.example", "Demo Super Admin", p_hash, 1),
             ("user-student-apex", "meera.nair@apextech.edu.in", "Demo Tenant B Student", p_hash, 0),
@@ -628,7 +655,7 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
                 "college-nit-demo",
                 "Acme Cloud Systems",
                 "Backend Developer",
-                "2026-11-18",
+                _days_ahead(21),
                 json.dumps({"version": "v1.0", "min_cgpa": 7.0, "max_backlogs": 0, "allowed_branches": ["CSE", "IT", "AI-ML"]}),
                 json.dumps([
                     {"skill": "Python", "min_level": 3.5, "weight": 0.4},
@@ -642,7 +669,7 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
                 "college-nit-demo",
                 "FinPulse Analytics",
                 "Data Analyst",
-                "2026-11-25",
+                _days_ahead(28),
                 json.dumps({"version": "v1.0", "min_cgpa": 6.8, "max_backlogs": 0, "allowed_branches": ["CSE", "IT", "AI-ML"]}),
                 json.dumps([
                     {"skill": "SQL", "min_level": 3.5, "weight": 0.45},
@@ -719,21 +746,8 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
         }
         for cid, _, title, skill, _, _, _, _, _ in courses_seed:
             for idx in (1, 2, 3):
-                quiz = [
-                    {"q": f"{skill} Lesson {idx} Q1: Primary purpose of {skill}?", "options": ["Performance & correctness", "UI styling", "Hardware BIOS"], "answer": 0, "rationale": f"{skill} directly improves backend/analytical reliability."},
-                    {"q": f"{skill} Lesson {idx} Q2: Best practice?", "options": ["Skip validation", "Verify with tests", "Hardcode secrets"], "answer": 1, "rationale": "Automated verification ensures production readiness."},
-                    {"q": f"{skill} Lesson {idx} Q3: Complexity target?", "options": ["O(log N) / optimal", "O(N^3)", "Undefined"], "answer": 0, "rationale": "Optimal complexity scales cleanly under load."},
-                ]
-                lessons_seed.append((
-                    f"{cid}-l{idx}",
-                    cid,
-                    idx,
-                    f"Module {idx}: {skill} Core Concepts",
-                    0,
-                    video_map[cid],
-                    f"### {title} — Module {idx}\n\n- Understand core **{skill}** patterns.\n- Apply deterministic verification checks.\n- Avoid common production pitfalls.",
-                    json.dumps(quiz),
-                ))
+                lesson_title, notes, quiz_json = course_content.lesson_fields(cid, idx)
+                lessons_seed.append((f"{cid}-l{idx}", cid, idx, lesson_title, 0, video_map[cid], notes, quiz_json))
             lessons_seed.append((
                 f"{cid}-cap",
                 cid,
@@ -751,8 +765,8 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
 
         # Seed 2 ExamGuard Assessments (1 Practice + 1 Secure Placement Assessment)
         exam_assessments_seed = [
-            ("exm-practice-dsa", "", "ExamGuard Practice: Python & DSA Timed Check", "PRACTICE", "Python", "", 15, 0, "Medium", "system", now),
-            ("exm-secure-backend", "college-nit-demo", "Secure Assessment: Acme Backend Developer Screening", "SECURE", "FastAPI", "drv-backend-2026", 20, 1, "Medium-Hard", "user-tp-rajesh", now),
+            ("exm-practice-dsa", "", "Python and data structures check", "PRACTICE", "Python", "", 15, 0, "Medium", "system", now),
+            ("exm-secure-backend", "college-nit-demo", "Backend Developer screening test", "SECURE", "FastAPI", "drv-backend-2026", 20, 1, "Medium-Hard", "user-tp-rajesh", now),
         ]
         conn.executemany(
             "INSERT INTO exam_assessments (id, college_id, title, mode, target_skill, drive_id, duration_minutes, require_webcam_consent, difficulty, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -766,8 +780,8 @@ def seed_synthetic_data(db_path: Path | None = None) -> None:
             ("eq-p5", "exm-practice-dsa", "What base case should every recursive DFS on a graph guard against?", json.dumps(["Float keys", "Cycles via a `visited` set", "Odd node counts", "String labels"]), 1, "Tracking `visited` nodes prevents infinite recursion on cyclic graphs.", "Medium"),
             ("eq-s1", "exm-secure-backend", "In FastAPI, what handles request body schema validation automatically?", json.dumps(["Jinja2", "Pydantic BaseModel", "SQLite cursor", "CSS Grid"]), 1, "Pydantic models parse, coerce, and validate incoming JSON payloads automatically.", "Easy"),
             ("eq-s2", "exm-secure-backend", "Which HTTP status code properly indicates unauthorized/missing credentials?", json.dumps(["200 OK", "302 Found", "401 Unauthorized", "500 Internal Server Error"]), 2, "401 Unauthorized signals invalid or missing authentication credentials.", "Easy"),
-            ("eq-s3", "exm-secure-backend", "How do you prevent SQL injection in Python sqlite3 queries?", json.dumps(["String f-strings", "Parameterized `?` bindings", "Base64 encoding", "Client validation only"]), 1, "Parameterized `?` bindings separate SQL structure from untrusted input values.", "Medium"),
-            ("eq-s4", "exm-secure-backend", "Why enforce tenant isolation (`college_id = claims['college_id']`) server-side?", json.dumps(["Faster CSS", "Prevents cross-tenant spoofing via query/headers", "Reduces JSON size", "Auto-scales RAM"]), 1, "Never trust client-supplied tenant IDs; always derive scope from verified JWT/session claims.", "Medium"),
+            ("eq-s3", "exm-secure-backend", "How do you prevent SQL injection in Python sqlite3 queries?", json.dumps(["String f-strings", "Parameters passed with ?", "Base64 encoding", "Client validation only"]), 1, "Parameters passed with ? separate SQL structure from untrusted input values.", "Medium"),
+            ("eq-s4", "exm-secure-backend", "Where should a server read the user's college from when it checks access?", json.dumps(["The page address", "The verified sign-in token", "A hidden form field", "The browser's local storage"]), 1, "A user can change anything the browser sends, so access must come from the verified sign-in.", "Medium"),
             ("eq-s5", "exm-secure-backend", "Which database index best accelerates range queries (`WHERE created_at >= ?`)?", json.dumps(["Full-table scan", "B-Tree Index", "Unindexed TEXT blob", "JSON stringify"]), 1, "Balanced B-Tree indexes support O(log N) range scans and ordered lookups.", "Medium"),
         ]
         conn.executemany(

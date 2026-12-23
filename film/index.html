@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&display=swap" rel="stylesheet"><script src="draw.js"></script><script src="scenes.js"></script>
+<script>
+(async () => {
+  const post = (u, b) => fetch(u, { method: "POST", body: b });
+  try {
+    const plan = await (await fetch("plan.json")).json(), q = new URLSearchParams(location.search);
+    await Promise.all([500, 600, 700, 800].map((w) => document.fonts.load(`${w} 30px Archivo`))); await logo.decode();
+    const shot = (t) => { draw(t, plan); return new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.95)); };
+    if (q.get("stills")) for (const t of q.get("stills").split(",")) await post("/still?t=" + t, await shot(+t));
+    else { const a = +q.get("a"), b = +q.get("b"); for (let f = a; f < b; f++) await post("/frame", await shot(f / 24)); }
+    await post("/done", "");
+  } catch (e) { await post("/error", String(e.stack)); }
+})();
+</script>

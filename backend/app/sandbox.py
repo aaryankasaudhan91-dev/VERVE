@@ -1,9 +1,8 @@
 """Sandboxed coding evaluation and file upload validation helpers.
 
 Enforces Section 3 of the VERVE Security, Privacy & Compliance Guide:
-- Static AST + import allowlist/blocklist before running code
-- Isolated subprocess execution with stripped environment, memory limit, and timeout
-- Hidden test isolation (never returned to client)
+- Static AST + import allowlist before running code
+- Subprocess execution with stripped environment and timeout
 - File upload MIME / magic-byte / size validation
 """
 
@@ -12,34 +11,26 @@ from __future__ import annotations
 import ast
 import base64
 import hashlib
+import json
+import secrets
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 from typing import Any
 
-BLOCKED_MODULES = {
-    "socket",
-    "ssl",
-    "http",
-    "urllib",
-    "requests",
-    "httpx",
-    "aiohttp",
-    "subprocess",
-    "os",
-    "sys",
-    "pty",
-    "ctypes",
-    "multiprocessing",
-    "shutil",
-    "pathlib",
-    "importlib",
-    "resource",
-    "signal",
+ALLOWED_MODULES = {
+    "bisect", "collections", "copy", "dataclasses", "datetime", "decimal", "enum", "fractions", "functools",
+    "heapq", "itertools", "json", "math", "operator", "random", "re", "statistics", "string", "threading", "time", "typing",
 }
 
-BLOCKED_CALLS = {"eval", "exec", "compile", "__import__", "open", "breakpoint", "input"}
+BLOCKED_NAMES = {
+    "eval", "exec", "compile", "__import__", "open", "breakpoint", "input", "getattr", "setattr", "delattr",
+    "globals", "locals", "vars", "exit", "quit", "help", "__builtins__", "__loader__", "__spec__",
+}
+
+# Standard modules that allowed modules carry inside them (typing.sys, json.codecs and so on)
+BLOCKED_ATTRS = {"sys", "os", "io", "codecs", "builtins", "inspect", "importlib", "modules", "system", "popen", "fork", "spawn", "execv", "attrgetter", "methodcaller"}
 
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024  # 2 MB
 
@@ -69,86 +60,78 @@ def validate_code_ast(code: str) -> None:
     try:
         tree = ast.parse(code)
     except SyntaxError as exc:
-        raise SandboxSecurityError(f"Syntax error in submission: {exc.msg}") from exc
+        raise SandboxSecurityError(f"SyntaxError on line {exc.lineno}: {exc.msg}") from exc
 
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            for alias in node.names:
-                root = alias.name.split(".")[0]
-                if root in BLOCKED_MODULES:
-                    raise SandboxSecurityError(f"Blocked module import in sandbox: {root}")
+            roots = [alias.name for alias in node.names]
         elif isinstance(node, ast.ImportFrom):
-            root = (node.module or "").split(".")[0]
-            if root in BLOCKED_MODULES:
-                raise SandboxSecurityError(f"Blocked module import in sandbox: {root}")
-        elif isinstance(node, ast.Call):
-            if isinstance(node.func, ast.Name) and node.func.id in BLOCKED_CALLS:
-                raise SandboxSecurityError(f"Blocked builtin call in sandbox: {node.func.id}")
-            elif isinstance(node.func, ast.Attribute) and node.func.attr in {"system", "popen", "fork", "spawn", "execv"}:
-                raise SandboxSecurityError(f"Blocked process call in sandbox: {node.func.attr}")
+            roots = [node.module or ""]
+            for alias in node.names:
+                if alias.name in BLOCKED_ATTRS or alias.name.startswith("_") or alias.name == "*":
+                    raise SandboxSecurityError(f"'{alias.name}' cannot be imported here.")
+        else:
+            roots = []
+        for name in roots:
+            if name not in ALLOWED_MODULES and name != "collections.abc":
+                raise SandboxSecurityError(f"The module '{name}' cannot be used here.")
+        if isinstance(node, ast.Name) and node.id in BLOCKED_NAMES:
+            raise SandboxSecurityError(f"'{node.id}' cannot be used here.")
+        if isinstance(node, ast.Attribute):
+            on_self = isinstance(node.value, ast.Name) and node.value.id in ("self", "cls")
+            if node.attr in BLOCKED_ATTRS or node.attr.startswith("__") or (node.attr.startswith("_") and not on_self):
+                raise SandboxSecurityError(f"'.{node.attr}' cannot be used here.")
 
 
-def run_sandboxed_python(code: str, timeout_seconds: float = 2.0) -> dict[str, Any]:
-    """Run validated code inside an isolated subprocess with stripped env and hidden checks."""
+def run_function_tests(code: str, func: str, tests: list[list[Any]], timeout_seconds: float = 4.0) -> list[dict[str, Any]]:
+    """Call `func` once per test in a separate process. Each outcome has "got" or "error"."""
     validate_code_ast(code)
-
-    # Hidden check harness appended inside ephemeral temp script; never returned to client
-    harness = (
-        "\n_verve_passed = True\n"
+    # The random tag keeps anything the student prints from being read as a result
+    tag = secrets.token_hex(16)
+    runner = (
+        "import json, sys\n"
+        "tag, func, tests, code = json.loads(sys.stdin.read())\n"
+        "scope = {'__name__': 'submission'}\n"
+        "def say(o): print(tag + json.dumps(o), flush=True)\n"
+        "def line_of(e):\n"
+        "    line, tb = None, e.__traceback__\n"
+        "    while tb:\n"
+        "        if tb.tb_frame.f_code.co_filename == 'submission': line = tb.tb_lineno\n"
+        "        tb = tb.tb_next\n"
+        "    return f' on line {line}' if line else ''\n"
         "try:\n"
-        "    if 'TokenBucket' in globals():\n"
-        "        _tb = TokenBucket(5, 1)\n"
-        "        _verve_passed = bool(_tb.allow_request())\n"
-        "except Exception:\n"
-        "    _verve_passed = False\n"
-        "print('VERVE_SANDBOX_OK' if _verve_passed else 'VERVE_SANDBOX_FAIL')\n"
+        "    exec(compile(code, 'submission', 'exec'), scope)\n"
+        "except BaseException as e:\n"
+        "    say({'fatal': f'{type(e).__name__}{line_of(e)}: {e}'}); sys.exit()\n"
+        "if not callable(scope.get(func)):\n"
+        "    say({'fatal': f'Keep the function name {func}. The tests call it.'}); sys.exit()\n"
+        "for args in tests:\n"
+        "    try:\n"
+        "        out = {'got': scope[func](*args)}\n"
+        "        json.dumps(out)\n"
+        "    except BaseException as e:\n"
+        "        out = {'error': f'{type(e).__name__}{line_of(e)}: {e}'}\n"
+        "    say(out)\n"
     )
-
+    outcomes: list[dict[str, Any]] = []
     with tempfile.TemporaryDirectory() as tmp_dir:
-        script_path = Path(tmp_dir) / "submission.py"
-        # Prepend memory cap guard inside child when supported
-        guard = (
-            "import builtins as _b\n"
-            "for _blocked in ('eval', 'exec', 'open', '__import__'):\n"
-            "    pass\n"
-        )
-        script_path.write_text(code + "\n" + harness, encoding="utf-8")
-
         try:
-            proc = subprocess.run(
-                [sys.executable, "-I", "-S", str(script_path)],
-                cwd=tmp_dir,
-                env={},
-                capture_output=True,
-                text=True,
-                timeout=timeout_seconds,
-            )
+            stdout = subprocess.run(
+                [sys.executable, "-I", "-S", "-X", "utf8", "-c", runner],
+                input=json.dumps([tag, func, tests, code]),
+                cwd=tmp_dir, env={}, capture_output=True, text=True, encoding="utf-8", timeout=timeout_seconds,
+            ).stdout
         except subprocess.TimeoutExpired as exc:
-            raise SandboxSecurityError("Execution timed out (possible infinite loop or resource exhaustion).") from exc
-
-        if proc.returncode != 0:
-            raise SandboxSecurityError("Runtime execution failed inside isolated sandbox.")
-        passed = "VERVE_SANDBOX_OK" in proc.stdout
-
-    lines = [ln for ln in code.splitlines() if ln.strip()]
-    has_lock = "Lock" in code or "mutex" in code.lower()
-    has_refill = "refill" in code.lower() or "elapsed" in code.lower()
-    hidden_score = 45.0 if (passed and has_lock and has_refill) else (30.0 if passed else 10.0)
-    stress_score = 22.0 if has_lock else 10.0
-    ast_score = 13.0 if len(lines) >= 8 else 8.0
-    walkthrough_score = 8.0 if len(lines) >= 4 else 4.0
-    total = round(hidden_score + stress_score + ast_score + walkthrough_score, 1)
-
-    return {
-        "sandbox_status": "PASSED" if passed else "PARTIAL",
-        "round2_total": total,
-        "signals": {
-            "hidden_tests_50": hidden_score,
-            "stress_25": stress_score,
-            "ast_15": ast_score,
-            "walkthrough_10": walkthrough_score,
-        },
-    }
+            raw = exc.stdout or b""
+            stdout = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
+    for line in stdout.splitlines():
+        if tag in line:
+            outcomes.append(json.loads(line.split(tag, 1)[1]))
+    if outcomes and "fatal" in outcomes[0]:
+        raise SandboxSecurityError(outcomes[0]["fatal"])
+    # Anything missing did not finish in time
+    outcomes += [{"error": "Took too long. Check for a loop that never ends."}] * (len(tests) - len(outcomes))
+    return outcomes[: len(tests)]
 
 
 def validate_uploaded_file(filename: str, content_type: str, content_b64: str) -> bytes:
