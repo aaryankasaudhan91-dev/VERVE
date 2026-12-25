@@ -1,3 +1,7 @@
+<p align="center">
+  <img src=".github/repo-card.png" alt="VERVE: Campus hiring with verified skills and proctored tests." width="100%" />
+</p>
+
 # VERVE — Verified Employability & Recruitment Verification Engine
 
 **VERVE** is a full-stack, multi-tenant campus placement, verified skill graph, EdTech upskilling, and AI-assisted proctoring platform built with **FastAPI + SQLite** on the backend and **React 19 + TypeScript + Vite** on the frontend.
