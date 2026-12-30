@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import os
 import sys
@@ -574,3 +576,28 @@ def test_security_privacy_compliance_controls():
                 assert client.post(f"/api/college-admin/courses/{tp_crs['id']}/control", json={"action": "DELETE"}, headers={"Authorization": f"Bearer {ca_tok}"}).json()["status"] == "DELETED"
         finally:
             main_mod.STORAGE_ROOT = orig_storage
+
+
+def test_naac_export_csv_quotes_branch_names(tmp_path):
+    _setup_temp_db(tmp_path)
+    dev_pass = os.environ.get("VERVE_SYNTHETIC_DEV_PASS", "Verve#Campus2026!")
+    with db.get_conn() as conn:
+        conn.execute(
+            "INSERT INTO student_profiles (id, user_id, college_id, roll_number, branch, batch_year, cgpa, active_backlogs, is_minor, recruiter_visible) "
+            "SELECT 'stu-csv-test', user_id, college_id, 'CSV-TEST', 'AI, ML', batch_year, cgpa, 0, 0, 1 "
+            "FROM student_profiles WHERE college_id = 'college-nit-demo' LIMIT 1"
+        )
+    with TestClient(app) as client:
+        tp_login = client.post("/api/auth/login", json={"email": "rajesh.rao@nitdemo.ac.in", "password": dev_pass})
+        assert tp_login.status_code == 200
+        mfa_res = client.post(
+            "/api/auth/mfa/verify",
+            json={"challenge_token": tp_login.json()["challenge_token"], "otp_code": "482910"},
+        )
+        assert mfa_res.status_code == 200
+        tp_tok = mfa_res.json()["access_token"]
+        resp = client.get("/api/tp/naac-export/csv", headers={"Authorization": f"Bearer {tp_tok}"})
+        assert resp.status_code == 200
+        rows = list(csv.reader(io.StringIO(resp.text)))
+        assert rows[0] == ["branch", "total_graduating", "placed_students", "higher_studies", "median_ctc_lpa"]
+        assert ["AI, ML", "1", "0", "0", "0.0"] in rows

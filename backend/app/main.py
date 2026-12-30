@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import ast
+import csv
+import io
 import json
 import os
 import secrets
@@ -1316,11 +1318,13 @@ def naac_export_csv(claims: dict[str, Any] = Depends(_require_roles("TP_OFFICER"
     with db.get_conn() as conn:
         rows = conn.execute("SELECT branch, COUNT(*) AS cnt FROM student_profiles WHERE college_id = ? GROUP BY branch", (college_id,)).fetchall()
         db.append_ledger(conn, college_id, "NAAC_NIRF_CSV_EXPORTED", claims["user_id"], {"branches": len(rows)})
-    lines = ["branch,total_graduating,placed_students,higher_studies,median_ctc_lpa"]
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["branch", "total_graduating", "placed_students", "higher_studies", "median_ctc_lpa"])
     for r in rows:
-        lines.append(f"{r['branch']},{r['cnt']},0,0,0.0")
+        writer.writerow([r["branch"], r["cnt"], 0, 0, 0.0])
     return Response(
-        content="\n".join(lines),
+        content=output.getvalue(),
         media_type="text/csv",
         headers={"Content-Disposition": f"attachment; filename=naac_nirf_{college_id}.csv"},
     )
