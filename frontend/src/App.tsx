@@ -631,9 +631,9 @@ export default function App() {
               ) : !mfaChallenge ? (
                 <form onSubmit={handleLogin} className="space-y-4">
                   <div>
-                    <label className="block text-xs font-bold mb-1">Email Address</label>
+                    <label htmlFor="login-email" className="block text-xs font-bold mb-1">Email Address</label>
                     <input
-                      type="email"
+                      id="login-email" type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@college.ac.in"
@@ -643,13 +643,13 @@ export default function App() {
                   </div>
                   <div>
                     <div className="flex justify-between items-center mb-1">
-                      <label className="text-xs font-bold">Password</label>
+                      <label htmlFor="login-password" className="text-xs font-bold">Password</label>
                       <button type="button" onClick={() => setForgotMode(true)} className="text-xs underline text-[var(--verve-text-muted)]">
                         Forgot password?
                       </button>
                     </div>
                     <input
-                      type="password"
+                      id="login-password" type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your password"
